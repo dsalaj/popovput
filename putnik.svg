@@ -1,0 +1,23 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="cloth" x2=".9" y2=".4"><stop stop-color="#d77847"/><stop offset=".3" stop-color="#87301e"/><stop offset="1" stop-color="#300e0b"/></linearGradient>
+ <linearGradient id="skin"><stop stop-color="#ffc085"/><stop offset=".48" stop-color="#a86039"/><stop offset="1" stop-color="#311e1b"/></linearGradient>
+</defs>
+<path fill="#121514" d="M0 0H100V100H0z"/>
+<path fill="url(#cloth)" d="M0 89L12 62 23 19 44 3 67 7 83 29 90 74 100 88 92 100H10Z"/>
+<path fill="#1b1011" d="M14 78L28 33 59 12 75 32 85 86 48 97Z"/>
+<path fill="url(#skin)" d="M31 46L46 31 68 26 73 46 65 68 50 78 35 63Z"/>
+<path fill="#2c1d19" d="M27 43L37 51 42 62 51 57 59 58 68 51 73 42 67 71 54 85 36 74Z"/>
+<path fill="#110e0d" d="M33 39L51 44 44 48 36 45ZM56 44L72 38 66 46 58 48Z"/>
+<path fill="#ffd591" d="M39 44L46 45 42 46ZM60 45L66 43 62 46Z"/>
+<path fill="#e6985e" d="M53 43L48 55 55 54Z"/>
+<path fill="#150f0e" d="M44 64L53 61 62 63 52 65ZM30 48L42 72 52 80 64 75 51 87 33 71Z"/>
+<path fill="#73503b" d="M32 54L41 69 36 65ZM43 66L52 68 57 65 53 71ZM45 74L54 79 49 78Z"/>
+<path fill="url(#cloth)" d="M9 72L16 41 34 13 57 4 76 18 83 40 64 27 42 38Z"/>
+<path fill="#e59358" d="M14 58L21 38 38 17 59 9 36 23ZM18 63L46 34 66 25 42 39Z"/>
+<path fill="#471910" d="M13 72L30 41 60 20 36 40ZM74 20L87 57 82 32Z"/>
+<path fill="url(#cloth)" d="M0 78L15 66 66 92 89 61 100 81V100H0Z"/>
+<path fill="#311517" d="M8 71L26 89 74 100 36 98ZM62 92L95 70 80 92Z"/>
+<path fill="#c48541" d="M23 79L32 75 39 82 34 91 24 89Z"/>
+<circle cx="31" cy="83" r="5" fill="#543527"/>
+</svg>

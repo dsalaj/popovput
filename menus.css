@@ -1,0 +1,122 @@
+#landing,.creating #play{display:none}
+.creating #landing{position:fixed;inset:0;display:flex;align-items:center;justify-content:space-evenly;overflow:auto;padding:32px 4%;gap:5vw;isolation:isolate}
+#vista,#landing:after{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:27% 50%;z-index:-2}
+#landing:after{content:"";z-index:-1;background:linear-gradient(90deg,transparent 35%,#050a0dbf),linear-gradient(#04090fad,transparent 51%,#040908c9)}
+.brand{text-align:center;text-shadow:0 3px 12px #000;align-self:flex-start;margin-top:12vh;white-space:nowrap}
+.brand small{font-size:clamp(10px,1vw,15px);color:#ecd29e}
+h1{font:small-caps 500 clamp(60px,8vw,154px)/1.1 Georgia;letter-spacing:-.04em;margin:6px 0 0;color:#ffe7b2;text-shadow:0 2px #9f6b36,0 4px #342010,0 6px 22px #000}
+.brand .ornament:before,.brand .ornament:after{width:35%}
+.brand p{font:italic clamp(16px,1.6vw,24px) Georgia;margin:1em 0}
+#creation{width:min(428px,47vw);flex-shrink:0;padding:clamp(22px,3vw,40px);margin-block:auto;background:linear-gradient(135deg,#242520f7,#0c1011fa 68%);border:1px solid #ac8954;box-shadow:0 0 0 4px #100f0b,0 0 0 5px #756040,0 15px 66px #000,inset 0 0 60px #02070677}
+#creation h2{font-size:34px;margin-bottom:20px}
+#creation label,.attribute strong{font-size:19px}
+.namefield{display:flex;align-items:center;margin:8px 0 24px;background:#080b0b;border:1px solid #786243}
+.namefield:focus-within{border-color:#ffce73}
+#name{color:#ffeac7;background:none;outline:0;border:0;font:18px Georgia;padding:11px 13px;min-width:0;flex:1}
+#name::placeholder{color:#9b9789;font-style:italic}
+#randomName{font:27px Georgia;color:var(--gold);width:46px}
+.points,.attribute,.sale,.readout{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.points{margin-bottom:8px;font-size:15px;color:#cec6ad}
+#points,.points span,#detail strong,.readout b{color:#edc784}
+.attribute,.sale{border-top:1px solid #8d77513d;padding:12px 0}
+.attribute div:first-child,.sale span{flex:1}
+.attribute div div,.recipe{font:13px/1.4 Georgia;color:#b3ad99;margin-top:3px}
+.attribute b{font-size:19px;text-align:center;width:27px}
+.attribute button,.slot{background:linear-gradient(135deg,#3a3628,#1b1b17);border:1px solid #927342;color:#fadb95}
+.attribute button{width:32px;height:32px;font-size:22px}
+#creation button:disabled{cursor:default;opacity:.38}
+#derived{display:flex;justify-content:space-between;padding:15px 0 9px;border-block:1px solid #806543;color:#bfb7a0;font-size:14px}
+#derived span{text-align:center}
+#derived b{display:block;font-size:20px;margin:6px auto;color:var(--paper)}
+#notice{color:#ffb187;text-align:center;font-size:14px;margin:12px 0}
+.primary,#resume{width:100%;padding:12px;font-size:19px}
+.primary{background:linear-gradient(#a24d2b,#762d1a 68%,#5e2316);box-shadow:inset 0 0 0 3px #462319,0 3px 8px #0007;border:1px solid #e2b46d;color:#ffedc8}
+#resume{font-size:16px;color:#efd091;margin:0 0 20px;overflow-wrap:anywhere;border:1px solid #99794b;background:#3b3322}
+#music{position:fixed;z-index:2;left:26px;top:135px;padding:5px 11px;border:1px solid #7c6945;color:#f1d097;background:#090d0bd9;font-size:18px}
+#music span{font-size:14px}
+#music[aria-pressed=false]{text-decoration:line-through;color:#b1a99a}
+.creating #music{top:24px}
+.inventory{width:min(790px,94vw)}
+.inventory h2{overflow-wrap:anywhere}
+.pack{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+#wear{display:grid;grid-template-columns:21% 1fr 21%;grid-template-rows:repeat(3,1fr);gap:12px;padding:15px;border:1px solid #6d5838;background:radial-gradient(ellipse at 50% 70%,#5e4f34,#171a16 59%,#090c0b);box-shadow:inset 0 0 15px #000}
+#figure{grid-area:1/2/4/3;align-self:center;filter:drop-shadow(0 6px 4px #0009)}
+.slot{font-size:13px;position:relative;width:100%;aspect-ratio:1;margin:0;padding:0;background:radial-gradient(#493a23,#171715);box-shadow:inset 0 0 0 2px #11110f}
+.slot canvas{cursor:inherit}
+.slot b{position:absolute;bottom:1px;right:4px;font-size:15px;text-shadow:0 1px 2px black,1px 0 2px black}
+.slot.chosen{border-color:#ffdc91;box-shadow:inset 0 0 12px #d3893977,0 0 6px #db873877}
+.slot:disabled{color:#bcb197;background:#0b0e0c;opacity:.7;border-color:#514832}
+.slot.helm{grid-area:1/1}.slot.stone{grid-area:1/3}.slot.armor{grid-area:2/1}.slot.boots{grid-area:3/1}.slot.sword{grid-area:2/3}.slot.shield{grid-area:3/3}
+.readout{font-size:14px;border-bottom:1px solid #504938;padding:14px 0}
+#slots{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+#detail{background:#0b0e0c;padding:13px;border:1px solid #57492f;margin:12px 0 6px;min-height:99px;font-size:15px;position:relative}
+#detail small{display:block;text-transform:uppercase;font-size:10px}
+#detail strong{display:block;margin:5px 0}
+#detail button{display:block;padding:6px 10px;margin:8px 0 0}
+.sale canvas{width:48px}
+.market{width:min(510px,94vw)}
+.market h2{margin-bottom:10px}
+.order{background:linear-gradient(110deg,#382d1d,#1a1b15);border-left:2px solid #c09c54;padding:10px 13px;line-height:1.45;font-size:15px;margin:12px 0}
+.merchandise{display:grid;grid-template-columns:48px 1fr 34px 25px 34px;align-items:center;gap:5px;padding:5px;border-block-end:1px solid #53472e}
+.merchandise canvas{width:44px;cursor:default;background:radial-gradient(#493a23,#171715);border:1px solid #6b522e}
+.merchandise span{display:block;font-size:14px;color:#c6b28e;margin-top:4px}
+.merchandise button{padding:4px;margin:0;font-size:20px}
+.merchandise b{text-align:center;color:var(--gold)}
+.merchandise.empty{opacity:.57}
+.merchandise.selling{background:#4d432955}
+#receipt{font-size:15px;color:#edd19f;margin:14px 0 6px}
+@media(max-width:440px){
+  .merchandise{grid-template-columns:36px 1fr 28px 18px 28px;gap:3px;padding:5px 0;font-size:15px}
+  .merchandise canvas{width:33px}
+  .merchandise span{font-size:12px}
+}
+@media(max-width:970px){#music{left:15px;top:108px}.brand{margin-top:15vh}#creation{width:390px}}
+@media(max-width:790px){
+  #vista{height:420px;object-position:24% 0;mask-image:linear-gradient(#000 72%,transparent)}
+  #landing:after{background:linear-gradient(#04090fac,transparent 30%,#04090880)}
+  .creating #landing{display:block;padding:55px 16px 34px}
+  .brand{margin:0 auto 28px}
+  .brand p{margin:8px auto}
+  #creation{width:min(100%,410px);margin:auto}
+  #music,.creating #music{top:11px;left:15px}
+  body:not(.creating) #music{top:111px}
+  body:not(.creating) #music span{display:none}
+  .pack{grid-template-columns:1fr;gap:20px}
+  .inventory{width:min(430px,95vw);padding:20px}
+  .readout{font-size:13px}
+}
+@media(max-width:390px){
+  .attribute div div{font-size:12px}
+  .attribute button{width:28px}
+  #derived,.readout{font-size:12px}
+  #creation{padding:17px}
+  .slot{font-size:11px}
+  #detail strong{font-size:17px}
+}
+#indoors,.inside nav,.inside #radar,.inside #quest,.inside #feed,.inside #hint{display:none}
+.inside #indoors{display:flex;position:fixed;bottom:4%;width:100%;justify-content:center;gap:12px}
+#indoors button{padding:12px 18px;background:#171914ed;border:1px solid var(--gold);color:#ffe6b3;box-shadow:0 2px 12px #000}
+.inside #hero,.inside #music{display:none}
+.inside #location{position:fixed;top:2%;left:50%;transform:translateX(-50%)}
+.inside #village{font-size:23px}
+dialog.cartography{width:min(800px,94vw)}
+#voices{margin-top:16px;border-top:1px solid #776139;padding-top:9px;font-size:14px;color:var(--gold)}
+#voices button{padding:5px 12px 5px 0}
+#voices button:disabled{opacity:.45;cursor:default}
+#voiceStatus{display:block;color:var(--paper)}
+#fishing{position:fixed;bottom:143px;left:50%;transform:translateX(-50%);text-align:center}
+#cast,#gauge{background:#101510f5;border:1px solid var(--gold);box-shadow:0 0 0 2px #130f09,0 4px 14px #000a;color:#ffdfa0}
+#cast{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:18px;width:140px;padding:4px 12px}
+#cast canvas{width:34px}
+#gauge{padding:10px 13px;margin-bottom:9px;width:min(320px,92vw);font-size:15px}
+#track{height:15px;margin:10px 0 3px;background:#582d1c;border:1px solid #926a45;position:relative}
+#track i{position:absolute;top:0;bottom:0}
+#bite{background:#48975b;border-inline:2px solid #c8f29b}
+#needle{background:#fff6ce;width:4px;margin-left:-2px;box-shadow:0 0 5px #130f09}
+#track #needle{top:-5px;bottom:-5px}
+#fishing.ready #cast{background:#28502e;box-shadow:0 0 13px #bdf79599}
+#play:has(#fishing:not([hidden])) #hint{bottom:204px}
+@media(max-width:720px),(max-height:580px){
+  #fishing{bottom:106px}
+  #play:has(#fishing:not([hidden])) #hint{bottom:162px}
+}
