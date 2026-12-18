@@ -77,10 +77,33 @@ function noiseBurst(duration,freq,q,volume,delay=0){
 
 function sfxStep(kind='grass'){
   if(!audio||room||panel.open||document.hidden||now<nextStepSound)return
-  nextStepSound=now+(kind==='road'?.26:.32)
+  nextStepSound=now+(kind==='road'?.26:kind==='water'?.34:.32)
+  if(kind==='water'){
+    noiseBurst(.09,920+Math.random()*280,1.2,.048)
+    noiseBurst(.06,1650+Math.random()*220,2.1,.025,.03)
+    return
+  }
   const freq=kind==='mine'?430:kind==='road'?620:260
   const vol=kind==='mine'?.055:kind==='road'?.038:.022
   noiseBurst(.05,freq+Math.random()*110,kind==='mine'?2.8:1.8,vol)
+}
+
+let nextFrog=0
+function sfxFrog(){
+  if(!audio||room||panel.open||document.hidden)return
+  const t=audio.currentTime,base=145+Math.random()*45
+  for(const d of [0,.24]){
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='sawtooth'
+    o.frequency.setValueAtTime(base,t+d)
+    o.frequency.exponentialRampToValueAtTime(base*1.55,t+d+.09)
+    o.frequency.exponentialRampToValueAtTime(base*.88,t+d+.16)
+    const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=520;f.Q.value=2.5
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(.055,t+d+.02)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.18)
+    o.connect(f).connect(g).connect(audio.destination)
+    o.start(t+d);o.stop(t+d+.19)
+  }
 }
 
 function sfxCoin(){
@@ -215,6 +238,10 @@ function wildlife(){
       nextMineSound=now+5+Math.random()*7
     }
     return
+  }
+  if(typeof inSwamp==='function'&&inSwamp(player.x,player.y)>.2&&now>=nextFrog){
+    sfxFrog()
+    nextFrog=now+4.5+Math.random()*6
   }
   if(player.farm<2&&now>=nextCrow&&distance(player,fieldPost)<260){
     const bird={x:fieldPost.x+Math.random()*180-90,y:fieldPost.y-22}

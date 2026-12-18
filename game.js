@@ -94,6 +94,7 @@ function region(){
   if(distance(player,zagorsko)<580)return zagorsko.name
   if(distance(player,stones)<220)return 'Vilino kolo'
   if(distance(player,graveyard)<280)return 'Staro groblje'
+  if(inSwamp(player.x,player.y)>.22)return player.x<2800?'Zlatna močvara':'Tamna bara'
   if(player.y>=4300)return player.x<2800?'Šuma Deathvetka':player.x<6200?'Tamna dolina':'Južna lukavačka polja'
   if(player.y>=1900)return player.x<1750?'Zlatni rit':player.x<4600?'Kneževa visoravan':player.x<7100?'Zagorska brda':'Lukavačka ravnica'
   if(player.x>=2600)return player.x<4100?'Srebreno jezero':player.x<5600?'Perunovi klanci':'Gornja brda'
@@ -424,7 +425,7 @@ function move(dt){
     if(d<=budget){player.x=p.x;player.y=p.y;route.shift()}
     else{player.x+=(p.x-player.x)*step/d;player.y+=(p.y-player.y)*step/d}
     budget-=step;walk+=step
-    sfxStep(activeDungeon?'mine':onRoad(player.x,player.y)?'road':'grass')
+    sfxStep(activeDungeon?'mine':onRoad(player.x,player.y)?'road':onStream(player.x,player.y)?'water':'grass')
   }
 }
 
@@ -825,13 +826,23 @@ function bakeMap(){
     }
   }
   g.putImageData(img,0,0)
+  // Winding blue streams on the world atlas
+  g.lineWidth=2.2;g.strokeStyle='#3d8fa3';g.lineCap='round'
+  for(const st of streams){
+    g.beginPath();for(const [sx,sy] of st)g.lineTo(sx/ATLAS_SCALE,sy/ATLAS_SCALE)
+    g.stroke()
+  }
   // Roads
   g.lineWidth=1.8;g.strokeStyle='#d5b67c'
   for(const r of roads){
     g.beginPath();for(const [rx,ry] of r)g.lineTo(rx/ATLAS_SCALE,ry/ATLAS_SCALE)
     g.stroke()
   }
-  // Settlement halos
+  // Swamp & settlement halos
+  for(const [sx,sy,sr] of swamps){
+    g.beginPath();g.arc(sx/ATLAS_SCALE,sy/ATLAS_SCALE,sr/ATLAS_SCALE,0,Math.PI*2)
+    g.fillStyle='#2a664638';g.fill()
+  }
   for(const [sx,sy,rad,col] of [
     [X,Y,22,'#ffe19c33'],[lukavac.x,lukavac.y,36,'#ffe19c33'],
     [deathvetak.x,deathvetak.y,30,'#8ef07a33'],[macanMarija.x,macanMarija.y,18,'#ff9b6a33'],
@@ -874,10 +885,10 @@ function paintMap(canvas,full){
       [800,450,'Donji Lug'],[370,560,'Crno jezero'],[1420,280,'Gornje Polje'],
       [1300,720,'Vučji gaj'],[2150,580,'Mrka šuma'],[3450,820,'Srebreno jezero'],
       [4850,740,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],
-      [9350,2520,'PK Lukavačka Rijeka'],[1050,2900,'Zlatni rit'],[3450,2650,'Kneževa visoravan'],
+      [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3450,2650,'Kneževa visoravan'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[8940,4520,'Macan Marija'],
       [7160,4960,'Staro groblje'],[8080,5540,'Vilino kolo'],[1550,5400,'Deathvetak'],
-      [4450,5200,'Tamna dolina']
+      [4950,5420,'Tamna bara']
     ])g.fillText(name,wx*z,wy*z)
     g.shadowBlur=0
   }
@@ -1156,6 +1167,24 @@ function render(dt=0){
     box(camX,camY,w,h,'#03132d77')
     glow(player.x,player.y-18,115,'#ffb05246')
     for(let j=0;j<7;j++)glow(camX+(now*9+j*139)%(w+190)-95,camY+(j*99)%h,94,'#7291a72b')
+    c.restore()
+  }
+  const swampFog=inSwamp(player.x,player.y)
+  if(swampFog>.12){
+    c.save();c.globalAlpha=Math.min(.75,swampFog*1.1)
+    box(camX,camY,w,h,'#0c261c44')
+    for(let j=0;j<6;j++){
+      const wx=camX+((now*7+j*157)%(w+140))-70
+      const wy=camY+((j*113+Math.sin(now*.7+j)*28)%h)
+      glow(wx,wy,85,'#64a87d24')
+    }
+    // Floating swamp will-o'-the-wisps (močvarne svjećice)
+    for(let j=0;j<5;j++){
+      const fx=camX+((j*193+Math.sin(now*.9+j*2)*48+w)%w)
+      const fy=camY+((j*127+Math.cos(now*1.1+j)*34+h)%h)
+      glow(fx,fy,16+Math.sin(now*4+j)*4,'#7cffb555')
+      box(fx,fy,2,2,'#d6ffe8')
+    }
     c.restore()
   }
   const actors=[elder,milka,dida,player,...enemies,...loot].filter(o=>o&&visible(o.x,o.y))

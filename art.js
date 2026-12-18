@@ -85,9 +85,43 @@ function oak(h,autumn){
     }
   })
 }
-let trees=null
+function swampWillow(h){
+  return sprite(104,122,()=>{
+    // Gnarled wet dark-bark trunk & buttress roots
+    for(let j=0;j<6;j++)line(0,-6,rnd(28)-14,2,'#26241a',3)
+    box(-5,-h*.58,10,h*.58,'#26271d');box(-3,-h*.56,3,h*.52,'#464b36')
+    const cols=['#162820','#223d2d','#30543a','#456b44','#68834d']
+    for(let j=0;j<32;j++){
+      const a=rnd(6.28),r=rnd(h*.44),x=r*Math.cos(a),y=-h*.66+r*Math.sin(a)*.52
+      oval(x,y,10,7,cols[0])
+      // Drooping mossy willow vines hanging downward
+      const vlen=18+rnd(30)
+      for(let k=0;k<3;k++){
+        const vx=x+(k-1)*4+rnd(3)
+        line(vx,y,vx+rnd(4)-2,y+vlen,pick([cols[1],cols[2],cols[3]]),2)
+        if(rnd()<.35)box(vx,y+vlen*.5,2,3,cols[4])
+      }
+    }
+  })
+}
+function birch(h){
+  return sprite(86,120,()=>{
+    // Slender white birch trunk with dark horizontal bark dashes
+    box(-3,-h*.75,6,h*.75,'#d9d4c5');box(-3,-h*.75,2,h*.75,'#f3efe2')
+    for(let y=-8;y>-h*.7;y-=6)box(-3+rnd(3),y,3,1,'#2d2b28')
+    const cols=['#7a5a1d','#a67e28','#c89e33','#e0bc47','#f5db6e']
+    for(let j=0;j<30;j++){
+      const a=rnd(6.28),r=rnd(h*.35),x=r*Math.cos(a),y=-h*.68+r*Math.sin(a)*.65-j*.25
+      oval(x,y,9,7,cols[0])
+      for(let k=0;k<35;k++)box(x+rnd(16)-8,y+rnd(12)-6,3,2,pick(cols))
+    }
+  })
+}
+let trees=null,swampTrees=null,birchTrees=null
 function ensureTrees(){
   if(!trees)trees=Array.from({length:18},(_,i)=>i<12?pine(55+rnd(65)):oak(52+rnd(31),i<16))
+  if(!swampTrees)swampTrees=[swampWillow(74),swampWillow(86),swampWillow(68)]
+  if(!birchTrees)birchTrees=[birch(72),birch(84)]
   return trees
 }
 const scenery=[],sceneryBuckets=new Map(),blocks=[],fires=[],smoke=[]
@@ -236,6 +270,66 @@ function vnoise(x,y,s){
   return (n00*(1-ax)+n10*ax)*(1-ay)+(n01*(1-ax)+n11*ax)*ay
 }
 
+// Swamp zones: [cx, cy, radius, name]
+const swamps=[
+  [1060,3160,780,'Zlatna močvara'],
+  [4950,5580,820,'Tamna bara']
+]
+function inSwamp(x,y){
+  let s=0
+  for(const [sx,sy,sr] of swamps){
+    const d=Math.hypot(x-sx,y-sy)
+    if(d<sr)s=Math.max(s,1-d/sr)
+  }
+  return s
+}
+
+// Wildflower meadows: [cx, cy, radius]
+const meadows=[
+  [3550,2350,520],[6850,3220,460],[8480,3520,380],[1820,5450,420],[1120,760,260]
+]
+
+// Winding natural streams connecting lakes & valleys
+const streams=[
+  // Bistarački potok: Bistaračko jezero -> western Lukavac -> Zagorsko jezero
+  [[8100,1880],[7920,2240],[7640,2580],[7440,3020],[7280,3420],[6920,3640],[6580,3680],[6280,3670]],
+  // Lužanski potočić: Crno jezero hills -> Zlatna močvara / Zlatno jezero
+  [[620,1150],[660,1520],[740,1920],[720,2340],[790,2680],[820,2860]],
+  // Tamni potok: Tamna bara -> Tamna dolina -> Deathvetak lake
+  [[4540,5640],[4180,5540],[3820,5660],[3460,5740],[3160,5820],[2960,5840]],
+  // Srebreni potok: Srebreno jezero -> Perunovi klanci -> Kneževa visoravan
+  [[3580,1040],[3820,1380],[4180,1680],[4520,2040],[4780,2480],[4940,2960],[5220,3340],[5540,3540]]
+]
+const streamSurface=new Uint8Array(COLS*ROWS)
+function onStream(x,y){
+  const gx=Math.max(0,Math.min(COLS-1,Math.round(x/GRID)))
+  const gy=Math.max(0,Math.min(ROWS-1,Math.round(y/GRID)))
+  return streamSurface[gy*COLS+gx]===1
+}
+const chunkStreams=new Map()
+function indexStreams(){
+  for(const st of streams)for(let i=1;i<st.length;i++){
+    const [x,y]=st[i-1],[u,v]=st[i],n=Math.hypot(u-x,v-y)
+    for(let j=0;j<=n;j+=5){
+      const a=x+(u-x)*j/n+Math.sin(j*.04)*7,b=y+(v-y)*j/n+Math.cos(j*.035)*6
+      const cx=Math.round(a/GRID),cy=Math.round(b/GRID)
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const gx=cx+dx,gy=cy+dy
+        if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS)streamSurface[gy*COLS+gx]=1
+      }
+    }
+    const minCX=Math.max(0,Math.floor((Math.min(x,u)-45)/CHUNK_W))
+    const maxCX=Math.min(Math.floor(W/CHUNK_W)-1,Math.floor((Math.max(x,u)+45)/CHUNK_W))
+    const minCY=Math.max(0,Math.floor((Math.min(y,v)-45)/CHUNK_H))
+    const maxCY=Math.min(Math.floor(H/CHUNK_H)-1,Math.floor((Math.max(y,v)+45)/CHUNK_H))
+    for(let cy=minCY;cy<=maxCY;cy++)for(let cx=minCX;cx<=maxCX;cx++){
+      const k=cx+cy*32
+      if(!chunkStreams.has(k))chunkStreams.set(k,[])
+      chunkStreams.get(k).push([x,y,u,v])
+    }
+  }
+}
+
 function biomeTint(wx,wy){
   // Returns [dr, dg, db] adjustments for distinct regions
   let r=0,g=0,b=0
@@ -243,6 +337,9 @@ function biomeTint(wx,wy){
   const dSik=Math.hypot(wx-6250,wy-1180),dLukR=Math.hypot(wx-9350,wy-2680)
   const coal=Math.max(0,1-Math.min(dSik,dLukR)/760)
   if(coal>0){r-=coal*26;g-=coal*28;b-=coal*18}
+  // Swamp murky olive-teal bog tint
+  const sw=inSwamp(wx,wy)
+  if(sw>0){r-=sw*24;g-=sw*10;b+=sw*6}
   // Deathvetak lush forest-mossy SW corner
   const dDev=Math.hypot(wx-1550,wy-5650)
   const dev=Math.max(0,1-dDev/920)
@@ -299,6 +396,10 @@ function getChunk(cx,cy){
   const nearLukR=9350+760>=left&&9350-760<=right&&2680+760>=top&&2680-760<=bottom
   const nearDev=1550+920>=left&&1550-920<=right&&5650+920>=top&&5650-920<=bottom
   const nearGrave=7160+480>=left&&7160-480<=right&&4760+480>=top&&4760-480<=bottom
+  const chunkSwamps=swamps.filter(([sx,sy,sr])=>sx+sr>=left&&sx-sr<=right&&sy+sr>=top&&sy-sr<=bottom)
+  const hasSwamp=chunkSwamps.length>0
+  const chunkMeadows=meadows.filter(([mx,my,mr])=>mx+mr>=left&&mx-mr<=right&&my+mr>=top&&my-mr<=bottom)
+  const hasMeadow=chunkMeadows.length>0
   const fastLake=(wx,wy)=>{
     if(!hasLakes)return 2
     let l=2
@@ -320,10 +421,19 @@ function getChunk(cx,cy){
       const i=(y*CHUNK_W+x)*4
       if(l<1){
         const wave=vnoise(wx*.15,wy,3.5)*18+rnd(6)+Math.pow(l,9)*38
-        p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
+        if(hasSwamp){
+          p[i]=18+wave*.4;p[i+1]=52+wave*.85;p[i+2]=42+wave*.55
+        }else{
+          p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
+        }
       }else{
         const east=wx<=4800?0:wx>=6600?1:(wx-4800)/1800
         let dr=heath*12-east*8,dg=0,db=east*12
+        if(hasSwamp){
+          let sw=0
+          for(const [sx,sy,sr] of chunkSwamps){const d=Math.hypot(wx-sx,wy-sy);if(d<sr)sw=Math.max(sw,1-d/sr)}
+          if(sw>0){dr-=sw*24;dg-=sw*10;db+=sw*6}
+        }
         if(nearSik||nearLukR){
           const d=Math.min(nearSik?Math.hypot(wx-6250,wy-1180):9999,nearLukR?Math.hypot(wx-9350,wy-2680):9999)
           if(d<760){const coal=1-d/760;dr-=coal*26;dg-=coal*28;db-=coal*18}
@@ -344,31 +454,88 @@ function getChunk(cx,cy){
     }
   }
   c.putImageData(data,0,0)
-  // Grass tufts, rocks, water sheen (4500 tufts looks lush & renders 3x faster!)
+  // Swamp shallow bog puddles & lily pads!
+  if(hasSwamp){
+    for(let j=0;j<28;j++){
+      const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly
+      if(hasLakes&&fastLake(wx,wy)<1.05)continue
+      if(onRoad(wx,wy))continue
+      let sw=0
+      for(const [sx,sy,sr] of chunkSwamps){const d=Math.hypot(wx-sx,wy-sy);if(d<sr)sw=Math.max(sw,1-d/sr)}
+      if(sw<.18)continue
+      const rw=12+rnd(26),rh=7+rnd(14)
+      oval(lx,ly,rw+3,rh+2,'#2a3a26aa')
+      oval(lx,ly,rw,rh,'#1c3c31')
+      oval(lx-2,ly-1,rw*.75,rh*.65,'#264f3e')
+      // Floating lily pads & tiny lotus buds
+      for(let m=0;m<3;m++){
+        const px=lx+(rnd()-.5)*rw*1.2,py=ly+(rnd()-.5)*rh*1.1
+        oval(px,py,3+rnd(2),2,'#507a3b')
+        if(rnd()<.25)box(px,py-1,2,2,'#f2c5d2')
+      }
+      if(ripples.length<40)ripples.push([wx,wy])
+    }
+  }
+  // Grass tufts, wildflowers, rocks, water sheen
   for(let i=0;i<4500;i++){
     const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly,l=hasLakes?fastLake(wx,wy):2
     if(l<.99){
-      box(lx,ly,rnd(13),1,pick(['#a1decc29','#051e2933','#c6ddd811']))
+      box(lx,ly,rnd(13),1,pick(hasSwamp?['#74a87d2e','#0b211938','#9bc28f1a']:['#a1decc29','#051e2933','#c6ddd811']))
       if(rnd()<.05&&ripples.length<40)ripples.push([wx,wy])
     }else if(l<1.035){
-      if(l<1.005)box(lx,ly,6,1,'#bad1ad88')
+      if(l<1.005)box(lx,ly,6,1,hasSwamp?'#789c6a88':'#bad1ad88')
       else rock(lx,ly,2+rnd(6))
     }else{
-      const col=pick(['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
+      const col=pick(hasSwamp?['#14241a99','#233d28aa','#4d6b3b99','#375232','#6b7a4266']:['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
       for(let m=0;m<3;m++)box(lx+rnd(5),ly-rnd(3),1,1+rnd(3),col)
-      if(rnd()<.02)box(lx,ly,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
+      if(hasMeadow&&rnd()<.085){
+        // Lush wildflower meadow blossoms (poppies, buttercups, bluebells)
+        const fc=pick(['#e04a36','#f5d04c','#799ce8','#f2ede0','#d676b3'])
+        box(lx,ly-1,2,2,fc);if(rnd()<.5)box(lx+3,ly-2,2,2,fc)
+      }else if(rnd()<.02)box(lx,ly,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
     }
   }
-  // Roads in this chunk
+  // Winding shallow streams in this chunk (drawn BEFORE roads so bridges span over them!)
+  const stSegs=chunkStreams.get(k)
+  if(stSegs){
+    c.save();c.translate(-left,-top)
+    for(const [x,y,u,v] of stSegs){
+      const n=Math.hypot(u-x,v-y)
+      for(let j=0;j<=n;j+=4){
+        const a=x+(u-x)*j/n+Math.sin(j*.04)*7,b=y+(v-y)*j/n+Math.cos(j*.035)*6
+        if(a<left-28||a>left+CHUNK_W+28||b<top-28||b>top+CHUNK_H+28)continue
+        // Muddy pebble bank + shimmering creek bed
+        oval(a,b,13,9,'#3c473888')
+        oval(a,b,10,7,'#1d4e5c')
+        oval(a-1,b-1,6,4,'#377685')
+        if(j%24===0&&ripples.length<48)ripples.push([a,b])
+        if(j%16===0)rock(a+(rnd()<.5?-11:11),b+rnd(6)-3,2+rnd(3))
+      }
+    }
+    c.restore()
+  }
+  // Roads in this chunk (with wooden footbridges automatically rendered where roads cross streams!)
   const segs=chunkRoads.get(k)
   if(segs){
     c.save();c.translate(-left,-top)
     const trail=[]
     for(const [x,y,u,v] of segs){
       const n=Math.hypot(u-x,v-y)
+      const horiz=Math.abs(u-x)>=Math.abs(v-y)
       for(let j=0;j<=n;j+=4){
         const a=x+(u-x)*j/n,b=y+(v-y)*j/n+4*Math.sin(j/n*6.28)
         if(a<left-30||a>left+CHUNK_W+30||b<top-30||b>top+CHUNK_H+30)continue
+        if(onStream(a,b)){
+          // Wooden plank footbridge over the stream!
+          if(horiz){
+            box(a-3,b-13,6,26,ink);box(a-2,b-12,4,24,pick(['#7a5432','#8b633c','#694629']))
+            box(a-2,b-14,4,3,'#52351d');box(a-2,b+11,4,3,'#52351d')
+          }else{
+            box(a-14,b-3,28,6,ink);box(a-13,b-2,26,4,pick(['#7a5432','#8b633c','#694629']))
+            box(a-15,b-2,3,4,'#52351d');box(a+12,b-2,3,4,'#52351d')
+          }
+          continue
+        }
         trail.push([a,b])
         oval(a,b,15+rnd(4),11+rnd(3),'#69553288')
       }
@@ -545,12 +712,14 @@ function forest(x,y,r,n,dark=false){
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false
     for(let dx=-20;dx<=20;dx+=10)for(let dy=-20;dy<=20;dy+=10)if(onRoad(u+dx,v+dy))nearRoad=true
-    if(nearRoad)continue
+    if(nearRoad||onStream(u,v))continue
     const key=Math.floor(u/48)+Math.floor(v/48)*256
     if([-257,-256,-255,-1,0,1,255,256,257].some(k=>trunks.get(key+k)?.some(([a,b])=>Math.hypot(a-u,b-v)<(dark?30:44))))continue
     if(!trunks.has(key))trunks.set(key,[])
     trunks.get(key).push([u,v])
-    place(dark?trees[Math.floor(rnd(12))]:pick(trees),u,v,5,6)
+    const sw=inSwamp(u,v)
+    const img=sw>.25?pick(swampTrees):(u>3800&&u<7800&&v<2400&&rnd()<.45)?pick(birchTrees):dark?trees[Math.floor(rnd(12))]:pick(trees)
+    place(img,u,v,5,6)
   }
 }
 function minePortalArt(x,y){
@@ -586,6 +755,7 @@ function landscape(){
   ensureTrees()
   markRoadGrid()
   indexRoadsToChunks()
+  indexStreams()
   // Scatter woods across the 4x world
   for(let i=0;i<1150;i++){
     const x=rnd(W),y=rnd(H)
@@ -667,6 +837,77 @@ function landscape(){
   })
   for(const [x,y] of [[747,592],[1055,566],[1248,491],[1426,420],[7890,3920],[1560,5540],[6210,1215],[9300,2715]]){
     place(signImg,x,y,3,3)
+  }
+  // Varied regional natural details: swamp willows, cattail reeds, fallen logs, mushroom rings, rusty minecarts!
+  const cattailsImg=sprite(28,36,()=>{
+    for(let i=-9;i<=9;i+=3){
+      const h=14+rnd(14)
+      line(i,0,i+(rnd()-.5)*4,-h,pick(['#2d542d','#3e6b35','#4f7c3c']),1)
+      if(i%6===0)box(i-1,-h+2,3,6,'#593722')
+    }
+  })
+  const fallenLogImg=sprite(46,24,()=>{
+    oval(0,-4,18,6,ink);oval(0,-5,17,5,'#4e331f');line(-14,-6,13,-6,'#7a5435',2)
+    oval(-15,-5,3,4,'#8f6845')
+    // Moss patches & little shelf mushrooms
+    for(let i=-8;i<=8;i+=6)oval(i,-8,4,2,'#467338')
+    box(3,-9,3,2,'#e5d4a6');box(-6,-8,2,2,'#d94f34')
+  })
+  const mushroomImg=sprite(26,18,()=>{
+    for(const [mx,my,col] of [[-7,-2,'#c93b2b'],[1,-4,'#e3d2a4'],[7,-1,'#c93b2b'],[-2,0,'#d49b4a']]){
+      box(mx-1,my-3,2,4,'#e8dec1');oval(mx,my-4,3.5,2,col)
+      if(col==='#c93b2b')box(mx-1,my-5,1,1,'#fff4db')
+    }
+  })
+  const coalCartImg=sprite(44,34,()=>{
+    oval(0,0,16,5,'#14161899')
+    poly(ink,-16,-19,16,-19,12,-4,-12,-4)
+    poly('#3c4248',-14,-18,14,-18,11,-5,-11,-5)
+    box(-15,-19,30,3,'#6b747d');box(-13,-12,26,2,'#262b30')
+    oval(0,-20,10,4,'#181a1d');oval(-3,-21,6,3,'#2f343a');box(2,-21,2,2,'#ff7b24')
+    for(const wx of [-9,9]){oval(wx,-3,4,4,ink);oval(wx,-3,2,2,'#828c94')}
+  })
+  // Cattail reeds & swamp willows in Zlatna močvara & Tamna bara
+  for(const [sx,sy,sr] of swamps){
+    forest(sx,sy,sr*.9,75,false)
+    for(let i=0;i<70;i++){
+      const a=rnd(6.28),d=rnd(sr*.95),u=sx+Math.cos(a)*d,v=sy+Math.sin(a)*d*.82
+      if(lake(u,v)<1.01||onRoad(u,v))continue
+      place(cattailsImg,u,v)
+    }
+  }
+  // Cattails & river rocks along stream banks
+  for(const st of streams)for(let i=1;i<st.length;i++){
+    const [x,y]=st[i-1],[u,v]=st[i],n=Math.hypot(u-x,v-y)
+    for(let j=20;j<n-20;j+=55){
+      const a=x+(u-x)*j/n+(rnd()<.5?-16:16),b=y+(v-y)*j/n+(rnd()-.5)*10
+      if(!onRoad(a,b)&&lake(a,b)>=1.03)place(cattailsImg,a,b)
+    }
+  }
+  // Golden birch groves in Perunovi klanci & north Lukavac hills
+  for(const [bx,by] of [[4450,820],[5250,620],[7180,2240],[8620,2180]]){
+    for(let i=0;i<18;i++){
+      const u=bx+(rnd()-.5)*460,v=by+(rnd()-.5)*320
+      if(lake(u,v)<1.06||onRoad(u,v)||onStream(u,v))continue
+      place(pick(birchTrees),u,v,5,6)
+    }
+  }
+  // Mossy fallen logs & woodland mushrooms across forests & Deathvetak
+  for(const [lx,ly] of [
+    [1320,760],[1940,680],[2120,940],[980,1480],[1260,2950],[1780,5280],[1260,5780],
+    [3520,2560],[4420,3120],[5150,5180],[6820,4940],[7640,5120],[8650,4820]
+  ]){
+    if(!onRoad(lx,ly)&&lake(lx,ly)>=1.06)place(fallenLogImg,lx,ly,14,6)
+    place(mushroomImg,lx+24,ly+8)
+  }
+  for(let i=0;i<45;i++){
+    const mx=rnd(W),my=rnd(H)
+    if(lake(mx,my)<1.08||onRoad(mx,my))continue
+    if(inSwamp(mx,my)>.1||Math.hypot(mx-1550,my-5650)<900||Math.hypot(mx-2100,my-720)<550)place(mushroomImg,mx,my)
+  }
+  // Rusty coal minecarts on trails near PK Šikulje & PK Lukavačka Rijeka
+  for(const [cx,cy] of [[6140,1225],[6360,1210],[5920,1120],[9220,2730],[9440,2720],[9060,2960]]){
+    if(!onRoad(cx,cy))place(coalCartImg,cx,cy,15,9)
   }
   scenery.sort((a,b)=>a.y-b.y)
 }
