@@ -85,11 +85,11 @@ function farmGoal(){
 function farmTalk(){
   if(player.farm===0){
     dialog('MARINA KUĆA · MARA','Vrane nad žitom',`${speech('mara-intro')}
-      <small>NAGRADA · ŠTAP ZA PECANJE, 10 NOVČIĆA I 20 ISKUSTVA</small><p></p>`,[
+      <small>NAGRADA · ŠTAP ZA PECANJE, 8 NOVČIĆA I 20 ISKUSTVA</small><p></p>`,[
       ['Pomozi Mari',()=>{player.farm=1;player.story=null;player.trackFarm=true;closePanel();leaveRoom()}],['Kasnije',closePanel]])
   }else if(player.farm===2){
     dialog('MARINA KUĆA · MARA','Tišina nad poljem',`${speech('mara-reward')}<p>U torbi odaberi štap pa klikni na „Do mola“.</p>`,[
-      ['Uzmi nagradu',()=>{player.farm=3;player.trackFarm=false;player.coins+=10;gain(20);closePanel();leaveRoom();message('Štap za pecanje je u torbi. +10 novčića · +20 iskustva')}]
+      ['Uzmi nagradu',()=>{player.farm=3;player.trackFarm=false;player.coins+=8;gain(20);sfxQuestDone();closePanel();leaveRoom();message('Štap za pecanje je u torbi. +8 novčića · +20 iskustva')}]
     ])
   }else{
     const line=player.farm===3?'mara-done':player.timber&&player.straw?'mara-build':'mara-gather'
@@ -166,10 +166,37 @@ function drawField(dt){
 }
 
 function resident(kind,role){
+  if(role==='deathvetak')return apeFolk[2][0]
   return sprite(48,60,()=>{
     const lady=(kind==='farm'&&role!=='mill')||kind==='healer',priest=kind==='church'
-    const cloth={hall:'#672234',archive:'#374557',fish:'#244d5e',mill:'#90714d',market:'#673c24'}[role]||
+    const cloth={hall:'#245836',archive:'#2d3e52',fish:'#244d5e',mill:'#90714d',market:'#673c24',rest:'#2d472e'}[role]||
       {church:'#22232a',smith:'#663b24',farm:'#773425',healer:'#365f51',inn:'#674525',lodge:'#314235',trader:'#52314a'}[kind]
+    if(role==='hall'){
+      // Načelnik Dževad Mujkić — charming plump little mayor from Deathvetak (SDA green/gold sash & monkey-folk ears!)
+      for(const side of [-1,1]){
+        box(side*5-3,-15,7,15,ink)
+        line(side*11,-28,side*15,-14,cloth,5)
+        oval(side*15,-13,3,3,'#cf9163')
+      }
+      // Plump torso & suit jacket
+      oval(0,-23,14,13,ink);oval(0,-23,13,12,'#1e2e24')
+      oval(0,-22,10,10,cloth)
+      // Green-gold SDA faction sash across plump belly
+      line(-9,-31,9,-14,'#228a44',4);line(-8,-31,8,-14,gold,1)
+      box(-10,-19,20,3,wood);box(-2,-19,5,3,gold)
+      // Charming round head with tufted monkey-folk ears & rosy cheeks
+      oval(-9,-37,4,4,ink);oval(-9,-37,3,3,'#c98c5f')
+      oval(9,-37,4,4,ink);oval(9,-37,3,3,'#c98c5f')
+      oval(0,-38,9,9,ink);oval(0,-38,8,8,'#6a462d')
+      oval(0,-37,7,7,'#cf9163')
+      box(-4,-39,2,2,ink);box(2,-39,2,2,ink)
+      oval(-4,-35,2,1,'#e28779');oval(4,-35,2,1,'#e28779')
+      box(-3,-33,6,2,'#7b4032')
+      // Green mayor cap with gold trim & official stamp in hand
+      box(-8,-48,16,5,'#1d6334');box(-9,-44,18,2,gold)
+      box(11,-22,7,9,'#e5c99b');box(12,-20,4,3,'#b32b22')
+      return
+    }
     for(const side of [-1,1]){
       box(side*5-3,-18,7,18,ink)
       line(side*9,-31,side*13,-16,cloth,5)
@@ -190,10 +217,17 @@ function resident(kind,role){
       box(0,-25,2,10,gold);box(-3,-23,8,2,gold)
     }
     if(kind==='smith'){box(-10,-31,20,21,'#493123');line(9,-13,18,-24,wood,3);box(11,-27,14,7,'#78807d')}
-    if(role==='hall'||role==='archive'){
+    if(role==='rest'){
+      // Hrnja in Kafana "Lovac" — apron + gleaming hunting knife tucked in belt
+      box(-8,-22,16,16,'#d8cbb0')
+      line(6,-21,15,-12,'#c7d4da',2);box(5,-22,3,3,wood)
+    }
+    if(role==='archive'){
+      // Notar Mišo — spectacles, notary seal, ledger
+      box(-6,-42,5,3,'#d7e5ee');box(1,-42,5,3,'#d7e5ee')
       box(-8,-52,17,8,cloth);box(-10,-46,21,2,gold)
-      line(-8,-31,0,-21,gold);line(8,-31,0,-21,gold);oval(0,-21,3,3,gold)
-      if(role==='archive')box(7,-22,9,13,'#e5c99b')
+      line(-8,-31,0,-21,'#b5322b',2);line(8,-31,0,-21,'#b5322b',2);oval(0,-21,3,3,gold)
+      box(7,-22,10,13,'#e5c99b');oval(12,-14,3,3,'#b5322b')
     }
   })
 }
@@ -364,6 +398,15 @@ function interior(kind,role){
   seed=931;c=img.getContext('2d')
   if(kind==='inn'||kind==='trader'){
     const lights=kind==='inn'?tavern():tradingHouse()
+    if(role==='rest'){
+      // Kafana "Lovac" antlers trophy & crossed blades behind Hrnja
+      oval(180,22,12,9,'#583721');oval(180,21,8,6,'#7a4f30')
+      for(const s of [-1,1]){
+        line(180+s*5,19,180+s*22,7,'#d7c59c',2);line(180+s*14,13,180+s*18,5,'#d7c59c',2)
+        line(180+s*11,16,180+s*9,8,'#d7c59c',2)
+      }
+      line(164,34,196,24,'#c7d4da',2);line(196,34,164,24,'#c7d4da',2)
+    }
     c=old;seed=oldSeed
     return {img,lights}
   }
@@ -383,7 +426,7 @@ function interior(kind,role){
       line(x,47,x+40,0,'#211d19',6);line(x+40,0,x+83,47,'#211d19',6)
     }
   }
-  const rug={fish:'#254852',hall:'#61243b',archive:'#293947'}[role]||(church?'#71252a':kind==='farm'?'#4a5032':'#6a3525')
+  const rug={fish:'#254852',hall:'#1f5c35',archive:'#293947',deathvetak:'#36582a'}[role]||(church?'#71252a':kind==='farm'?'#4a5032':'#6a3525')
   box(146,91,68,149,rug)
   for(const x of [149,209])box(x,93,2,147,'#bc9051')
   for(let y=105;y<240;y+=16)for(const x of [155,204])oval(x,y,2,3,'#d2984c')
@@ -455,6 +498,7 @@ function interior(kind,role){
 }
 function enterRoom(b){
   stopSounds()
+  sfxDoor()
   room={...b,...interior(b.kind,b.role),resident:resident(b.kind,b.role),x:180,y:209,goal:null}
   document.body.classList.add('inside')
   $('speak').textContent='Razgovaraj · '+b.npc
@@ -463,6 +507,8 @@ function enterRoom(b){
   $('tip').textContent='';hud();save()
 }
 function leaveRoom(){
+  if(!room)return
+  sfxDoor()
   room=null;document.body.classList.remove('inside')
   hover=null;toast=0;$('tip').textContent='';hud();save()
 }
@@ -515,7 +561,7 @@ function residentTalk(){
   if(b.kind==='farm'){farmTalk();return}
   if(b.kind==='smith'){shop();return}
   if(b.kind==='trader'){market();return}
-  const rest=()=>{heal();player.sp=maxSP();closePanel();chime(294,2)}
+  const rest=()=>{heal();player.sp=maxSP();sfxMagic();closePanel()}
   const services={
     church:[speech(player.quest===4?'petar-peace':'petar-warning'),'Blagoslov · Obnovi zdravlje',rest],
     inn:['<p>„U kući ispod kovačnice živi Mara. Kaže da joj vrane odnesoše žetvu. Odmori se prije puta.“</p>','Prenoći i obnovi snagu',rest],

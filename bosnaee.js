@@ -1,24 +1,35 @@
-const lukavac={x:4520,y:2600}
-const bistaracko={x:4500,y:1180,name:'Bistaracko jezero'}
-const zagorsko={x:3470,y:2410,name:'Zagorsko Jezero'}
+const lukavac={x:8200,y:3950}
+const deathvetak={x:1550,y:5650}
+const macanMarija={x:8860,y:4350}
+const graveyard={x:7160,y:4760}
+const bistaracko={x:8150,y:1450,name:'Bistaračko jezero'}
+const zagorsko={x:5900,y:3650,name:'Zagorsko jezero'}
 const district=[
-  [4240,2420,'farm','Vjetrenjača','Mlinar Ilija','mill'],
-  [4500,2440,'lodge','Općina','Načelnik Pero','hall'],
-  [4780,2420,'lodge','Pisarnica','Pisar Ćiro','archive'],
-  [4210,2590,'inn','Kod tri kuma','Krčmar Mujo','rest'],
-  [4810,2590,'healer','Biljna apoteka','Travarka Zora','herbs'],
-  [4240,2770,'smith','Kovačnica','Kovač Vidan','forge'],
-  [4430,2760,'church','Crkva sv. Save','Otac Teofil','chapel'],
-  [4620,2760,'trader','Pijaca','Trgovac Ismet','market'],
-  [4800,2770,'farm','Ribarska kuća','Ribarka Jela','fish']
+  [7920,3770,'farm','Vjetrenjača','Mlinar Ilija','mill'],
+  [8200,3790,'lodge','Općina','Načelnik Dževad Mujkić','hall'],
+  [8480,3770,'lodge','Notar','Notar Mišo','archive'],
+  [7890,3950,'inn','Kafana „Lovac“','Hrnja','rest'],
+  [8510,3950,'healer','Biljna apoteka','Travarka Zora','herbs'],
+  [7920,4130,'smith','Kovačnica','Kovač Vidan','forge'],
+  [8120,4120,'church','Crkva sv. Ante Padovanskog','Otac Teofil','chapel'],
+  [8320,4120,'trader','Pijaca','Trgovac Ismet','market'],
+  [8500,4130,'farm','Ribarska kuća','Ribarka Jela','fish'],
+  // Deathvetak (SW corner village of half-monkey folk)
+  [1550,5540,'lodge','Mjesna zajednica Deathvetak','Starješina Banan','deathvetak'],
+  [1390,5740,'healer','Šumska koliba','Travarka Mima','devRest']
 ].map(([x,y,kind,name,npc,role])=>({x,y,kind,name,npc,role,type:'door'}))
 buildings.push(...district)
 const homeOf=role=>district.find(b=>b.role===role)
+
 const wagon={x:700,y:650,type:'site',name:'Kola za Lukavac'}
-const returnWagon={x:4420,y:2620,type:'site',name:'Kola za Donji Lug'}
-const spring={x:3830,y:2510,type:'site',name:'Vodonojev izvor'}
-const stones={x:4060,y:2870,type:'site',name:'Vilino kolo'}
-const initialSites=[returnWagon,spring,stones]
+const returnWagon={x:8110,y:3960,type:'site',name:'Kola za Donji Lug'}
+const spring={x:6480,y:3720,type:'site',name:'Vodonojev izvor'}
+const stones={x:8080,y:5340,type:'site',name:'Vilino kolo'}
+const fortuneSite={x:8860,y:4340,type:'site',name:'Gatara Senija · Macan Marija'}
+const mineSikulje={x:6250,y:1180,type:'site',name:'PK Šikulje (Rudnik)',mine:'sikulje'}
+const mineLukavacka={x:9350,y:2680,type:'site',name:'PK Lukavačka Rijeka (Rudnik)',mine:'lukavacka'}
+
+const initialSites=[returnWagon,spring,stones,fortuneSite,mineSikulje,mineLukavacka]
 const sites=[wagon,...initialSites]
 function wagonUnlocked(){
   return player.quest===4
@@ -26,98 +37,490 @@ function wagonUnlocked(){
 function availableSites(){
   return wagonUnlocked()?sites:initialSites
 }
-const contracts={
-  seal:{
-    title:'Pečat iz Kikinde',role:'hall',coins:19,xp:35,
-    goals:['Posjeti načelnika u Lukavcu.','Provjeri Savinu ispravu u pisarnici.','Porazi drekavca na groblju sjeveroistočno od sela.','Vrati pečat načelniku.','Pečat je vraćen. Nedjeljom se više ne ovjerava.'],
-    intro:'„Došao neki s potvrdom da je Sveti Sava iz Kikinde. Kažem ja: gdje ti je pečat? A s groblja nešto dreknu: kod mene! Pitaj Ćiru šta je upisao.“',
-    ending:'„Original! Eto, napokon mogu ovjeriti prijavu da nam je pečat nestao.“',
-    boss:[4920,2200,'drekavac']
-  },
-  water:{
-    title:'Dug pod vodom',role:'mill',coins:16,xp:30,
-    goals:['Potraži mlinara u Lukavcu.','Na istočnoj obali Zagorskog jezera ponudi smuđa ili izazovi Vodonoja.','Savladaj Vodonoja kod izvora.','Javi Iliji da je izvor slobodan.','Voda opet teče do sela.'],
-    intro:'„Vjetra ima, a pšenica se suši. Moj je djed obećao Vodonoju prvog smuđa svake zime. Ja mu poslao sliku ribe. Sad mi šalje sliku vode.“',
-    ending:'„Čuješ potok? Proključao je usred njive! Od danas mu nosim ribu lično.“',
-    boss:[3890,2500,'vodonoj']
-  },
-  dance:{
-    title:'Kolo bez muzike',role:'chapel',coins:12,xp:25,
-    goals:['Razgovaraj s ocem Teofilom u Lukavcu.','Nađi vilino kolo na jugozapadu. Zapamti: korijen, grana, nebo.','Vrati se Teofilu po blagoslov.','Vile su vratile glasove svatovima.'],
-    intro:'„Kum se zakleo da bolje igra od vila. Sad svi svatovi šute, samo harmonika sama svira. Kod tri kamena ponovi zavjet: od korijena, preko grane, do neba.“',
-    ending:'„Vratili su im se glasovi. Kum opet pjeva. Možda smo prenaglili.“'
+
+// Dida — partisan boy with titovka cap roaming Lukavac & surrounding streets ("Ča-ča!")
+const didaStops=[
+  [8200,3950],[7960,3950],[7990,3830],[8200,3840],[8430,3840],
+  [8430,4050],[8200,4060],[8010,4040],[8620,4180],[8340,4000]
+]
+let dida=null
+function resetDida(){
+  const [x,y]=didaStops[0]
+  dida={x,y,name:'Dida (Partizan)',type:'dida',stop:0,path:[],wait:0,left:false,sayUntil:0,nextChirp:3}
+}
+function updateDida(dt){
+  if(!dida)return
+  if(now>=dida.nextChirp){
+    dida.sayUntil=now+2.4
+    dida.nextChirp=now+6+Math.random()*5
+    if(!activeDungeon&&distance(player,dida)<360)sfxDida()
+  }
+  if(dida.wait>0){
+    dida.wait=Math.max(0,dida.wait-dt)
+    if(dida.wait)return
+  }
+  if(!dida.path.length){
+    dida.stop=(dida.stop+1)%didaStops.length
+    const [tx,ty]=didaStops[dida.stop]
+    dida.left=tx<dida.x
+    dida.path=pathTo({x:tx,y:ty},dida)
+  }
+  const p=dida.path[0]
+  if(!p)return
+  const d=distance(dida,p),step=dt*27
+  if(d<=step){
+    dida.x=p.x;dida.y=p.y;dida.path.shift()
+    if(!dida.path.length)dida.wait=1.8
+  }else{
+    dida.x+=(p.x-dida.x)*step/d;dida.y+=(p.y-dida.y)*step/d
+    dida.left=p.x<dida.x
   }
 }
+function drawDida(){
+  if(!dida)return
+  const {x,y,left,wait}=dida
+  oval(x,y,13,4,'#06070699')
+  const pose=didaWalk[wait?0:Math.floor(now*6)%4]
+  blit(pose,x,y+(wait?Math.sin(now*3)*.5:0),left)
+  if(now<dida.sayUntil){
+    const by=y-54+Math.sin(now*7)*1.5
+    box(x-22,by-11,44,14,'#141914dd');box(x-21,by-10,42,12,'#222c1e')
+    label(x,by,'„Ča-ča!“','#ffe79c',9)
+  }
+}
+
+// Animated wagon journey between Donji Lug and Lukavac!
+const wagonRoutePoints=[
+  [700,650],[800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],
+  [3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+]
+let wagonRide=null
+const wagonBanterEast=[
+  '„Drži šešir! Krećemo iz Donjeg Luga prema Lukavcu!“',
+  '„Vidiš Mrku šumu sjeverno? Kažu da sad lutaju i gorski medvjedi.“',
+  '„Prelazimo Kneževu visoravan — ovdje su putevi najbrži.“',
+  '„Eno Zagorskog jezera! Čuvaj se Vodonoja na obali.“',
+  '„Dim iz lukavačkih krečana! Stižemo u Lukavac!“'
+]
+const wagonBanterWest=[
+  '„Nazad u Donji Lug! Konji jedva čekaju svježu zob.“',
+  '„Prolazimo kraj Zagorskih brda — drži se čvrsto!“',
+  '„Kneževa visoravan je iza nas, još malo do Vučjeg gaja.“',
+  '„Eno mirisa vatre Starca Milutina — stigli smo u Donji Lug!“'
+]
+function startWagonRide(east){
+  const pts=east?wagonRoutePoints:[...wagonRoutePoints].reverse()
+  // Compute cumulative lengths for smooth constant-speed travel
+  const lens=[0]
+  let total=0
+  for(let i=1;i<pts.length;i++){
+    total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+    lens.push(total)
+  }
+  wagonRide={
+    east,pts,lens,total,t:0,duration:6.8,
+    x:pts[0][0],y:pts[0][1],dir:east?1:-1,hoofStep:0,nextHoof:0,dust:[]
+  }
+  target=hover=consume=null;route=[];guard=false;stopFishing()
+  closePanel()
+  chime(196,.6,.09)
+  showRideBanner(true)
+}
+function finishWagonRide(){
+  if(!wagonRide)return
+  const east=wagonRide.east
+  wagonRide=null
+  showRideBanner(false)
+  player.x=east?lukavac.x-40:X-40
+  player.y=east?lukavac.y+15:Y+30
+  target=hover=consume=null;route=[]
+  chime(294,.9,.08)
+  message(east?'Stigao si u Lukavac!':'Stigao si u Donji Lug!')
+  hud();save()
+}
+function showRideBanner(visible){
+  const el=$('rideHud')
+  if(!el)return
+  el.hidden=!visible
+  if(visible){
+    $('rideDest').textContent=wagonRide.east?'DONJI LUG → LUKAVAC':'LUKAVAC → DONJI LUG'
+    $('skipRide').onclick=finishWagonRide
+  }
+}
+function updateWagonRide(dt){
+  if(!wagonRide)return
+  const r=wagonRide
+  r.t+=dt
+  const progress=Math.min(1,r.t/r.duration)
+  // Smooth ease-in-out
+  const eased=progress<.1?(progress/.1)*(progress/.1)*.1:progress>.9?1-Math.pow((1-progress)/.1,2)*.1:progress
+  const dist=eased*r.total
+  let seg=0
+  while(seg<r.lens.length-2&&r.lens[seg+1]<dist)seg++
+  const segLen=Math.max(1,r.lens[seg+1]-r.lens[seg])
+  const f=(dist-r.lens[seg])/segLen
+  const [ax,ay]=r.pts[seg],[bx,by]=r.pts[seg+1]
+  const nx=ax+(bx-ax)*f,ny=ay+(by-ay)*f
+  if(Math.abs(nx-r.x)>.2)r.dir=nx>r.x?1:-1
+  r.x=nx;r.y=ny
+  player.x=nx;player.y=ny
+  if(now>=r.nextHoof){
+    sfxWagonHoof(r.hoofStep++)
+    r.nextHoof=now+.18
+    r.dust.push({x:r.x-r.dir*24+(Math.random()*8-4),y:r.y+(Math.random()*4-2),born:now})
+  }
+  r.dust=r.dust.filter(d=>now-d.born<.9)
+  const lines=r.east?wagonBanterEast:wagonBanterWest
+  const idx=Math.min(lines.length-1,Math.floor(progress*lines.length))
+  if($('rideBar'))$('rideBar').style.width=Math.round(progress*100)+'%'
+  if($('rideLine'))$('rideLine').textContent=lines[idx]
+  if($('village'))$('village').textContent=region()
+  if(progress>=1)finishWagonRide()
+}
+function drawMovingWagon(){
+  if(!wagonRide)return
+  const {x,y,dir,dust}=wagonRide
+  const bounce=Math.sin(now*16)*1.6
+  // Dust clouds kicked up behind wheels
+  for(const d of dust){
+    const age=(now-d.born)/.9
+    c.save();c.globalAlpha=(1-age)*.55
+    oval(d.x,d.y-age*12,4+age*9,3+age*5,'#c8b08a')
+    c.restore()
+  }
+  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
+  // Shadow
+  oval(12,2,54,8,'#0d100d99')
+  // Horse pulling the wagon!
+  const leg=Math.sin(now*18)*6
+  line(28,-11,48,-14,wood,3) // harness shafts
+  for(const [hx,ph] of [[44,0],[50,2.2],[62,1.1],[68,3.2]]){
+    const swing=Math.sin(now*18+ph)*6
+    line(hx,-14,hx+swing,-1,ink,4);line(hx,-14,hx+swing,-2,'#5f3b22',2)
+  }
+  oval(56,-19+bounce*.6,14,7,ink);oval(56,-19+bounce*.6,13,6,'#6e4326')
+  poly('#57331c',65,-23+bounce*.6,73,-33+bounce*.6,79,-29+bounce*.6,72,-18+bounce*.6)
+  box(74,-31+bounce*.6,3,2,ink);line(67,-26+bounce*.6,62,-20+bounce*.6,'#261810',3)
+  line(42,-20+bounce*.6,35,-11+bounce*.6,'#261810',3) // horse tail
+  // Covered wagon body
+  c.translate(0,bounce)
+  oval(0,-24,25,16,'#c4a377')
+  for(let i=-16;i<=16;i+=8)line(i,-38+Math.abs(i)*.27,i,-20,'#705235',2)
+  box(-26,-21,52,13,wood)
+  for(let i=0;i<3;i++)box(-25,-20+i*4,50,3,'#885231')
+  // Kočijaš Risto sitting up front with hat!
+  oval(22,-31,5,5,'#d49b6c');box(16,-36,12,3,wood);box(18,-40,8,4,'#4d3423')
+  line(25,-27,46,-23,'#c89c5a',1)
+  // Spinning spoked wheels
+  const rot=now*11
+  for(const dx of [-16,16]){
+    c.save();c.translate(dx,-7);c.rotate(rot)
+    oval(0,0,8,8,ink);oval(0,0,6,6,'#734d30')
+    line(-6,0,6,0,ink,1);line(0,-6,0,6,ink,1)
+    box(-1,-1,3,3,gold);c.restore()
+  }
+  c.restore()
+}
+
+// Quests / Contracts across Lukavac, Deathvetak, Macan Marija & Coal Mines!
+const contracts={
+  seal:{
+    title:'Pečat iz Kikinde',role:'hall',coins:26,xp:55,
+    goals:[
+      'Posjeti načelnika Dževada Mujkića u Općini u Lukavcu.',
+      'Provjeri Savinu ispravu kod notara Miše.',
+      'Porazi drekavca na starom groblju jugozapadno od Lukavca.',
+      'Vrati pečat načelniku Dževadu Mujkiću.',
+      'Pečat je vraćen. Nedjeljom se više ne ovjerava.'
+    ],
+    intro:'„Dobro došao u moju općinu! Ja sam Dževad Mujkić — iz najjače sekte, SDA, a srce mi je u mom Deathvetku! Slušaj muku: došao neki s potvrdom da je Sveti Sava iz Kikinde. Kažem ja: gdje ti je pečat? A sa starog groblja jugozapadno od Lukavca nešto dreknu: kod mene! Idi kod notara Miše da provjeri šta je zaveo.“',
+    ending:'„Original! Eto, napokon mogu ovjeriti prijavu da nam je pečat nestao — i odmah odobriti budžet za rasvjetu u Deathvetku!“',
+    boss:[graveyard.x,graveyard.y,'drekavac',4]
+  },
+  water:{
+    title:'Dug pod vodom',role:'mill',coins:22,xp:48,
+    goals:[
+      'Potraži mlinara Iliju u Lukavcu.',
+      'Na istočnoj obali Zagorskog jezera ponudi smuđa ili izazovi Vodonoja.',
+      'Savladaj Vodonoja kod izvora.',
+      'Javi Iliji da je izvor slobodan.',
+      'Voda opet teče do sela.'
+    ],
+    intro:'„Vjetra ima, a pšenica se suši. Moj je djed obećao Vodonoju prvog smuđa svake zime. Ja mu poslao sliku ribe. Sad mi šalje sliku vode.“',
+    ending:'„Čuješ potok? Proključao je usred njive! Od danas mu nosim ribu lično.“',
+    boss:[spring.x+60,spring.y-10,'vodonoj',4]
+  },
+  dance:{
+    title:'Kolo bez muzike',role:'chapel',coins:18,xp:42,
+    goals:[
+      'Razgovaraj s ocem Teofilom u Crkvi sv. Ante Padovanskog.',
+      'Nađi vilino kolo južno od Lukavca. Zapamti: korijen, grana, nebo.',
+      'Vrati se ocu Teofilu po blagoslov.',
+      'Vile su vratile glasove svatovima.'
+    ],
+    intro:'„Mir tebi u Crkvi sv. Ante Padovanskog. Kum se zakleo da bolje igra od vila. Sad svi svatovi šute, samo harmonika sama svira. Kod tri kamena na jugu ponovi zavjet: od korijena, preko grane, do neba.“',
+    ending:'„Vratili su im se glasovi. Kum opet pjeva. Možda smo prenaglili.“'
+  },
+  didaQuest:{
+    title:'Školjke za Didu',role:'dida',coins:24,xp:60,
+    goals:[
+      'Pronađi partizana Didu na ulicama Lukavca.',
+      'Porazi školjkokradice u šikari jugoistočno od Macan Marije i sakupi 3 zvučne školjke.',
+      'Vrati 3 zvučne školjke Didi u Lukavcu.',
+      'Dida opet sluša šum mora iz svojih školjki. Ča-ča!'
+    ],
+    intro:'„Ča-ča! Zdravo druže! Šumski lupeži — školjkokradice iz šikare kod Macan Marije — ukrali su mi moje tri zvučne školjke! Kad ih stavim na uši, one šume i smiruju moj znatiželjni um. Pomozi mi da ih vratim! Ča-ča!“',
+    ending:'„Ča-ča! Čuješ li more?! Glava mi je opet mirna kao Bistaračko jezero! Uzmi jednu moju školjku smiraja — nek ti čuva um i snagu!“'
+  },
+  deathvetakQuest:{
+    title:'Pozdrav iz Deathvetka',role:'deathvetak',coins:34,xp:80,
+    goals:[
+      'Posjeti Deathvetak u jugozapadnom ćošku mape ili pitaj načelnika Dževada.',
+      'Porazi strašnog Bauka na putu istočno od Deathvetka.',
+      'Vrati se starješini Bananu u Deathvetku po nagradu.',
+      'Put prema Deathvetku je opet siguran za sve polu-majmune.'
+    ],
+    intro:'„Dobro došao u Deathvetak, najdraže selo našeg načelnika Dževada! Naši polu-majmuni ne smiju u šumu otkad se istočno od sela nastanio crni Bauk. Ako ga otjeraš, cio Deathvetak će te slaviti!“',
+    ending:'„Bravo, junačino! Dževad će pasti u nesvijest od sreće kad čuje! Evo ti novčića i boca najbolje deathvetačke rakije!“',
+    boss:[2140,5470,'bauk',5]
+  },
+  krocaQuest:{
+    title:'Kult Jutanog Boga',role:'kroca',coins:45,xp:120,
+    goals:[
+      'Raspitaj se kod Hrnje u kafani „Lovac“ ili kovača Vidana o rudnicima i Kroci.',
+      'Uđi u rudnik PK Šikulje (sjeverozapadno od Lukavca) i porazi korlačanskog ložača.',
+      'Uđi u duboki rudnik PK Lukavačka Rijeka i savladaj Žreca Jutanog Boga da osvojiš KROCU!',
+      'Savladala te nije ni čakija ni glad — majstor si KROCE!'
+    ],
+    intro:'„Čuješ li za Korlačane? Pleme iz gornjih brda — pola ljudi, pola parna mehanizacija na crnu ugljenu prašinu! Žive u rudnicima PK Šikulje i PK Lukavačka Rijeka, štuju Jutanog Boga u ugljenim vrećama i nose KROCU. Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad!“',
+    ending:'„KROCA je tvoja! Čelična ruka rudara i blagoslov teškog rada!“'
+  }
+}
+
 function contractTarget(key){
   const q=contracts[key],stage=player[key]
-  if(stage===1)return {seal:homeOf('archive'),water:spring,dance:stones}[key]
-  if(stage===2&&q.boss)return enemies.find(m=>m.contract===key)
-  return stage<q.goals.length-1?homeOf(q.role):null
+  if(key==='seal'){
+    if(stage===1)return homeOf('archive')
+    if(stage===2)return enemies.find(m=>m.contract==='seal')||{x:graveyard.x,y:graveyard.y,name:'Staro groblje'}
+    return stage<q.goals.length-1?homeOf('hall'):null
+  }
+  if(key==='water'){
+    if(stage===1)return spring
+    if(stage===2)return enemies.find(m=>m.contract==='water')||spring
+    return stage<q.goals.length-1?homeOf('mill'):null
+  }
+  if(key==='dance'){
+    if(stage===1)return stones
+    return stage<q.goals.length-1?homeOf('chapel'):null
+  }
+  if(key==='didaQuest'){
+    if(stage===1)return enemies.find(m=>m.contract==='didaQuest')||loot.find(o=>o.goods?.includes('shell'))||{x:9080,y:4560,name:'Šikara kod Macan Marije'}
+    if(stage===2)return dida
+    return stage===0?dida:null
+  }
+  if(key==='deathvetakQuest'){
+    if(stage===0)return homeOf('deathvetak')
+    if(stage===1)return enemies.find(m=>m.contract==='deathvetakQuest')||{x:2140,y:5470,name:'Bauk kod Deathvetka'}
+    if(stage===2)return homeOf('deathvetak')
+    return null
+  }
+  if(key==='krocaQuest'){
+    if(stage===1)return activeDungeon?.id==='sikulje'?enemies.find(m=>m.mineBoss)||activeDungeon.exit:mineSikulje
+    if(stage===2)return activeDungeon?.id==='lukavacka'?enemies.find(m=>m.mineBoss)||activeDungeon.exit:mineLukavacka
+    return stage===0?homeOf('rest'):null
+  }
+  return null
 }
+
+function spawnShellThieves(){
+  const spots=[[9060,4520],[9190,4320],[8980,4660]]
+  const needed=Math.max(0,3-(player.shells||0)-enemies.filter(m=>m.contract==='didaQuest').length-loot.filter(o=>o.goods?.includes('shell')).length)
+  for(let i=0;i<needed;i++){
+    const [x,y]=spots[i%spots.length]
+    spawn(x,y,'shellThief','didaQuest',4)
+  }
+}
+
+const bossTitles={
+  seal:'Drekavac s pečatom',
+  water:'Vodonoj sa izvora',
+  deathvetakQuest:'Crni Bauk iz Deathvetka'
+}
+function spawnContractBoss(key){
+  const b=contracts[key]?.boss
+  if(!b)return null
+  const [x,y,kind,tier]=b
+  const m=spawn(x,y,kind,key,tier||4)
+  if(m&&bossTitles[key])m.name=bossTitles[key]
+  return m
+}
+function ensureContractSpawns(){
+  if(activeDungeon)return
+  if(player.seal===2&&!enemies.some(m=>m.contract==='seal'))spawnContractBoss('seal')
+  if(player.water===2&&!enemies.some(m=>m.contract==='water'))spawnContractBoss('water')
+  if(player.deathvetakQuest===1&&!enemies.some(m=>m.contract==='deathvetakQuest'))spawnContractBoss('deathvetakQuest')
+  if(player.didaQuest===1&&!enemies.some(m=>m.contract==='didaQuest')&&(player.shells||0)<3&&!loot.some(o=>o.goods?.includes('shell')))spawnShellThieves()
+}
+
 function advanceContract(key,stage){
   player[key]=stage
   player.story=key
-  if(stage===2&&contracts[key].boss)spawn(...contracts[key].boss,key)
+  if(key==='seal'&&stage===2&&!enemies.some(m=>m.contract==='seal'))spawnContractBoss('seal')
+  if(key==='water'&&stage===2&&!enemies.some(m=>m.contract==='water'))spawnContractBoss('water')
+  if(key==='deathvetakQuest'&&stage===1&&!enemies.some(m=>m.contract==='deathvetakQuest'))spawnContractBoss('deathvetakQuest')
+  if(key==='didaQuest'&&stage===1)spawnShellThieves()
   closePanel()
   if(room)leaveRoom()
   message(contracts[key].goals[stage])
+  hud();save()
 }
+
+function talkDida(){
+  const q=contracts.didaQuest,stage=player.didaQuest||0
+  sfxDida()
+  if(stage===0){
+    dialog('LUKAVAC · DIDA (PARTIZAN)',q.title,`<p>${q.intro}</p><small>NAGRADA · ${q.coins} novčića · ${q.xp} iskustva · Didina školjka smiraja</small><p></p>`,[
+      ['Pomozi Didi',()=>advanceContract('didaQuest',1)],['Kasnije',closePanel]
+    ])
+  }else if(stage===1){
+    const have=player.shells||0
+    if(have>=3){
+      player.didaQuest=2
+      return talkDida()
+    }
+    dialog('LUKAVAC · DIDA',q.title,`<p>„Ča-ča! Našao si ${have}/3 zvučne školjke. Lupeži se kriju u šikari jugoistočno od Macan Marije!“</p>`,[
+      ['Prati zadatak',()=>{player.story='didaQuest';closePanel()}],['Zbogom',closePanel]
+    ])
+  }else if(stage===2){
+    dialog('LUKAVAC · DIDA',q.title,`<p>${q.ending}</p><small>NAGRADA · ${q.coins} novčića · ${q.xp} iskustva · +2 mudrosti i +2 izdržljivosti</small><p></p>`,[
+      ['Predaj školjke',()=>{
+        player.shells=Math.max(0,(player.shells||0)-3)
+        player.didaQuest=3;player.shellCharm=true;player.story=null
+        player.coins+=q.coins;gain(q.xp);player.sp=maxSP()
+        closePanel();sfxQuestDone();message('Dida opet sluša svoje školjke! Dobio si Didinu školjku smiraja!')
+      }]
+    ])
+  }else{
+    dialog('LUKAVAC · DIDA','Partizan sa školjkama','<p>„Ča-ča! Slušaj kako šume! Kad god prođeš kroz Lukavac, svrati da čujemo more! Ča-ča!“</p>',[['Ča-ča!',closePanel]])
+  }
+}
+
 function contractTalk(key){
-  const q=contracts[key],stage=player[key],done=q.goals.length-1
+  const q=contracts[key],stage=player[key]||0,done=q.goals.length-1
   const reward=`${q.coins} novčića · ${q.xp} iskustva`
   const text=stage===0?q.intro:stage===done-1?q.ending:q.goals[stage]
   const actions=[]
   if(!stage)actions.push(['Prihvati zadatak',()=>advanceContract(key,1)])
   else if(stage===done-1)actions.push(['Uzmi nagradu',()=>{
-    player[key]=done;player.story=null;player.coins+=q.coins;gain(q.xp)
-    closePanel();leaveRoom();chime(440,1);message(reward)
+    player[key]=done;player.story=null;player.coins+=q.coins
+    if(key==='deathvetakQuest')player.rakija=(player.rakija||0)+1
+    gain(q.xp)
+    closePanel();leaveRoom();sfxCoin();sfxQuestDone();message(reward)
   }])
   else if(stage<done)actions.push(['Prati zadatak',()=>{player.story=key;closePanel();leaveRoom()}])
+  // Extra banter for Načelnik Dževad Mujkić about Deathvetak!
+  if(key==='seal'&&stage>=1&&player.deathvetakQuest===0){
+    actions.push(['Pitaj za selo Deathvetak',()=>{
+      dialog('OPĆINA · NAČELNIK DŽEVAD MUJKIĆ','Moje selo Deathvetak',
+        '<p>„Eh, moj Deathvetak! U jugozapadnom ćošku mape, tamo žive moji najbolji ljudi — naši šumski polu-majmuni! Nego, čuo sam da neki crni Bauk plaši narod na putu prema selu. Ako svratiš kod starješine Banana i otjeraš zvijer, imaš moju vječnu zahvalnost!“</p>',
+        [['Prihvati: Pozdrav iz Deathvetka',()=>advanceContract('deathvetakQuest',1)],['Nazad',()=>contractTalk('seal')]])
+    }])
+  }
   actions.push(['Zbogom',closePanel])
   dialog(room.npc,q.title,`<p>${text}</p>${stage<done?`<small>NAGRADA · ${reward}</small><p></p>`:''}`,actions)
 }
+
 function lukavacTalk(){
   const {role,name,npc}=room
-  const key=Object.keys(contracts).find(k=>contracts[k].role===role)
-  if(key)return contractTalk(key)
+  if(role==='hall')return contractTalk('seal')
+  if(role==='mill')return contractTalk('water')
+  if(role==='chapel')return contractTalk('dance')
+  if(role==='deathvetak')return contractTalk('deathvetakQuest')
   if(role==='forge')return shop()
+  if(role==='market')return market('','',true)
   const say=(text,actions=[])=>dialog(name,npc,`<p>„${text}“</p><p>Novčići: ${player.coins}</p>`,[...actions,['Zbogom',closePanel]])
   if(role==='archive'){
-    if(player.seal!==1)return say('Za izvod iz knjige živih treba ti potvrda da nisi mrtav. Za nju dođi sutra.')
-    return say('Evo ga! Mjesto rođenja: prazno. Mjesto predaje zahtjeva: Kikinda. To ti nije isto. Drekavac je odnio pečat na staro groblje. Kad udahne, brani se!',[['Potraži drekavca',()=>advanceContract('seal',2)]])
+    if(player.seal!==1){
+      return say('Ja sam notar Mišo. Bez taksene marke i dva svjedoka ne priznajem ni da stojiš ovdje! Hoćeš li da ti ovjerim putni dnevnik?',[
+        ['Ovjeri dnevnik (pečat)',()=>{
+          sfxStamp()
+          dialog('NOTAR · NOTAR MIŠO','Ovjereno!',`<p><i>*TUP!*</i></p><p>„Evo pečata! Zapisano: ${player.name}, Nivo ${player.level}, Potez ${player.turn}, novčića ${player.coins}. Sad si pravno živ i na papiru!“</p>`,[['Hvala, Mišo',closePanel]])
+        }]
+      ])
+    }
+    return say('Evo ga u mom notarskom registru! Mjesto rođenja: prazno. Mjesto predaje zahtjeva: Kikinda. To ti nije isto! Drekavac je odnio općinski pečat na staro groblje jugozapadno od Lukavca. Kad udahne za krik, brani se!',[
+      ['Ovjeri i potraži drekavca',()=>{sfxStamp();advanceContract('seal',2)}]
+    ])
   }
-  if(role==='rest')return say('Kod nas se spava besplatno. Plaća samo onaj ko hrče.',[['Odmori se',()=>{
-    heal();player.sp=maxSP();closePanel();chime(294,2)
-  }]])
-  if(role==='market'){
-    const goods=Object.keys(wares).filter(k=>player[k]&&k!=='silverPelt')
-    return say(goods.length?'Kupujem po komadu. Srebrno krzno čuvaj za Hasana.':'Donesi krzno, ribu ili kakvu starinu. Ne primam dugme umjesto novca.',
-      goods.map(k=>[`Prodaj: ${wares[k].name} · +${wares[k].price}`,()=>{
-        player[k]--;player.coins+=wares[k].price
-        if(!player.fish&&consume==='fish')consume=null
-        save();chime(620,.3);lukavacTalk()
-      }]))
+  if(role==='rest'){
+    // Kafana "Lovac" — Hrnja!
+    const actions=[
+      ['Odmori se besplatno',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message('Odspavao si u „Lovcu“ s jednim okom otvorenim.')}],
+      ['Kupi ljutu šljivovicu · 12 novčića',()=>{
+        if(player.coins<12)return
+        player.coins-=12;player.rakija=(player.rakija||0)+1;sfxCoin();closePanel();message('Ljuta šljivovica je u torbi (+3 napada, +1 odbrane na 12 poteza).')
+      }]
+    ]
+    if((player.krocaQuest||0)===0){
+      actions.push(['Pitaj za rudnike i KROCU',()=>{
+        dialog('KAFANA „LOVAC“ · HRNJA','Kult Jutanog Boga',`<p>${contracts.krocaQuest.intro}</p><small>NAGRADA · Legendarno oružje KROCA · 45 novčića · 120 iskustva</small><p></p>`,[
+          ['Prihvati zadatak',()=>advanceContract('krocaQuest',1)],['Nazad',lukavacTalk]
+        ])
+      }])
+    }
+    actions.push(['Požuri konobara',()=>{
+      sfxKnife()
+      dialog('KAFANA „LOVAC“ · HRNJA','Brži nož od usluge!',
+        '<p><i>*ZING!*</i> Hrnja munjevito zabija lovački nož milimetar od tvoje krigle, ne skidajući osmijeh s lica.</p><p>„U „Lovcu“ je ubod nožem brži od usluge konobara, prijatelju! Ali za tebe — evo tura na kuću da se zagriješ.“</p>',
+        [['Svaka čast, Hrnja',()=>{player.sp=maxSP();closePanel();message('Hrnja te dobro razbudio! Izdržljivost obnovljena.')}]])
+    }])
+    say('Dobro došao u „Lovac“! Ovdje je ubod nožem brži od usluge konobara, ali je rakija poštena. Šta piješ, putniče?',actions)
+    const btns=article.querySelectorAll('button')
+    if(btns[1])btns[1].disabled=player.coins<12
+    return
   }
-  const fish=role==='fish',price=fish?4:3
-  say(fish?'Jutros sam išla na Bistaracko jezero. Smuđ je svjež. Ako ti šta šapne, ne odgovaraj.':'Od ove trave i mrtav bi ustao. Mada, po selu već imamo takvih.',[
+  if(role==='devRest'){
+    return say('U Deathvetku se gosti ne tjeraju gladni. Odmori se uz naš čaj od šumskog bilja!',[
+      ['Odmori se',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message('Zdravlje i snaga obnovljeni u Deathvetku.')}],
+      ['Kupi napitak · 4 novčića',()=>{if(player.coins<4)return;player.coins-=4;player.potions++;sfxCoin();closePanel();message('Napitak je u torbi.')}]
+    ])
+  }
+  const fish=role==='fish',price=fish?5:4
+  say(fish?'Jutros sam išla na Bistaračko jezero. Smuđ je svjež. Ako ti šta šapne, ne odgovaraj.':'Od ove trave i mrtav bi ustao. Mada, na starom groblju već imamo takvih.',[
     [`Kupi ${fish?'smuđa':'napitak'} · ${price} novčića`,()=>{
-      player.coins-=price;player[fish?'fish':'potions']++;closePanel();chime(510,.5)
+      player.coins-=price;player[fish?'fish':'potions']++;sfxCoin();closePanel();chime(510,.5)
     }]
   ])
   article.querySelector('button').disabled=player.coins<price
 }
+
 function visitSite(o){
   if(o===wagon||o===returnWagon){
     const east=o===wagon
     if(east&&!wagonUnlocked())return message('Prvo vrati crkveno zvono Milutinu.')
-    dialog('KOČIJAŠ RISTO',o.name,`<p>„${east?'Kad ugledaš dim iz krečana, stigli smo u Lukavac. Tamo i drekavac ima kućni broj. Pitaj načelnika za posao.':'Do Donjeg Luga? Drži šešir. Ovaj put zna svaku rupu.'}“</p>`,[
-      ['Kreni besplatno',()=>{
-        player.x=east?lukavac.x:X;player.y=east?lukavac.y:Y
-        target=hover=consume=null;route=[];guard=false;stopFishing()
-        closePanel();chime(196,.7);message(region())
-      }],['Ostani',closePanel]])
+    dialog('KOČIJAŠ RISTO',o.name,`<p>„${east?'Kad ugledaš dim iz krečana, stigli smo u Lukavac. Tamo i drekavac ima kućni broj, a načelnik Dževad priča samo o Deathvetku. Sjedaj!':'Do Donjeg Luga? Drži šešir. Ovaj put preko visoravni zna svaku rupu.'}“</p>`,[
+      ['Kreni kolima (besplatno)',()=>startWagonRide(east)],['Ostani',closePanel]])
+  }else if(o.mine){
+    enterMinePrompt(o.mine)
+  }else if(o===fortuneSite){
+    const cost=player.fortuneUsed?6:0
+    dialog('MACAN MARIJA · GATARA SENIJA','Proročanstvo uz vatru',
+      `<p>„Dobro došao u naš šareni kvart Macan Mariju! Svirka grije noć, a karte vide put pred tobom. Želiš li da ti pogledam u sudbinu i dam blagoslov za borbu?“</p><p>${cost?`Cijena: ${cost} novčića · Novčići: ${player.coins}`:'Prvo proročanstvo je na kuću!'}</p>`,[
+      [cost?`Proročanstvo · ${cost} novčića`:'Primi proročanstvo besplatno',()=>{
+        if(player.coins<cost)return
+        player.coins-=cost;player.fortuneUsed=true
+        player.buffTurns=15;player.buffAtk=2;player.buffDef=2
+        if(cost)sfxCoin();sfxMagic()
+        const lines=[
+          '„Vidim čelik iz Lukavca i sjaj ugljene prašine. Ruka će ti biti čvrsta!“',
+          '„Čuvaj se krika sa starog groblja — ali štit će ti izdržati!“',
+          '„U dubini rudnika čeka te alat jači od mača. Ne okreći leđa Jutanom!“'
+        ]
+        dialog('MACAN MARIJA · GATARA SENIJA','Blagoslov karata',`<p>${pick(lines)}</p><p>Dobio si blagoslov (+2 napada, +2 odbrane na 15 poteza).</p>`,[['Hvala, Senija',closePanel]])
+      }],['Kasnije',closePanel]])
+    if(cost)article.querySelector('button').disabled=player.coins<cost
   }else if(o===spring){
-    if(player.water!==1)return message(!player.water?'Tragovi vode prema vjetrenjači.':player.water===2?'Vodonoj je izašao iz dubine.':'Voda opet teče.')
+    if(player.water!==1)return message(!player.water?'Tragovi vode prema vjetrenjači u Lukavcu.':player.water===2?'Vodonoj je izašao iz dubine.':'Voda opet teče.')
     dialog('VODONOJ',o.name,'<p>„Jedna riba, jedna rijeka. Ili ćeš i ti da mi nacrtaš ručak?“</p><p>Smuđa možeš upecati ili kupiti kod Jele u Lukavcu.</p>',[
       ['Ponudi smuđa',()=>{player.fish--;if(!player.fish&&consume==='fish')consume=null;advanceContract('water',3)}],
       ['Izazovi Vodonoja',()=>advanceContract('water',2)],['Vrati se kasnije',closePanel]])
@@ -125,6 +528,7 @@ function visitSite(o){
   }else if(player.dance===1)stoneRiddle(0)
   else message(player.dance?'Kamenje tiho pjeva.':'U kamenu je urezano ime oca Teofila.')
 }
+
 function stoneRiddle(step){
   const verse=['Korijen','Grana','Nebo']
   dialog('VILINO KOLO','Tri kamena',`<p>Iz trave dopire šapat: „Čime počinje pjesma stabla?“</p><p>${verse.slice(0,step).join(' · ')} …</p>`,
@@ -137,7 +541,8 @@ function stoneRiddle(step){
 }
 
 function lukavacLandscape(){
-  for(const [x,y,height] of [[4350,2420,105],[4400,2420,137],[4660,2415,125],[4320,2760,87]]){
+  // Lukavac lime kilns / smokestacks
+  for(const [x,y,height] of [[8030,3770,105],[8080,3770,137],[8360,3765,125],[8000,4115,87]]){
     place(sprite(64,160,()=>{
       box(-10,-height,20,height,ink)
       for(let j=0;j<height;j+=4){
@@ -154,9 +559,10 @@ function lukavacLandscape(){
     smoke.push([x,y-height-3])
     fires.push([x,y-6])
   }
+  // Lukavac market stalls, trees, torches & gate towers
   for(const side of [-1,1]){
-    for(let i=0;i<10;i++)place(trees[12+i%6],4520+side*(66+i*22),2320+i%3*7,5,6)
-    for(const y of [2510,2695]){
+    for(let i=0;i<10;i++)place(trees[12+i%6],8200+side*(66+i*22),3665+i%3*7,5,6)
+    for(const y of [3860,4045]){
       place(sprite(92,72,()=>{
         for(const j of [-34,31])box(j,-39,4,38,wood)
         box(-38,-15,76,15,wood)
@@ -169,13 +575,13 @@ function lukavacLandscape(){
           box(i*9-4,-45,9,14,color);oval(i*9,-31,4,4,color)
         }
         box(-41,-47,83,3,wood)
-      }),4520+side*118,y,36,17)
+      }),8200+side*118,y,36,17)
     }
-    for(const x of [4520+side*53,4520+side*220]){
-      torch(x,2550);torch(x,2650)
+    for(const x of [8200+side*53,8200+side*220]){
+      torch(x,3900);torch(x,4000)
     }
   }
-  for(const x of [4100,4940])for(const y of [2520,2680]){
+  for(const x of [7780,8620])for(const y of [3870,4030]){
     place(sprite(86,134,()=>{
       masonry(-24,-79,48,79);box(-29,-88,58,21,wood)
       for(let j=-24;j<=24;j+=12)box(j,-86,5,14,ink)
@@ -186,64 +592,156 @@ function lukavacLandscape(){
     }),x,y,24,24)
     torch(x+28,y)
   }
-  for(let i=0;i<22;i++){
-    const x=4780+i%8*38,y=2080+Math.floor(i/8)*39+rnd(9)
-    place(sprite(28,38,()=>{
-      masonry(-7,-20,15,20);box(-3,-18,6,12,ink);box(-5,-15,10,2,ink)
+  // Staro groblje — SW corner from Lukavac (7160, 4760)
+  for(let i=0;i<30;i++){
+    const x=7020+i%10*32,y=4640+Math.floor(i/10)*42+rnd(10)
+    place(sprite(28,42,()=>{
+      masonry(-7,-22,15,22);box(-3,-19,6,12,ink);box(-5,-16,10,2,ink)
       oval(0,-2,11,3,'#404531')
     }),x,y)
   }
-  for(const [x,y] of [[940,1870],[1970,2340],[2870,1230],[3350,1740],[3800,690],[4710,1650],[4160,2370],[4640,2880]]){
+  fence(7000,4840,14);torch(7090,4730);torch(7230,4730)
+
+  // Macan Marija — vibrant tent quarter SE of Lukavac (8860, 4350)
+  for(const [tx,ty,col1,col2] of [
+    [8770,4285,'#a33530','#e0b86b'],
+    [8945,4290,'#2c6b66','#e0b86b'],
+    [8780,4425,'#6b376e','#d9a659'],
+    [8955,4420,'#9e5524','#d7c089']
+  ]){
+    place(sprite(86,74,()=>{
+      poly(ink,-36,0,0,-58,36,0)
+      poly(col1,-33,-2,0,-54,33,-2)
+      poly(col2,-16,-2,0,-54,16,-2)
+      poly('#141010',-10,-2,0,-28,10,-2)
+      box(-2,-62,4,8,gold);oval(0,-63,3,3,'#ffdf7e')
+    }),tx,ty,28,18)
+  }
+  // Bonfire & festive torches in Macan Marija
+  fires.push([8860,4355]);smoke.push([8860,4348])
+  torch(8815,4310);torch(8905,4310);torch(8815,4400);torch(8905,4400)
+
+  // Deathvetak — SW corner village of half-monkey folk (1550, 5650)
+  for(const [hx,hy] of [[1360,5540],[1730,5540],[1720,5750]]){
+    place(sprite(108,118,()=>{
+      // Rustic timber-and-thatch forest hut
+      box(-38,-38,76,38,'#543722')
+      for(let i=-36;i<=36;i+=12)box(i,-38,3,38,wood)
+      windowAt(-22,-26);windowAt(14,-26)
+      poly(ink,-46,-36,0,-82,46,-36)
+      poly('#6a5b2c',-43,-36,0,-78,43,-36)
+      for(let i=-34;i<=34;i+=7)line(0,-76,i,-37,'#947e3d',2)
+      box(-9,-22,18,22,ink);box(-7,-20,14,20,'#694124');box(3,-11,2,2,gold)
+    }),hx,hy,38,34)
+    smoke.push([hx+16,hy-80])
+    torch(hx-22,hy+4)
+  }
+  // Deathvetak central carved forest totem & banner
+  place(sprite(44,96,()=>{
+    box(-7,-68,14,68,wood);box(-5,-66,10,64,'#7a5130')
+    oval(0,-58,11,9,'#5d3b22');box(-5,-60,3,2,gold);box(2,-60,3,2,gold)
+    poly('#256d38',-14,-44,14,-44,10,-22,-10,-22)
+    box(-4,-38,8,8,gold)
+  }),1550,5650,10,10)
+  torch(1515,5645);torch(1585,5645)
+  fence(1320,5810,9);fence(1600,5810,9)
+
+  // Wheat fields scattered across fertile valleys
+  for(const [x,y] of [[940,1870],[1970,2340],[3150,2100],[4680,2560],[7320,3500],[8480,3540],[7820,4250],[1780,5420]]){
     fence(x,y,7)
-    for(let i=0;i<500;i++){
-      const a=x+rnd(100),b=y-rnd(65)-5
-      line(a,b,a+2,b-8,'#918039');box(a+1,b-10,2,4,'#dfb757')
+    for(let i=0;i<16;i++){
+      place(sprite(18,18,()=>{
+        for(let k=0;k<8;k++){
+          const a=rnd(12)-6,b=-rnd(6)
+          line(a,b,a+1,b-8,'#918039');box(a+1,b-10,2,4,'#dfb757')
+        }
+      }),x+10+i%8*13,y-14-Math.floor(i/8)*14)
     }
   }
 }
+
+// Townsfolk in Lukavac, Macan Marija, and half-monkey villagers in Deathvetak!
 const townsfolk=[
-  [4394,2528,'farm'],[4655,2528,'trader'],[4382,2708,'lodge'],[4668,2708,'healer'],
-  [4300,2572,'smith'],[4720,2640,'lodge']
+  [8080,3880,'farm'],[8340,3880,'trader'],[8065,4060,'lodge'],[8355,4060,'healer'],
+  [7980,3930,'smith'],[8400,3995,'lodge'],
+  // Macan Marija lively musicians & travelers
+  [8830,4375,'trader'],[8905,4365,'healer']
 ].map(([x,y,kind])=>({x,y,img:resident(kind)}))
+
+const deathvetakFolk=[
+  {x:1480,y:5620,v:0,r:52,sp:.48,line:'„Dževad nam je obećao asfalt do proljeća!“'},
+  {x:1630,y:5640,v:1,r:46,sp:.55,line:'„U Deathvetku je zrak najbolji na svijetu!“'},
+  {x:1530,y:5725,v:0,r:60,sp:.42,line:'„Čuvaj se Bauka istočno od sela, komšija!“'},
+  {x:1665,y:5580,v:1,r:38,sp:.61,line:'„Nema sela nad Deathvetkom!“'},
+  {x:1440,y:5695,v:0,r:44,sp:.51,line:'„Pozdravi načelnika u Lukavcu!“'}
+]
+
 function drawLukavac(visible){
   for(const [i,person] of townsfolk.entries()){
     const {x,y,img}=person
     if(!visible(x,y))continue
-    const phase=now*.43+i*2,walking=i>=4
-    const u=x+(walking?60*Math.sin(phase):0)
+    const phase=now*.43+i*2,walking=i>=4&&i<6
+    const u=x+(walking?55*Math.sin(phase):0)
     oval(u,y,12,4,'#07070688')
     blit(img,u,y+(walking?Math.sin(now*9+i)*1.4:Math.sin(now*2+i)*.7),walking?Math.cos(phase)<0:i%2===1)
   }
-  for(const cart of [wagon,returnWagon]){
-    const {x,y}=cart
-    if((cart===wagon&&!wagonUnlocked())||!visible(x,y))continue
-    oval(x,y,32,6,'#17160d99')
-    oval(x,y-24,24,16,'#c4a377')
-    for(let i=-16;i<=16;i+=8)line(x+i,y-38+Math.abs(i)*.27,x+i,y-20,'#705235',2)
-    box(x-26,y-21,52,13,wood)
-    for(let i=0;i<3;i++)box(x-25,y-20+i*4,50,3,'#885231')
-    line(x+22,y-11,x+38,y-3,wood,3)
-    for(const dx of [-16,16]){
-      oval(x+dx,y-7,8,8,ink);oval(x+dx,y-7,6,6,'#734d30')
-      line(x+dx-6,y-7,x+dx+6,y-7,ink);line(x+dx,y-13,x+dx,y-1,ink)
-      box(x+dx-1,y-8,3,3,gold)
+  // Floating musical notes over Macan Marija campfire
+  if(visible(macanMarija.x,macanMarija.y)){
+    for(let i=0;i<3;i++){
+      const t=(now*.8+i*.33)%1
+      c.save();c.globalAlpha=1-t
+      label(8830+Math.sin(now*3+i)*12,4338-t*28,i%2?'♪':'♫','#ffd87d',10)
+      c.restore()
     }
   }
-  if(visible(4240,2420)){
-    c.save();c.translate(4240,2355);c.rotate(now*.48)
+  // Deathvetak half-monkey villagers (polu-majmuni ljudi)
+  for(const [i,v] of deathvetakFolk.entries()){
+    const phase=now*v.sp+i*1.7
+    const u=v.x+Math.sin(phase)*v.r,w=v.y+Math.cos(phase*.7)*14
+    if(!visible(u,w))continue
+    oval(u,w,12,4,'#07070688')
+    const frame=Math.floor(now*5+i)%4
+    blit(apeFolk[v.v][frame],u,w,Math.cos(phase)<0)
+    if(distance(player,{x:u,y:w})<110&&Math.floor(now/4+i)%3===0){
+      label(u,w-52,v.line,'#e8f5b8',8)
+    }
+  }
+  // Parked wagons (hidden while actively riding!)
+  if(!wagonRide){
+    for(const cart of [wagon,returnWagon]){
+      const {x,y}=cart
+      if((cart===wagon&&!wagonUnlocked())||!visible(x,y))continue
+      oval(x,y,32,6,'#17160d99')
+      oval(x,y-24,24,16,'#c4a377')
+      for(let i=-16;i<=16;i+=8)line(x+i,y-38+Math.abs(i)*.27,x+i,y-20,'#705235',2)
+      box(x-26,y-21,52,13,wood)
+      for(let i=0;i<3;i++)box(x-25,y-20+i*4,50,3,'#885231')
+      line(x+22,y-11,x+38,y-3,wood,3)
+      for(const dx of [-16,16]){
+        oval(x+dx,y-7,8,8,ink);oval(x+dx,y-7,6,6,'#734d30')
+        line(x+dx-6,y-7,x+dx+6,y-7,ink);line(x+dx,y-13,x+dx,y-1,ink)
+        box(x+dx-1,y-8,3,3,gold)
+      }
+    }
+  }
+  // Lukavac windmill sails
+  if(visible(7920,3770)){
+    c.save();c.translate(7920,3705);c.rotate(now*.48)
     for(let i=0;i<4;i++){
       c.rotate(Math.PI/2);box(-1,-61,4,61,wood);box(3,-59,11,40,'#c6ac78')
       for(let j=-58;j<-18;j+=8)box(3,j,11,1,'#775230')
     }
     oval(0,0,6,6,wood);oval(0,0,3,3,gold);c.restore()
   }
+  // Lukavac festive pennants
   if(visible(lukavac.x,lukavac.y)){
     for(const side of [-1,1])for(let i=0;i<11;i++){
-      const x=4520+side*(66+i*15),y=2523+Math.sin(i*.31)*12
+      const x=8200+side*(66+i*15),y=3873+Math.sin(i*.31)*12
       line(x,y,x+side*15,y+Math.cos(i*.31)*4,wood)
       poly(i%2?'#a34338':'#c49643',x,y,x+side*11,y+3,x+side*6+Math.sin(now*3+i)*2,y+14)
     }
   }
+  // Vodonojev izvor & Vilino kolo standing stones
   for(const site of [spring,stones]){
     const {x,y}=site
     if(!visible(x,y))continue

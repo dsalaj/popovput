@@ -112,7 +112,8 @@ function landing(canResume){
       $('depart').textContent='Potvrdi novu igru'
       return
     }
-    player={...draft,name,owned:['sword'],hp:maxHP(draft),sp:maxSP(draft)}
+    player={...draft,name,owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
+    if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
     enemies.length=loot.length=effects.length=events.length=0
     route=[];target=hover=consume=null;guard=false;stopFishing()
     now=walk=toast=0;remaining=3;face=1;lastHit=-1
@@ -135,58 +136,101 @@ function playMusic(){
 const musicButton=document.getElementById('music')
 document.getElementById('creation').addEventListener('click',playMusic,{once:true})
 musicButton.onclick=()=>{
-  const enabled=!document.getElementById('score').paused
-  musicButton.setAttribute('aria-pressed',String(!enabled))
-  musicButton.title=enabled?'Uključi muziku':'Isključi muziku'
+  const currentlyOn=musicButton.getAttribute('aria-pressed')!=='false'
+  musicButton.setAttribute('aria-pressed',String(!currentlyOn))
+  musicButton.title=currentlyOn?'Uključi muziku':'Isključi muziku'
   musicButton.querySelector('span').textContent='Muzika'
-  if(enabled)document.getElementById('score').pause()
-  else playMusic()
+  if(currentlyOn){
+    document.getElementById('score').pause()
+    if(typeof stopAreaMusic==='function')stopAreaMusic()
+  }else{
+    playMusic()
+    if(typeof updateAreaMusic==='function')updateAreaMusic(true)
+  }
 }
 
+const slotNames={helm:'Glava',sword:'Desna ruka',armor:'Tijelo',shield:'Lijeva ruka',boots:'Noge'}
 const gear={
-  helm:['Šljem','Glava','+1 odbrane',8],
-  sword:['Putnički mač','Desna ruka','+3 napada'],
-  armor:['Kožni oklop','Tijelo','+2 odbrane',12],
-  shield:['Glogov štit','Lijeva ruka','+3 odbrane'],
-  boots:['Lisičarske čizme','Noge','+6 brzine',7]
+  // Donji Lug (Kovač Husnija) — humble starter gear (only enough for Donji Lug & Wolf Alpha!)
+  helm:      {name:'Kožni šljem',slot:'helm',shop:'lug',cost:10,def:1,hp:0,atk:0,spd:0,bonus:'+1 odbrane'},
+  sword:     {name:'Drveni štap',slot:'sword',shop:null,cost:0,def:0,hp:0,atk:1,spd:0,bonus:'+1 napada · Običan drveni štap'},
+  armor:     {name:'Kožni oklop',slot:'armor',shop:'lug',cost:15,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},
+  shield:    {name:'Glogov štit',slot:'shield',shop:null,cost:0,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},
+  boots:     {name:'Lisičarske čizme',slot:'boots',shop:'lug',cost:9,def:0,hp:0,atk:0,spd:5,bonus:'+5 brzine'},
+  // Lukavac (Kovač Vidan) — expensive, hard-earned steel gear & your FIRST real sword!
+  mineBoots: {name:'Rudarske čizme',slot:'boots',shop:'lukavac',cost:65,def:2,hp:0,atk:0,spd:12,bonus:'+12 brzine · +2 odbrane'},
+  steelHelm: {name:'Čelični šljem',slot:'helm',shop:'lukavac',cost:75,def:4,hp:12,atk:0,spd:0,bonus:'+4 odbrane · +12 zdravlja'},
+  ironShield:{name:'Okovani štit',slot:'shield',shop:'lukavac',cost:90,def:6,hp:8,atk:0,spd:0,counter:3,bonus:'+6 odbrane · +8 zdravlja · +3 protunapad'},
+  steelSword:{name:'Lukavačka sablja',slot:'sword',shop:'lukavac',cost:95,def:0,hp:0,atk:9,spd:0,bonus:'+9 napada · Pravi čelični mač!'},
+  plateArmor:{name:'Kovani oklop',slot:'armor',shop:'lukavac',cost:115,def:7,hp:20,atk:0,spd:0,bonus:'+7 odbrane · +20 zdravlja'},
+  // Legendary Korlačan universal weapon/tool from PK Lukavačka Rijeka
+  kroca:     {name:'KROCA',slot:'sword',shop:null,cost:0,def:3,hp:12,atk:14,spd:0,leech:4,bonus:'+14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu'}
 }
+function equippedKey(slot,p=player){
+  const v=p[slot]
+  if(!v)return null
+  if(v===true)return slot
+  return gear[v]?v:null
+}
+function equippedItem(slot,p=player){
+  const k=equippedKey(slot,p)
+  return k?gear[k]:null
+}
+
 const wares={
-  scale:{name:'Riječna krljušt',price:11,description:'Zelena krljušt s Vodonojevih leđa.'},
-  claw:{name:'Kandža drekavca',price:12,description:'Urezana sitnim slovima, kao da je neko na njoj vodio knjige.'},
-  pelt:{name:'Vučje krzno',price:6,description:'Gusto zimsko krzno iz Vučjeg gaja.'},
-  fang:{name:'Vučji očnjak',price:5,description:'Sačuvaj jedan za vučju hamajliju.'},
-  silverPelt:{name:'Srebrno krzno',price:18,description:'Jedinstveno krzno sivog predvodnika iz Mrke šume.'},
-  tusk:{name:'Veprova kljova',price:9,description:'Trgovci traže kljove veprova iz Južnih brda.'},
-  brooch:{name:'Stara kopča',price:7,description:'Sve što je ostalo od ogrtača utvare.'},
-  fish:{name:'Smuđ',price:3,description:'Svježa riba iz Crnog jezera.'}
+  scale:{name:'Riječna krljušt',price:9,description:'Zelena krljušt s Vodonojevih leđa.'},
+  claw:{name:'Kandža drekavca',price:10,description:'Urezana sitnim slovima, kao da je neko na njoj vodio knjige.'},
+  pelt:{name:'Vučje krzno',price:3,description:'Gusto zimsko krzno iz Vučjeg gaja.'},
+  fang:{name:'Vučji očnjak',price:2,description:'Sačuvaj jedan za vučju hamajliju.'},
+  silverPelt:{name:'Srebrno krzno',price:14,description:'Jedinstveno krzno sivog predvodnika iz Mrke šume.'},
+  tusk:{name:'Veprova kljova',price:5,description:'Trgovci traže kljove veprova iz Južnih brda.'},
+  brooch:{name:'Stara kopča',price:4,description:'Sve što je ostalo od ogrtača utvare.'},
+  fish:{name:'Smuđ',price:1,description:'Svježa riba — bolja za jelo nego za zaradu.'},
+  bearPelt:{name:'Medvjeđe krzno',price:8,description:'Teško, toplo krzno gorskog medvjeda.'},
+  woodHeart:{name:'Srce šume',price:11,description:'Zeleni drveni čvor iz njedara šumskog lesnika.'},
+  baukHorn:{name:'Rog bauka',price:13,description:'Crni zavijeni rog iz Tamne doline.'},
+  wereFang:{name:'Srebrni očnjak',price:15,description:'Oštar očnjak vukodlaka sa južnih brda.'},
+  coalOre:{name:'Ugljena ruda',price:9,description:'Crni sjajni ugalj iz rudnika PK Šikulje.'},
+  coalCore:{name:'Ugljeno jezgro',price:16,description:'Užareno srce kotla korlačanskog ložača.'},
+  juteRelic:{name:'Jutana relikvija',price:24,description:'Zlatom prošivena vreća Jutanog Boga.'}
 }
 function visitTrader(){
-  closePanel();select(buildings.find(b=>b.kind==='trader'))
+  closePanel()
+  const nearLukavac=distance(player,lukavac)<2200
+  select(buildings.find(b=>nearLukavac?b.role==='market':b.kind==='trader'&&!b.role))
 }
 function orderText(){
   return `<small>HASANOVA NARUDŽBA · ${player.peltsSold}/2</small><br>`+
     (player.peltsSold===2?'Isporučio si oba krzna. Hasan je isplatio nagradu.':
       'Prodaj Hasanu u Gornjem Polju dva vučja krzna za dodatnih 6 novčića i 10 iskustva.')
 }
-function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order'){
-  dialog('GORNJE POLJE · TRGOVAC HASAN','Otkup robe',`
-    ${speech(line)}
+function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order',lukavacMarket=false){
+  if(!lukavacMarket)player.metHasan=true
+  const heading=lukavacMarket?'LUKAVAC · TRGOVAC ISMET':'GORNJE POLJE · TRGOVAC HASAN'
+  const intro=lukavacMarket
+    ?'<p>„Kupujem sve — krzna, kljove, ugljenu rudu iz Šikulja, rogove bauka! Samo srebrno krzno čuvaj za Hasana.“</p>'
+    :speech(line)
+  dialog(heading,'Otkup robe',`
+    ${intro}
     <div class="points"><small>TVOJA KESA</small><span>Novčići: ${player.coins}</span></div>
-    <div class="order">${orderText()}</div>
+    ${lukavacMarket?'':`<div class="order">${orderText()}</div>`}
     <div id="wares"></div>
     <div id="receipt" role="status">${receipt||'Odaberi količinu za prodaju. Cijene su po komadu.'}</div>
     <button class="primary" id="sell" disabled>Prodaj odabrano</button>`)
   panel.classList.add('market')
   const basket={}
+  const entries=Object.entries(wares).filter(([k])=>!lukavacMarket||k!=='silverPelt')
   function total(){
-    const bonus=player.peltsSold<2&&player.peltsSold+basket.pelt>=2
+    const bonus=!lukavacMarket&&player.peltsSold<2&&player.peltsSold+(basket.pelt||0)>=2
     const price=Object.keys(basket).reduce((sum,key)=>sum+basket[key]*wares[key].price,0)
     return {price:price+(bonus?6:0),bonus}
   }
-  for(const [key,{name,price}] of Object.entries(wares)){
+  for(const [key,{name,price}] of entries){
+    const count=player[key]||0
+    if(!count&&!['pelt','fang','tusk','brooch','fish','coalOre','bearPelt'].includes(key))continue
     const row=document.createElement('div')
     row.className='merchandise'
-    row.innerHTML=`<div>${name}<span>Cijena: ${price} · U torbi: ${player[key]}</span></div>
+    row.innerHTML=`<div>${name}<span>Cijena: ${price} · U torbi: ${count}</span></div>
       <button aria-label="Smanji: ${name}">−</button><b>0</b><button aria-label="Povećaj: ${name}">+</button>`
     row.prepend(icons[key])
     $('wares').append(row)
@@ -195,8 +239,8 @@ function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order')
     function adjust(delta){
       basket[key]+=delta
       row.querySelector('b').textContent=basket[key]
-      minus.disabled=!basket[key];plus.disabled=basket[key]===player[key]
-      row.classList.toggle('empty',!player[key])
+      minus.disabled=!basket[key];plus.disabled=basket[key]===count
+      row.classList.toggle('empty',!count)
       row.classList.toggle('selling',!!basket[key])
       if(!delta)return
       const sale=total()
@@ -213,57 +257,83 @@ function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order')
   $('sell').onclick=()=>{
     const sale=total()
     for(const key of Object.keys(basket))player[key]-=basket[key]
-    player.peltsSold=Math.min(2,player.peltsSold+basket.pelt)
+    if(!lukavacMarket)player.peltsSold=Math.min(2,player.peltsSold+(basket.pelt||0))
     player.coins+=sale.price
     if(sale.bonus)gain(10)
     if(!player.fish&&consume==='fish')consume=null
     const text=`Prodano za ${sale.price} novčića.`+(sale.bonus?' Narudžba ispunjena! +10 iskustva.':'')
-    log(text);save();hud();chime(740,.46);market(text,sale.bonus?'hasan-bonus':'hasan-sold')
+    log(text);save();hud();sfxCoin();market(text,sale.bonus?'hasan-bonus':'hasan-sold',lukavacMarket)
   }
 }
 function shop(bought=false){
-  const line=bought?'Nosi u zdravlju. Nek ti dugo služi.':'Priđi vatri, putniče. Bolje da čelik primi udarac nego ti.'
-  dialog(`${room.name} · ${room.npc}`.toUpperCase(),'Oprema',`<p>„${line}“</p><p>Novčići: ${player.coins} · Kupljenu opremu odmah oblačiš.</p>`)
-  for(const [key,[name,,bonus,cost]] of Object.entries(gear)){
-    if(!cost)continue
+  const isLukavac=room.role==='forge'
+  const shopTag=isLukavac?'lukavac':'lug'
+  const line=bought
+    ?(isLukavac?'Težak čelik za teška vremena! Sad više nisi putnik sa štapom nego pravi ratnik.':'Nosi u zdravlju. Za vukove će poslužiti, ali za Lukavac će ti trebati pravi čelik.')
+    :(isLukavac?'S tim drvenim štapom i kožom iz Donjeg Luga zvijeri oko Lukavca i u rudnicima pojest će te za doručak! Sablja i čelik su skupi, ali svaka para vrijedi života!':'Priđi vatri, putniče. Imam samo laku kožnu opremu — pravog čelika i sablji ima tek kod kovača u Lukavcu.')
+  dialog(`${room.name} · ${room.npc}`.toUpperCase(),isLukavac?'Lukavačka čelična oprema':'Oprema',`<p>„${line}“</p><p>Novčići: ${player.coins} · Kupljenu opremu odmah oblačiš.</p>`)
+  for(const [key,item] of Object.entries(gear)){
+    if(item.shop!==shopTag)continue
+    const owned=player.owned.includes(key)
     const div=document.createElement('div')
     div.className='sale'
-    div.innerHTML=`<span>${name}<br>${bonus}</span><button>${player.owned.includes(key)?'Kupljeno':cost+' novčića'}</button>`
+    div.innerHTML=`<span><strong>${item.name}</strong><br>${item.bonus}</span><button>${owned?'Kupljeno':item.cost+' novčića'}</button>`
     div.prepend(icons[key])
     const button=div.querySelector('button')
-    button.disabled=player.owned.includes(key)||player.coins<cost
+    button.disabled=owned||player.coins<item.cost
     button.onclick=()=>{
-      player.owned.push(key);player.coins-=cost;player[key]=true
-      dress();save();shop(true)
+      player.owned.push(key);player.coins-=item.cost;player[item.slot]=key
+      player.hp=Math.min(maxHP(),player.hp+item.hp)
+      sfxCoin();sfxEquip(key);dress();save();shop(true)
     }
     article.append(div)
   }
+  if(isLukavac&&player.krocaQuest===0){
+    const div=document.createElement('div')
+    div.className='order'
+    div.innerHTML='<small>GLASINA IZ RUDNIKA</small><p>„Čuješ, ako hoćeš oružje jače od svega što ja iskujem, raspitaj se za <b>KROCU</b> Korlačana iz rudnika PK Šikulje i PK Lukavačka Rijeka.“</p>'
+    const btn=document.createElement('button')
+    btn.textContent='Prihvati zadatak: Kult Jutanog Boga'
+    btn.onclick=()=>{advanceContract('krocaQuest',1)}
+    div.append(btn)
+    article.append(div)
+  }
 }
-function inventory(selected='sword'){
-  const items={...gear,
+function inventory(selected=null){
+  const items={}
+  for(const [k,g] of Object.entries(gear))items[k]=[g.name,slotNames[g.slot],g.bonus]
+  Object.assign(items,{
     potion:['Napitak zdravlja','Potrošni predmet',`Vraća ${healing()} zdravlja u sljedećem potezu.`],
+    rakija:['Ljuta šljivovica','Piće iz „Lovca“','Daje +3 napada i +1 odbrane na 12 poteza.'],
     rod:['Štap za pecanje','Marin poklon','Na molu na Crnom jezeru odaberi „Pecaj“.'],
     fish:['Smuđ','Hrana',`Vraća ${fishHealing} zdravlja u sljedećem potezu.`],
     bell:['Crkveno zvono','Zadatak','Vrati zvono starcu Milutinu.'],
     timber:['Drvo','Zadatak','Za strašilo na Marinom polju.'],
     straw:['Slama','Zadatak','Za strašilo na Marinom polju.'],
-    stone:['Vučja hamajlija','Amulet','Jednom te vraća u život sa 12 zdravlja.']
+    shell:['Školjka šuma','Zadatak','Dida čeka svoje zvučne školjke u Lukavcu.'],
+    stone:['Vučja hamajlija','Amulet','Jednom te vraća u život sa 14 zdravlja.']
+  })
+  const counts={
+    potion:player.potions,rakija:player.rakija||0,bell:+(player.quest===3),
+    timber:+player.timber,straw:+player.straw,rod:+(player.farm===3),shell:player.shells||0
   }
-  const counts={potion:player.potions,bell:+(player.quest===3),timber:+player.timber,straw:+player.straw,rod:+(player.farm===3)}
   for(const [key,{name,price,description}] of Object.entries(wares)){
-    counts[key]=player[key]
+    counts[key]=player[key]||0
     if(key==='fish')items.fish[2]+=` Otkup: ${price} novčića.`
     else items[key]=[name,'Trgovačka roba',`${description} Otkup: ${price} novčića.`]
   }
-  const owned=[...player.owned]
-  if(player.quest===4)owned.push('shield')
-  const bag=owned.filter(k=>!player[k]).concat(Object.keys(counts).filter(k=>counts[k]))
+  const owned=[...new Set([...player.owned,...(player.quest===4?['shield']:[])])]
+  const equippedKeys=new Set(['helm','sword','armor','shield','boots'].map(s=>equippedKey(s)).filter(Boolean))
+  const bag=owned.filter(k=>!equippedKeys.has(k)).concat(Object.keys(counts).filter(k=>counts[k]))
+  const buffText=player.buffTurns>0?`<div class="recipe" style="color:#ffd987">Aktivno pojačanje (${player.buffTurns} pot.): +${player.buffAtk} napada${player.buffDef?` · +${player.buffDef} odbrane`:''}</div>`:''
+  const charmText=player.shellCharm?'<div class="recipe" style="color:#9cf5ea">Didina školjka smiraja: +2 mudrosti i brži oporavak izdržljivosti</div>':''
   dialog('NIVO '+player.level+' · '+player.xp+' / '+40*player.level+' ISKUSTVA','Oprema i torba',`
     <div class="pack">
       <div>
-        <div id="wear"><canvas id="figure" width="52" height="58"></canvas></div>
+        <div id="wear"><canvas id="figure" width="58" height="62"></canvas></div>
         <div class="readout">Napad <b>${damage()}–${damage()+5}</b> Odbrana <b>${defense()}</b> Brzina <b>${Math.round(speed())}</b></div>
         <div class="readout">${attributes.map(([k,n])=>`${n} <b>${player[k]}</b>`).join('')}</div>
+        ${buffText}${charmText}
       </div>
       <div>
         <div class="points"><small>TORBA</small><span>Novčići: ${player.coins}</span></div>
@@ -276,14 +346,16 @@ function inventory(selected='sword'){
   panel.classList.add('inventory')
   article.querySelector('h2').textContent=player.name
   $('figure').getContext('2d').drawImage(heroes[0],0,0)
-  function slot(parent,key,equipped=false){
+  let firstChoice=null
+  function slot(parent,slotOrKey,equipped=false){
+    const key=equipped?(slotOrKey==='stone'?(player.stone?'stone':null):equippedKey(slotOrKey)):slotOrKey
     const el=document.createElement('button')
     el.className='slot'
-    if(equipped)el.classList.add(key)
-    if(key&&(!equipped||player[key])){
+    if(equipped)el.classList.add(slotOrKey)
+    if(key&&icons[key]){
       el.append(icons[key])
       el.title=items[key][0]
-      if(counts[key])el.insertAdjacentHTML('beforeend',`<b>${counts[key]}</b>`)
+      if(!equipped&&counts[key])el.insertAdjacentHTML('beforeend',`<b>${counts[key]}</b>`)
       el.onclick=()=>{
         article.querySelector('.chosen')?.classList.remove('chosen')
         el.classList.add('chosen')
@@ -292,29 +364,43 @@ function inventory(selected='sword'){
         const action=document.createElement('button')
         if(gear[key]){
           action.textContent=equipped?'Skini':'Opremi'
-          action.onclick=()=>{player[key]=!equipped;dress();save();inventory(key)}
+          action.onclick=()=>{
+            const g=gear[key]
+            player[g.slot]=equipped?false:key
+            player.hp=Math.min(maxHP(),player.hp)
+            sfxEquip(key);dress();save();inventory(key)
+          }
         }else if(key==='potion'||key==='fish'){
           action.textContent=consume===key?'Otkaži':key==='fish'?'Pojedi':'Popij'
-          action.onclick=()=>{closePanel();queue(key)}
+          action.onclick=()=>{sfxClick();closePanel();queue(key)}
+        }else if(key==='rakija'){
+          action.textContent='Popij odmah'
+          action.onclick=()=>{
+            player.rakija--;player.buffTurns=12;player.buffAtk=3;player.buffDef=1
+            sfxDrink();log('Popio si ljutu šljivovicu! +3 napada, +1 odbrane (12 poteza).')
+            save();hud();inventory(player.rakija?'rakija':null)
+          }
         }else if(key==='rod'){
           action.textContent='Do mola'
           action.onclick=()=>{closePanel();select(pier)}
         }else if(wares[key]){
-          action.textContent='Do Hasana'
+          action.textContent='Do trgovca'
           action.onclick=visitTrader
         }else return
         $('detail').append(action)
       }
+      if(!firstChoice)firstChoice=el
       if(key===selected)el.classList.add('chosen')
     }else{
       el.disabled=true
-      if(key)el.textContent=items[key][1]
+      if(equipped)el.textContent=slotOrKey==='stone'?'Amulet':slotNames[slotOrKey]
     }
     $(parent).append(el)
   }
-  for(const key of [...Object.keys(gear),'stone'])slot('wear',key,true)
-  for(let i=0;i<18;i++)slot('slots',bag[i])
-  article.querySelector('.chosen').click()
+  for(const s of ['helm','armor','boots','stone','sword','shield'])slot('wear',s,true)
+  for(let i=0;i<24;i++)slot('slots',bag[i])
+  const chosen=article.querySelector('.chosen')||firstChoice
+  if(chosen)chosen.click()
   $('craft').disabled=!!player.stone||!player.fang||player.potions<2
   if(player.stone)$('craft').textContent='Nosiš hamajliju'
   $('craft').onclick=()=>{

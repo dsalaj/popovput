@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Popov Put · Bosnaee</title>
+<link rel="icon" href="putnik.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="menus.css">
 </head>
@@ -58,8 +59,14 @@
   <button id="cast" data-icon="rod"><span>Pecaj</span></button>
 </div>
 <div id="indoors"><button id="speak"></button><button id="leave">Izađi</button></div>
+<div id="rideHud" hidden>
+  <small id="rideDest">DONJI LUG → LUKAVAC</small>
+  <p id="rideLine"></p>
+  <div id="rideTrack"><i id="rideBar"></i></div>
+  <button id="skipRide">Preskoči vožnju</button>
+</div>
 <nav>
-  <button id="attack" title="Napad · Priđi i napadaj najbližu zvijer" data-icon="sword">Napad</button>
+  <button id="attack" title="Napad · Priđi i napadaj najbližu zvijer" data-icon="steelSword">Napad</button>
   <button id="guard" title="Odbrana · Blokiraj udarac i uzvrati (3 boda izdržljivosti)" data-icon="shield">Odbrana</button>
   <button id="potion" title="Napitak zdravlja" data-icon="potion">Napitak<b id="count"></b></button>
   <button id="clock" title="Zaustavi igru"><span><i id="seconds"></i></span><small id="turn"></small></button>
@@ -83,6 +90,7 @@
 <script src="menus.js"></script>
 <script src="village.js"></script>
 <script src="bosnaee.js"></script>
+<script src="dungeons.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

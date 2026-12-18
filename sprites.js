@@ -5,7 +5,7 @@ function person(elder,step){
     poly(ink,-9,-31,7,-30,13,-5,-16+sway,-2)
     poly(deep,-8,-30,4,-30,0,-6,-14+sway,-4)
     poly(red,-7,-29,-2,-27,-8+sway,-6,-13+sway,-5)
-    for(let side of [-1,1]){
+    for(const side of [-1,1]){
       const x=side*5,y=side*sway
       box(x-3,-16,7,15+y,ink);box(x-2,-15,4,8+y,'#48423a')
       box(x-2,-8+y,5,7,'#513622');box(x-2,-8+y,4,2,'#99613a');box(x-3,-3+y,8,3,ink)
@@ -24,7 +24,7 @@ function person(elder,step){
       line(12,-13,21,-30,ink,4);line(13,-13,22,-30,'#829799',2)
       line(13,-14,22,-31,'#fff6cf');line(9,-19,18,-14,'#d8ae58',2)
     }
-    for(let j of [-1,1]){
+    for(const j of [-1,1]){
       line(j*9,-27,j*12,-13,ink,5);line(j*9,-27,j*12,-15,elder?light:'#635d51',3)
       oval(j*12,-14,3,3,wood);box(j*12-1,-16,3,2,'#c58653')
       oval(j*8,-28,5,4,ink);oval(j*8,-29,5,3,elder?light:'#6e766f')
@@ -109,7 +109,7 @@ function milkaSprite(step,bend){
     line(-4,0,1,-3,'#635b62',2);line(1,-3,6,-2,'#635b62',2)
     for(let i=-2;i<=4;i+=3)box(i,-2,1,1,'#ddcfba')
     oval(3,4,5,5,'#ac6657');oval(3,4,5,4,'#e5ab8d')
-    for(let i of [0,5]){
+    for(const i of [0,5]){
       box(i,2,3,1,'#905445');box(i,3,3,1,'#ffede1');box(i+1,3,1,1,ink)
       box(i,4,2,1,'#bd7867')
     }
@@ -120,16 +120,102 @@ function milkaSprite(step,bend){
 }
 const milkaWalk=Array.from({length:4},(_,i)=>milkaSprite(i,0))
 const milkaBend=Array.from({length:9},(_,i)=>milkaSprite(0,i/8))
+
+// Dida — partisan boy with titovka cap & red star roaming Lukavac ("Ča-ča!")
+function didaSprite(step){
+  return sprite(46,50,()=>{
+    const sway=Math.sin(step*Math.PI/2)*2.6
+    for(const side of [-1,1]){
+      const x=side*4,y=side*sway
+      box(x-2,-13,5,12+y,ink);box(x-1,-12,3,7+y,'#3d4430')
+      box(x-2,-4+y,6,3,wood)
+    }
+    c.translate(0,-Math.abs(sway)*.5)
+    // Olive-green partisan tunic
+    poly(ink,-8,-28,8,-28,9,-12,-9,-12)
+    poly('#4b5737',-7,-27,7,-27,8,-13,-8,-13)
+    box(-7,-17,14,3,wood);box(-1,-17,3,3,gold)
+    // Cross-strap satchel
+    line(-6,-26,6,-15,'#734c2b',2);box(4,-16,5,5,'#8d6039')
+    // Arms swinging cheerfully
+    for(const s of [-1,1]){
+      line(s*7,-25,s*10,-15+s*sway,ink,4)
+      line(s*7,-25,s*10,-15+s*sway,'#596741',2)
+      oval(s*10,-14+s*sway,2,2,'#e3ac7f')
+    }
+    // Red pioneer/partisan scarf
+    poly('#b92e25',-6,-27,6,-27,0,-22)
+    // Boyish head
+    oval(0,-34,6,6,ink);oval(0,-34,5,5,'#e3ac7f')
+    box(-3,-35,2,1,ink);box(2,-35,2,1,ink)
+    box(-1,-31,3,1,'#a34c3c')
+    // Partisan cap (titovka) tilted with tiny red star!
+    poly(ink,-9,-37,-4,-44,7,-43,9,-36)
+    poly('#455132',-8,-37,-3,-43,6,-42,8,-37)
+    line(-7,-38,7,-37,'#6e7d50',1)
+    // Red five-point star emblem on cap
+    box(1,-41,3,3,'#e33025');box(2,-40,1,1,gold)
+  })
+}
+const didaWalk=Array.from({length:4},(_,i)=>didaSprite(i))
+
+// Deathvetak half-monkey villagers (polu-majmuni ljudi)
+function apeFolkSprite(step,variant=0){
+  return sprite(50,54,()=>{
+    const sway=Math.sin(step*Math.PI/2)*2.6
+    const fur=['#6b482e','#583924','#7d5638'][variant%3]
+    const vest=['#3f6841','#7e3a2b','#4a5a75'][variant%3]
+    // Curly monkey tail wagging behind!
+    line(-6,-14,-15,-18+sway,ink,4);line(-6,-14,-15,-18+sway,fur,2)
+    line(-15,-18+sway,-18,-25+sway,fur,2);oval(-16,-26+sway,2,2,fur)
+    for(const side of [-1,1]){
+      const x=side*4,y=side*sway
+      box(x-3,-14,6,13+y,ink);box(x-2,-13,4,9+y,fur)
+      box(x-3,-3+y,7,3,'#3e281a')
+    }
+    c.translate(0,-Math.abs(sway)*.45)
+    // Stocky furry torso + folk vest
+    oval(0,-22,10,11,ink);oval(0,-22,9,10,fur)
+    poly(vest,-8,-29,8,-29,9,-14,-9,-14)
+    box(-2,-28,4,13,'#9e7652')
+    box(-8,-16,16,3,wood);box(-1,-16,3,3,gold)
+    // Long ape-like arms
+    for(const s of [-1,1]){
+      line(s*8,-26,s*12,-11+s*sway,ink,5)
+      line(s*8,-26,s*12,-11+s*sway,fur,3)
+      oval(s*12,-10+s*sway,3,2,'#c99163')
+    }
+    // Round ears sticking out + monkey-folk face
+    oval(-8,-35,3,3,ink);oval(-8,-35,2,2,'#c99163')
+    oval(8,-35,3,3,ink);oval(8,-35,2,2,'#c99163')
+    oval(0,-35,7,7,ink);oval(0,-35,6,6,fur)
+    oval(0,-33,5,4,'#c99163')
+    box(-3,-36,2,2,ink);box(2,-36,2,2,ink)
+    box(-2,-31,5,1,'#5e3422')
+    if(variant===2){
+      // Elder Banan's rustic cap & staff
+      box(-7,-43,14,4,'#2d5932');box(-8,-40,16,2,gold)
+      line(14,-35,13,0,wood,3);oval(14,-36,3,3,gold)
+    }
+  })
+}
+const apeFolk=[0,1,2].map(v=>[0,1,2,3].map(i=>apeFolkSprite(i,v)))
+
 function traveller(gear,step,brace=0){
-  return sprite(52,58,()=>{
+  return sprite(58,62,()=>{
     const skin='#be7548',shade='#743f2b',light='#eda86a',hair='#33221b'
+    const hasSteelHelm=gear.helm==='steelHelm'
+    const hasPlate=gear.armor==='plateArmor'
+    const hasMineBoots=gear.boots==='mineBoots'
+    const hasIronShield=gear.shield==='ironShield'
+    const wep=gear.sword
     for(const side of [-1,1]){
       const x=side*(5+brace*3),y=side*Math.sin(step*Math.PI/2)*2
-      box(x-3,-17,7,16+y,ink);box(x-2,-16,5,10+y,'#493d32')
-      box(x-2,-13,2,6+y,'#716044')
-      box(x-2,-6+y,5,6,gear.boots?wood:shade)
-      box(x-2,-2+y,7,2,gear.boots?'#422820':skin)
-      if(gear.boots){box(x-3,-9+y,7,3,'#8f522b');box(x-2,-8+y,3,1,gold)}
+      box(x-3,-17,7,16+y,ink);box(x-2,-16,5,10+y,hasPlate?'#5a646b':'#493d32')
+      box(x-2,-13,2,6+y,hasPlate?'#8c989f':'#716044')
+      box(x-2,-6+y,5,6,hasMineBoots?'#3d4349':gear.boots?wood:shade)
+      box(x-2,-2+y,7,2,hasMineBoots?'#7c868e':gear.boots?'#422820':skin)
+      if(gear.boots){box(x-3,-9+y,7,3,hasMineBoots?'#646e77':'#8f522b');box(x-2,-8+y,3,1,gold)}
     }
     c.translate(-2*brace,brace*4-(step%2?1:0))
     poly(ink,-11,-32,-3,-36,4,-36,11,-31,8,-14,-8,-14)
@@ -137,15 +223,20 @@ function traveller(gear,step,brace=0){
     for(const j of [-1,1]){
       const x=j*9
       line(x-2,-29,x+j*4-2,-15,ink,6)
-      line(x-1,-29,x+j*4-1,-16,shade,4)
-      line(x-1,-29,x+j*3-1,-19,skin,3)
-      oval(x,-30,4,4,shade);oval(x-1,-31,3,3,skin)
-      box(x-2,-33,3,1,light);oval(x+j*4,-14,2,3,skin)
+      line(x-1,-29,x+j*4-1,-16,hasPlate?'#5a646a':shade,4)
+      line(x-1,-29,x+j*3-1,-19,hasPlate?'#8d9aa0':skin,3)
+      oval(x,-30,4,4,hasPlate?'#50585e':shade);oval(x-1,-31,3,3,hasPlate?'#a3b1b8':skin)
+      box(x-2,-33,3,1,hasPlate?'#eef5f7':light);oval(x+j*4,-14,2,3,skin)
       box(x+j*4-2,-18,5,2,wood)
       oval(j*4,-29,4,4,skin);box(j*4-2,-32,5,1,light)
       for(let k=0;k<3;k++)box(j*2-1,-25+3*k,3,2,skin)
     }
-    if(gear.armor){
+    if(hasPlate){
+      poly('#3c444b',-12,-35,0,-31,12,-35,8,-15,-8,-15)
+      for(let j=0;j<4;j++)box(-8,-32+4*j,17,3,j%2?'#8c989e':'#626d74')
+      line(-7,-32,6,-17,gold,2)
+      for(const j of [-1,1]){oval(j*10,-32,6,4,'#4e575f');box(j*10-3,-34,6,2,'#c7d4da')}
+    }else if(gear.armor){
       poly('#47271a',-11,-34,0,-31,11,-34,7,-16,-7,-16)
       for(let j=0;j<4;j++)box(-7,-31+4*j,15,3,j%2?'#935331':'#784126')
       line(-8,-33,6,-18,'#b2884e',2)
@@ -160,28 +251,47 @@ function traveller(gear,step,brace=0){
     box(2,-41,2,3,skin);box(-2,-36,8,3,hair);box(1,-37,4,1,shade)
     for(let i=-5;i<=5;i+=2)box(i,-48+Math.abs(i)*.4,2,4+i%3,hair)
     line(-6,-45,-2,-48,'#8e5632')
-    if(gear.helm){
+    if(hasSteelHelm){
+      oval(0,-45,9,7,'#3d454c');oval(-2,-46,6,5,'#98a6ad')
+      box(-9,-44,19,2,gold);box(1,-53,3,13,'#d7dfe2')
+      box(-8,-44,4,10,'#5d6870');poly('#a43528',-2,-52,4,-56,7,-51,1,-50)
+    }else if(gear.helm){
       oval(0,-45,8,6,'#44474a');oval(-2,-46,5,4,'#798184')
       box(-8,-44,17,2,'#bfa477');box(2,-50,2,11,'#a29c8b')
       box(-7,-44,3,9,'#565b59')
     }
+    const shieldIcon=hasIronShield?icons.ironShield:icons.shield
     if(brace){
       const hand=12-5*brace,h=-15-10*brace
       for(const side of [-1,1]){
         const x=side*12
         line(x,-16,hand,h,ink,6);line(x,-16,hand,h,gear.armor?wood:skin,4)
       }
+      const isStick=wep==='sword'||wep===true
       const tip=21-31*brace,top=-32-11*brace
-      line(hand,h,tip,top,ink,5);line(hand+1,h,tip+1,top,'#859aa1',3)
-      line(hand+2,h,tip+2,top,'#fff6dc')
-      line(hand-4,h-2,hand+6,h-6,gold,2)
+      line(hand,h,tip,top,ink,isStick?4:5)
+      line(hand+1,h,tip+1,top,isStick?'#7d532d':wep==='kroca'?'#d89a4a':'#b9cad2',isStick?2:3)
+      if(!isStick){
+        line(hand+2,h,tip+2,top,'#fff6dc')
+        line(hand-4,h-2,hand+6,h-6,gold,2)
+      }
       oval(hand,h+2,3,3,wood)
-      if(gear.shield)c.drawImage(icons.shield,-26+23*brace,-34-8*brace,26+9*brace,28+8*brace)
-    }else if(gear.sword){
-      line(13,-15,22,-33,ink,3);line(14,-15,23,-33,'#92a5a6',2)
-      line(14,-16,23,-34,'#fff1c8');line(10,-19,19,-15,'#c7924d',2)
+      if(gear.shield)c.drawImage(shieldIcon,-26+23*brace,-34-8*brace,26+9*brace,28+8*brace)
+    }else if(wep==='kroca'){
+      // Legendary Korlačan KROCA (heavy coal-pickaxe halberd with glowing coal core)
+      line(10,-6,23,-38,ink,5);line(11,-6,24,-38,'#7c512c',3)
+      line(15,-34,29,-30,ink,5);line(16,-34,29,-30,'#9aa7ae',3)
+      line(22,-36,27,-43,'#d7e4e8',2);line(16,-35,10,-28,'#cfd8dc',2)
+      oval(21,-33,3,3,'#ff7722');glow(21,-33,9,'#ff772266')
+    }else if(wep==='steelSword'){
+      line(13,-15,24,-37,ink,4);line(14,-15,25,-37,'#b9cad2',2)
+      line(15,-16,26,-38,'#ffffff');line(9,-19,20,-15,gold,2)
+    }else if(wep){
+      // Humble starter wooden stick (Drveni štap)
+      line(13,-14,19,-28,ink,4);line(13,-14,19,-28,'#855830',2)
+      line(14,-15,18,-26,'#b38352',1);box(17,-27,3,2,'#5e3d20')
     }
-    if(gear.shield&&!brace)c.drawImage(icons.shield,-26,-34,26,28)
+    if(gear.shield&&!brace)c.drawImage(shieldIcon,-26,-34,26,28)
     if(gear.stone){line(-4,-34,1,-27,gold);line(1,-27,5,-34,gold);poly('#fff2c9',-1,-27,3,-27,0,-21)}
   })
 }
@@ -190,7 +300,7 @@ function dress(){
   heroes=[0,1,2,3].map(i=>traveller(player,i))
   guardPoses=Array.from({length:7},(_,i)=>traveller(player,0,i/6))
   const g=$('portrait').getContext('2d')
-  g.clearRect(0,0,32,32);g.drawImage(heroes[0],-10,-1)
+  g.clearRect(0,0,32,32);g.drawImage(heroes[0],-13,-3)
 }
 const wolves=[false,true].map(b=>[0,1,2,3].map(i=>wolf(i,b)))
 const boars=[0,1,2,3].map(step=>sprite(68,52,()=>{
@@ -232,6 +342,169 @@ const shades=[0,1,2,3].map(i=>sprite(52,62,()=>{
   for(let j=0;j<5;j++)box(-6+j*3,-35,1,4-j%2,'#788885')
   for(let j=0;j<4;j++)line(-6,-30+j*4,4,-26+j*4,'#707465')
 }))
+
+// NEW MONSTERS: Bear, Lesnik, Bauk, Werewolf, Shell-Thief, Korlačan Digger/Stoker/Jute Priest
+const bears=[0,1,2,3].map(step=>sprite(74,64,()=>{
+  const sway=Math.sin(step*Math.PI/2)*3
+  for(const x of [-16,-8,10,18]){
+    const u=x+Math.sin(step*1.57+x)*4
+    line(x,-20,u,-3,ink,8);line(x,-20,u,-4,'#4d3121',6)
+    box(u-3,-3,8,3,ink)
+  }
+  c.translate(0,Math.abs(sway)*.5)
+  oval(2,-25,24,16,ink);oval(2,-26,22,14,'#593824')
+  oval(-8,-28,17,15,'#472c1c')
+  for(let i=-16;i<=16;i+=4)line(i,-38+Math.abs(i)*.3,i+3,-26,'#7a5136',2)
+  oval(-21,-28,12,11,ink);oval(-21,-28,10,9,'#5f3d28')
+  oval(-29,-24,6,5,'#875b3d');box(-34,-26,4,3,ink)
+  oval(-15,-37,4,4,'#472c1c');oval(-24,-36,4,4,'#472c1c')
+  box(-26,-30,3,2,'#ffaa2c');box(-25,-30,1,1,gold)
+  line(-31,-21,-26,-20,'#fff5d6',2)
+}))
+
+const lesniks=[0,1,2,3].map(step=>sprite(64,74,()=>{
+  const sway=Math.sin(step*Math.PI/2)*3
+  for(const s of [-1,1]){
+    line(s*6,-20,s*10+sway,-2,ink,7);line(s*6,-20,s*10+sway,-3,'#413222',5)
+  }
+  c.translate(0,-Math.abs(sway)*.5)
+  poly(ink,-14,-44,14,-44,11,-16,-11,-16)
+  poly('#473523',-12,-42,12,-42,9,-18,-9,-18)
+  for(let y=-40;y<-18;y+=5)line(-10,y,9,y+2,'#3c6533',2)
+  for(const s of [-1,1]){
+    line(s*11,-38,s*22,-20+sway,ink,6);line(s*11,-38,s*22,-20+sway,'#56402b',4)
+    for(let k=0;k<3;k++)line(s*22,-20+sway,s*26,-13+k*3+sway,'#7ba850',2)
+  }
+  oval(0,-48,10,11,ink);oval(0,-48,8,9,'#3d2f20')
+  // Branch antlers
+  for(const s of [-1,1]){
+    line(s*6,-55,s*17,-68,wood,3);line(s*12,-62,s*19,-61,'#5e8b40',2)
+    line(s*10,-59,s*7,-67,'#5e8b40',2)
+  }
+  box(-5,-50,3,2,'#7eff8b');box(2,-50,3,2,'#7eff8b')
+  glow(0,-49,15,'#45ff6b66')
+}))
+
+const bauks=[0,1,2,3].map(step=>sprite(68,66,()=>{
+  const f=Math.sin(step*Math.PI/2)*4
+  for(const s of [-1,1]){
+    line(s*7,-20,s*13+f,-3,ink,6);line(s*7,-20,s*13+f,-4,'#251b26',4)
+  }
+  c.translate(0,f*.4)
+  poly(ink,-15,-38,15,-38,12,-14,-12,-14)
+  poly('#1e1522',-13,-36,13,-36,10,-16,-10,-16)
+  for(let j=-9;j<=9;j+=3)line(j,-33,j+f*.5,-16,'#38213d',2)
+  for(const s of [-1,1]){
+    line(s*12,-35,s*23,-19-f,ink,6);line(s*12,-35,s*23,-19-f,'#342238',3)
+    for(let k=0;k<3;k++)line(s*23,-19-f,s*25,-12-f+k*2,'#d99cb8',1)
+  }
+  oval(0,-44,11,10,ink);oval(0,-44,9,8,'#261829')
+  // Curved horns
+  for(const s of [-1,1]){
+    line(s*7,-49,s*16,-59,'#634e59',3);line(s*16,-59,s*12,-63,'#d7c5c9',2)
+  }
+  box(-5,-45,4,2,'#ff2b3d');box(2,-45,4,2,'#ff2b3d')
+  glow(0,-44,16,'#ff1e3b66')
+}))
+
+const werewolves=[0,1,2,3].map(step=>sprite(66,70,()=>{
+  const sway=Math.sin(step*Math.PI/2)*4
+  line(8,-18,24,-10+sway,ink,5);line(9,-18,22,-11+sway,'#595e66',3)
+  for(const s of [-1,1]){
+    line(s*7,-20,s*11+sway,-3,ink,7);line(s*7,-20,s*11+sway,-4,'#474c54',5)
+  }
+  c.translate(0,-Math.abs(sway)*.5)
+  oval(0,-31,14,15,ink);oval(0,-31,12,13,'#4d525c')
+  oval(0,-32,7,9,'#7e858f')
+  for(const s of [-1,1]){
+    line(s*11,-38,s*21,-19-sway,ink,7);line(s*11,-38,s*21,-19-sway,'#565c66',4)
+    for(let k=0;k<3;k++)line(s*21,-18-sway,s*24,-11-sway+k*2,'#fff5dd',2)
+  }
+  // Snarling wolf head
+  poly(ink,-12,-45,-14,-59,-5,-51,6,-51,14,-59,11,-44,0,-38)
+  poly('#5d6470',-10,-45,-11,-56,-4,-49,5,-49,11,-56,9,-44,0,-40)
+  box(-12,-44,9,5,'#3d424b');box(-11,-40,2,3,'#fff6dd');box(-7,-40,2,3,'#fff6dd')
+  box(-6,-48,3,2,'#ff3324');box(3,-48,3,2,'#ff3324')
+  glow(-1,-47,14,'#ff332255')
+}))
+
+const shellThieves=[0,1,2,3].map(step=>sprite(54,56,()=>{
+  const sway=Math.sin(step*Math.PI/2)*3
+  for(const s of [-1,1]){
+    box(s*4-2,-13,5,12+s*sway,ink);box(s*4-1,-12,3,9+s*sway,'#3c3442')
+  }
+  c.translate(0,-Math.abs(sway)*.5)
+  // Sack of stolen glowing shells on back!
+  oval(10,-22,9,10,ink);oval(10,-22,7,8,'#9d835b')
+  box(8,-25,4,4,'#9cf5ea');glow(10,-23,12,'#7cf3e555')
+  poly(ink,-10,-32,8,-32,11,-11,-12,-11)
+  poly('#3a2a47',-8,-30,7,-30,9,-12,-10,-12)
+  box(-8,-18,16,3,wood);box(-1,-18,3,3,gold)
+  oval(-1,-37,8,8,ink);poly('#4c355c',-10,-36,0,-47,9,-36,5,-31,-6,-31)
+  box(-5,-37,3,2,'#ffe45e');box(1,-37,3,2,'#ffe45e')
+}))
+
+// KORLAČANI — half-human half-machine coal-dust hill tribe worshipping the Jute God & wielding KROCA!
+function korlacanSprite(step,tier=0){
+  // tier 0: Kopač (digger), tier 1: Ložač (stoker), tier 2: Žrec Jutanog Boga (high priest boss)
+  const boss=tier===2,stoker=tier===1
+  return sprite(boss?78:66,boss?78:66,()=>{
+    const sway=Math.sin(step*Math.PI/2)*3
+    const metal=boss?'#4f4942':stoker?'#3c4147':'#4a4f55'
+    const trim=boss?'#d9a54c':stoker?'#c26d35':'#889199'
+    const jute='#b8955e'
+    // Mechanical piston legs
+    for(const s of [-1,1]){
+      const y=s*sway
+      box(s*6-4,-18,8,17+y,ink);box(s*6-3,-17,6,14+y,metal)
+      box(s*6-2,-12+y,4,3,trim);box(s*6-4,-3+y,9,3,ink)
+    }
+    c.translate(0,-Math.abs(sway)*.5)
+    // Coal-boiler backpack & smokestack puffing black coal dust
+    box(-15,-42,8,20,ink);box(-14,-41,6,18,'#2c3035')
+    box(-13,-50-(boss?6:0),4,10,ink);oval(-11,-52-(boss?6:0)-step*1.5,4,3,'#1a1c1f99')
+    // Torso: half armored furnace, half burlap/jute tunic
+    const tw=boss?16:stoker?14:12
+    poly(ink,-tw,-38,tw,-38,tw-2,-14,-tw+2,-14)
+    poly(boss?jute:metal,-tw+2,-36,tw-2,-36,tw-4,-16,-tw+4,-16)
+    if(boss){
+      // Sacred jute-sack robe stitching & gold trim
+      for(let y=-34;y<-16;y+=5)line(-tw+4,y,tw-4,y,'#7c5b32',1)
+      line(0,-36,0,-16,gold,2)
+    }
+    // Glowing coal furnace core in chest!
+    oval(0,-27,boss?7:5,boss?6:5,ink)
+    oval(0,-27,boss?5:4,boss?4:3,'#ff5914');oval(0,-27,2,2,'#ffdf6b')
+    glow(0,-27,boss?20:14,'#ff641466')
+    // Mechanical arms + KROCA weapon!
+    line(-tw+1,-33,-tw-7,-17+sway,ink,6);line(-tw+1,-33,-tw-7,-17+sway,metal,4)
+    line(tw-1,-33,tw+7,-20-sway,ink,6);line(tw-1,-33,tw+7,-20-sway,metal,4)
+    // Heavy KROCA pickaxe-halberd in right hand
+    const hx=tw+7,hy=-20-sway
+    line(hx-3,hy+14,hx+7,hy-28-(boss?6:0),ink,5)
+    line(hx-2,hy+14,hx+8,hy-28-(boss?6:0),'#7c522d',3)
+    line(hx-4,hy-22-(boss?6:0),hx+17,hy-17-(boss?6:0),ink,6)
+    line(hx-3,hy-22-(boss?6:0),hx+16,hy-17-(boss?6:0),'#aeb9bf',3)
+    if(boss)glow(hx+6,hy-20-6,14,'#ff8c2877')
+    // Head: iron coal-mask / sacred jute hood with glowing furnace visor
+    oval(0,-45-(boss?3:0),boss?11:9,boss?11:9,ink)
+    oval(0,-45-(boss?3:0),boss?9:7,boss?9:7,boss?jute:metal)
+    if(boss){
+      // Crown of coal embers & iron gears
+      for(let k=-8;k<=8;k+=4)box(k-1,-59,3,6,gold)
+      oval(0,-58,5,3,'#ff6c1e');glow(0,-58,14,'#ff772277')
+    }else{
+      box(-9,-51,18,3,trim)
+    }
+    // Glowing furnace eyes
+    box(-5,-46-(boss?3:0),4,2,'#ff7a22');box(2,-46-(boss?3:0),4,2,'#ff7a22')
+    box(-4,-46-(boss?3:0),2,1,'#fff4a6');box(3,-46-(boss?3:0),2,1,'#fff4a6')
+  })
+}
+const korlacanDiggers=[0,1,2,3].map(i=>korlacanSprite(i,0))
+const korlacanStokers=[0,1,2,3].map(i=>korlacanSprite(i,1))
+const jutePriests=[0,1,2,3].map(i=>korlacanSprite(i,2))
+
 function spiritFrames(water){
   return [0,1,2,3].map(i=>sprite(64,60,()=>{
     const sway=Math.sin(i*Math.PI/2)*4,skin=water?'#366561':'#6d4844',light=water?'#94f1d8':'#ffbb69'
@@ -262,24 +535,53 @@ function spiritFrames(water){
     glow(-3,-39,15,water?'#38e6bf66':'#ff781455')
   }))
 }
-const spirits={
-  drekavac:{name:'Drekavac',drop:'claw',special:'wail',warning:'Krik!',color:'#ffb473',pitch:1.54,images:spiritFrames(false)},
-  vodonoj:{name:'Vodonoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,images:spiritFrames(true)}
+
+const monsterTemplates={
+  drekavac:{name:'Drekavac',drop:'claw',special:'wail',warning:'Krik!',color:'#ffb473',pitch:1.54,images:spiritFrames(false),baseHP:68,hpPerLv:17,baseAtk:10,atkPerLv:2.0,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},
+  vodonoj:{name:'Vodonoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,images:spiritFrames(true),baseHP:72,hpPerLv:17,baseAtk:10,atkPerLv:1.9,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},
+  bear:{name:'Gorski medvjed',drop:'bearPelt',special:'charge',warning:'Zamah!',color:'#ffb86b',pitch:.65,images:bears,baseHP:74,hpPerLv:16,baseAtk:10,atkPerLv:1.8,specBonus:9,tough:2,xp:28,coins:0,isHeavy:true},
+  lesnik:{name:'Šumski lesnik',drop:'woodHeart',special:'chill',warning:'Korijen!',color:'#82ff8e',pitch:.74,images:lesniks,baseHP:88,hpPerLv:19,baseAtk:12,atkPerLv:2.0,specBonus:10,tough:3,xp:36,coins:0,isSpirit:true},
+  bauk:{name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,images:bauks,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},
+  werewolf:{name:'Vukodlak',drop:'wereFang',special:'leap',warning:'Rastrganje!',color:'#ff7a6b',pitch:.8,images:werewolves,baseHP:118,hpPerLv:22,baseAtk:15,atkPerLv:2.3,specBonus:13,tough:3,xp:48,coins:0,isHeavy:true},
+  shellThief:{name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,images:shellThieves,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},
+  korlacan:{name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,images:korlacanDiggers,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},
+  stoker:{name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,images:korlacanStokers,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},
+  jutePriest:{name:'Žrec Jutanog Boga',drop:'juteRelic',special:'wail',warning:'Gnjev Jutanog!',color:'#ffd36e',pitch:.54,images:jutePriests,baseHP:195,hpPerLv:28,baseAtk:18,atkPerLv:2.5,specBonus:15,tough:5,xp:100,coins:12,isMine:true,isSpirit:true}
 }
+const spirits={drekavac:monsterTemplates.drekavac,vodonoj:monsterTemplates.vodonoj}
+
 function icon(name){
   return sprite(36,36,()=>{
     c.translate(0,-14)
     if(name==='sword'){
-      line(-9,8,11,-12,ink,4);line(-6,4,11,-13,'#758996',3)
-      line(-6,3,12,-14,'#f8f5df',2);line(-11,10,-5,4,wood,3)
-      line(-10,0,-1,9,'#845025',3);line(-10,-1,-1,8,gold,2);oval(-11,12,2,2,gold)
-      line(6,-10,12,-10,'white');line(9,-13,9,-7,'white')
+      // Humble wooden walking stick / branch (Drveni štap)
+      line(-9,9,8,-9,ink,5);line(-8,8,8,-8,'#7c512b',3)
+      line(-7,7,7,-7,'#b07d4b',1);line(1,-2,7,-1,'#6b4322',2)
+      oval(-9,9,2,2,'#543318');oval(8,-9,2,2,'#9b6b3e')
+    }else if(name==='steelSword'){
+      // Gleaming curved Lukavac sabre
+      line(-11,10,13,-14,ink,5);line(-8,7,13,-14,'#a9bec8',3)
+      line(-7,5,13,-14,'#ffffff',2);line(-12,11,-6,5,wood,3)
+      line(-11,1,-1,10,gold,3);oval(-12,12,3,2,gold)
+      line(8,-11,14,-11,'#fff');line(11,-14,11,-8,'#fff')
+    }else if(name==='kroca'){
+      // Legendary Korlačan KROCA (coal-pickaxe halberd with glowing coal ember)
+      line(-12,12,10,-11,ink,5);line(-11,12,11,-11,'#7d522c',3)
+      line(-2,-12,13,-2,ink,6);line(-1,-12,12,-2,'#b8c7ce',3)
+      line(3,-10,14,-13,'#e8f2f5',2);line(-2,-12,-10,-5,'#d7e3e8',2)
+      oval(4,-6,4,4,'#ff661a');oval(4,-6,2,2,'#fff2a6');glow(4,-6,9,'#ff6e1e88')
     }else if(name==='shield'){
       poly('#ac8350',-12,-10,0,-14,12,-10,10,4,0,14,-10,4)
       poly('#47535b',-10,-9,0,-12,10,-9,8,3,0,11,-8,3)
       poly('#293339',0,-12,10,-9,8,3,0,11)
       line(-11,-10,0,-14,gold);line(-11,-9,-9,3,gold)
       box(-1,-10,2,18,'#d4a450');box(-7,-4,14,2,'#d4a450');oval(0,-3,3,3,'#995623');oval(-1,-4,2,2,gold)
+    }else if(name==='ironShield'){
+      poly('#d6e0e4',-13,-11,0,-15,13,-11,11,5,0,15,-11,5)
+      poly('#54636d',-11,-9,0,-13,11,-9,9,4,0,12,-9,4)
+      poly('#313c44',0,-13,11,-9,9,4,0,12)
+      box(-2,-11,4,20,gold);box(-8,-5,16,3,gold)
+      oval(0,-4,4,4,'#ffbe55');oval(0,-4,2,2,'#fff4d0')
     }else if(name==='rod'){
       line(-12,12,9,-14,'#84552b',3);line(-12,12,9,-14,'#ebbc6e')
       line(-6,5,10,-12,'#fff4ba')
@@ -310,11 +612,14 @@ function icon(name){
       box(-4,-12,8,10,'#bfb398');box(-3,-15,6,5,'#a06732')
       oval(0,3,10,10,'#dbc699');oval(0,3,9,9,'#4b2019');oval(0,5,8,6,'#a41f19');oval(0,2,8,3,'#ec4424')
       box(-5,-10,10,2,'#ffd781');box(-6,0,2,6,'#ffac72');box(-5,-2,3,3,'#fffadb')
+    }else if(name==='rakija'){
+      box(-3,-14,6,8,'#7c4c28');oval(0,2,9,10,'#3b5431');oval(0,3,7,8,'#c9963b')
+      box(-4,-1,8,5,'#f3dfb6');box(-2,0,4,3,'#8e2c21')
     }else if(name==='bag'){
       oval(0,-8,8,7,'#bc824a');oval(0,-8,6,5,ink)
       box(-13,-5,26,16,wood);box(-10,-10,20,23,'#603919');box(-9,-8,18,19,'#925027')
       box(-10,-8,20,10,wood);box(-10,-9,20,9,'#ba7438');box(-9,-9,18,1,gold)
-      for(let x of [-6,4]){box(x,-10,3,22,'#54331d');box(x-1,-1,5,4,'#d09948');box(x,0,3,2,wood)}
+      for(const x of [-6,4]){box(x,-10,3,22,'#54331d');box(x-1,-1,5,4,'#d09948');box(x,0,3,2,wood)}
     }else if(name==='book'){
       poly('#481f13',-11,-9,7,-14,12,-9,12,10,-6,14,-11,10)
       line(-8,10,9,6,'#f0d298',3)
@@ -324,7 +629,7 @@ function icon(name){
     }else if(name==='map'){
       for(let i=-13;i<=13;i++){
         const y=Math.abs((i+13)%16-8)*.6-12
-        box(i,y,1,21,i< -5||i>4?'#dbb880':'#a37c49')
+        box(i,y,1,21,i<-5||i>4?'#dbb880':'#a37c49')
         box(i,y,1,1,gold);box(i,3*Math.sin(i/3),1,2,'#51635b')
       }
       line(4,-6,8,-2,'#892216',2);line(4,-2,8,-6,'#892216',2)
@@ -333,6 +638,11 @@ function icon(name){
       box(-11,0,22,13,'#292827');box(-9,1,18,5,ink)
       box(-12,-2,24,3,'#c49b62');box(-1,-13,3,23,'#bfc2af')
       for(const x of [-11,7])box(x,1,5,12,'#757973')
+    }else if(name==='steelHelm'){
+      oval(0,-1,13,12,'#5d6973');oval(-3,-3,9,9,'#b7c7d1')
+      box(-12,0,24,13,'#353e45');box(-9,2,18,4,ink)
+      box(-13,-2,26,3,gold);box(-1,-14,3,25,'#e7eff2')
+      poly('#b83428',-3,-13,3,-16,6,-11,-1,-10)
     }else if(name==='boots'){
       for(const i of [-1,1]){
         const x=i*6-2,y=i*2
@@ -340,20 +650,31 @@ function icon(name){
         box(x-4,y+5,12,5,wood);box(x-4,y+10,13,2,'#aa8047')
         box(x-3,y-6,2,10,'#af6e36');box(x,y,4,2,gold)
       }
+    }else if(name==='mineBoots'){
+      for(const i of [-1,1]){
+        const x=i*6-2,y=i*2
+        box(x-4,y-10,9,20,'#3e464e');box(x-5,y-12,11,4,'#8f9ba3')
+        box(x-4,y+5,12,5,'#20252a');box(x-4,y+10,13,2,gold)
+        box(x-3,y-6,2,10,'#727e88');box(x,y,4,2,gold)
+      }
     }else if(name==='armor'){
       poly('#8c4a24',-14,-5,-9,-13,-4,-13,0,-8,5,-13,10,-13,14,-4,9,0,8,13,-8,13,-9,0)
       for(let i=-4;i<10;i+=4)box(-8,i,17,2,wood)
       line(-8,-11,6,9,'#c18b4e',2);box(-9,7,19,3,wood);box(-2,6,5,5,gold)
-    }else if(name==='pelt'||name==='silverPelt'){
-      const silver=name==='silverPelt'
-      const edge=silver?'#d8e2df':'#b59472',fur=silver?'#95abb0':'#836653'
+    }else if(name==='plateArmor'){
+      poly('#687782',-15,-5,-9,-14,-4,-14,0,-8,5,-14,10,-14,15,-4,10,1,9,14,-9,14,-10,1)
+      poly('#a5b6c2',-10,-12,-4,-12,0,-6,4,-12,9,-12,6,8,-6,8)
+      for(let i=-4;i<10;i+=4)box(-8,i,17,2,'#343d44')
+      line(-8,-11,7,9,gold,2);box(-9,7,19,3,'#384148');box(-2,6,5,5,gold)
+    }else if(name==='pelt'||name==='silverPelt'||name==='bearPelt'){
+      const silver=name==='silverPelt',bear=name==='bearPelt'
+      const edge=silver?'#d8e2df':bear?'#7f5132':'#b59472',fur=silver?'#95abb0':bear?'#583420':'#836653'
       for(const s of [-1,1]){
         poly(edge,0,-12,s*6,-9,s*14,-12,s*11,-5,s*8,-3,s*9,6,s*14,13,s*7,12,0,9)
         poly(fur,0,-12,s*5,-7,s*12,-10,s*7,-4,s*6,6,s*11,11,0,9)
         for(let j=0;j<4;j++)line(s*3,j*4-7,s*6,j*4-3,edge)
       }
-      poly(silver?'#52626e':'#48372f',-3,-11,3,-11,5,1,2,7,1,15,-2,12,-3,6,-5,1)
-      for(let y=-9;y<8;y+=3)line(-2,y,1,y+3,fur)
+      poly(silver?'#52626e':bear?'#341d11':'#48372f',-3,-11,3,-11,5,1,2,7,1,15,-2,12,-3,6,-5,1)
     }else if(name==='tusk'){
       poly('#a87c4a',-14,-9,-4,-13,0,1,7,6,15,3,8,11,-2,12,-10,5)
       poly('#ead298',-12,-9,-5,-11,-2,2,7,6,15,3,9,9,0,10,-7,5)
@@ -364,20 +685,51 @@ function icon(name){
       oval(0,0,8,8,'#3f574d');oval(0,0,6,6,'#17231f')
       for(let j=0;j<8;j++)oval(10*Math.cos(j*.785),10*Math.sin(j*.785),1,1,gold)
       line(-10,-9,12,10,'#f9d387',2);box(-6,-8,5,5,'#6e9082')
-    }else if(name==='stone'||name==='fang'){
+    }else if(name==='stone'||name==='fang'||name==='wereFang'){
       if(name==='stone'){
         line(-12,-13,-1,0,'#ad713e',2);line(10,-13,-1,0,'#d59845',2)
         c.translate(0,5);c.scale(.7,.7)
       }
-      poly('#bd905a',-7,-12,6,-10,5,2,0,10,-8,14,-4,4)
-      poly('#f3e0b3',-5,-10,4,-9,3,1,0,7,-7,13,-2,3)
+      const silver=name==='wereFang'
+      poly(silver?'#7d8b96':'#bd905a',-7,-12,6,-10,5,2,0,10,-8,14,-4,4)
+      poly(silver?'#e4f0f5':'#f3e0b3',-5,-10,4,-9,3,1,0,7,-7,13,-2,3)
       line(-3,-8,-1,1,'#fffde8',2)
       if(name==='stone')box(-8,-10,15,4,gold)
     }else if(name==='bell'){
       oval(0,-10,3,4,gold);oval(0,-1,8,10,'#b6772f')
       poly('#cf9236',-7,-3,7,-3,11,8,-11,8)
       box(-11,7,22,2,gold);box(-5,-6,3,10,gold);oval(0,10,3,2,'#ce8430')
+    }else if(name==='shell'){
+      // Shimmering spiral sounding seashell for Dida!
+      oval(0,1,11,10,'#3b7375');oval(0,0,9,8,'#8be2db')
+      oval(-2,-1,6,5,'#d4fff8');oval(-4,-1,3,2,'#f9d8a5')
+      line(0,-8,0,9,'#4b8c8e');line(-7,-4,7,5,'#4b8c8e')
+      glow(0,0,12,'#84f5ea66')
+    }else if(name==='woodHeart'){
+      oval(0,0,10,11,'#3a2717');oval(0,0,8,9,'#3c6b32')
+      oval(0,0,4,5,'#9dff80');glow(0,0,12,'#62ff6c66')
+    }else if(name==='baukHorn'){
+      poly('#3a1c2d',-11,9,-5,-4,3,-12,12,-13,8,-2,0,8,-8,12)
+      line(-6,7,6,-8,'#d684a3',2)
+    }else if(name==='coalOre'){
+      poly('#1a1d21',-11,4,-7,-9,5,-11,12,-1,8,10,-6,11)
+      poly('#353a42',-7,2,-4,-7,4,-8,8,-1,4,7,-4,7)
+      box(-2,-3,3,3,'#ff7722');box(3,1,2,2,gold)
+    }else if(name==='coalCore'){
+      oval(0,0,11,11,'#24282e');oval(0,0,8,8,'#b33610')
+      oval(0,0,5,5,'#ff8c24');oval(-1,-1,2,2,'#fff6b3');glow(0,0,14,'#ff6e1988')
+    }else if(name==='juteRelic'){
+      // Sacred Jute Sack of the Jute God!
+      oval(0,3,11,11,'#6d522f');oval(0,3,9,9,'#b89358')
+      box(-6,-10,12,6,'#9b7740');box(-7,-5,14,2,gold)
+      line(-5,0,5,6,'#7c5b2d');line(5,0,-5,6,'#7c5b2d')
+      oval(0,3,3,3,gold);glow(0,0,12,'#ffd46b77')
     }
   })
 }
-const icons=Object.fromEntries(['sword','shield','bag','potion','map','book','bell','pelt','silverPelt','tusk','brooch','fang','helm','armor','boots','stone','rod','fish','scale','claw'].map(n=>[n,icon(n)]))
+const icons=Object.fromEntries([
+  'sword','steelSword','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
+  'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
+  'helm','steelHelm','armor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
+  'shell','coalOre','coalCore','juteRelic'
+].map(n=>[n,icon(n)]))

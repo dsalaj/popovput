@@ -1,8 +1,16 @@
 const samples=new Map(),playingSounds=new Set()
-let nextCrow=0,nextHowl=0
+let nextCrow=0,nextHowl=0,nextMineSound=0,nextStepSound=0
+
+const soundNames=[
+  'caw','croak','flock','howl','snarl','bite','snort','gore','wail','chill',
+  'slash','impact','block','brace','leap','charge',
+  'coin','coin2','door','bottle','equip-armor','equip-leather','sword-draw',
+  'swing','swing-heavy','metal-ring','wood-hit','roar-bear','roar-werewolf',
+  'roar-beast','magic','levelup','quest-done','ui-click'
+]
 
 function loadSounds(){
-  for(const name of ['caw','croak','flock','howl','snarl','bite','snort','gore','wail','chill','slash','impact','block','brace','leap','charge']){
+  for(const name of soundNames){
     fetch(`sounds/${name}.mp3`).then(response=>{
       if(!response.ok)throw Error(`${response.status} ${response.url}`)
       return response.arrayBuffer()
@@ -16,13 +24,14 @@ function stopSounds(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSounds()})
 
-function sound(name,at,volume,rate=1,delay=0){
+// Spatial 3D-panned world SFX (muted when indoors or dialog open)
+function sound(name,at,volume=.45,rate=1,delay=0){
   const buffer=samples.get(name)
-  if(!buffer||room||panel.open||document.hidden)return
+  if(!buffer||!audio||room||panel.open||document.hidden)return
   const source=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner()
   source.buffer=buffer
   source.playbackRate.value=rate*(.94+Math.random()*.12)
-  gain.gain.value=volume/(1+(distance(player,at)/185)**2)
+  gain.gain.value=volume/(1+(distance(player,at)/200)**2)
   pan.pan.value=Math.max(-.8,Math.min(.8,(at.x-player.x)/225))
   source.connect(gain).connect(pan).connect(audio.destination)
   playingSounds.add(source)
@@ -30,7 +39,139 @@ function sound(name,at,volume,rate=1,delay=0){
   source.start(audio.currentTime+delay)
 }
 
+// Non-spatial UI / combat / interior SFX (plays even inside buildings & dialogs!)
+function uiSound(name,volume=.42,rate=1,delay=0){
+  const buffer=samples.get(name)
+  if(!buffer||!audio||document.hidden)return
+  const source=audio.createBufferSource(),gain=audio.createGain()
+  source.buffer=buffer
+  source.playbackRate.value=rate*(.96+Math.random()*.08)
+  gain.gain.value=volume
+  source.connect(gain).connect(audio.destination)
+  source.start(audio.currentTime+delay)
+}
+
+function noiseBurst(duration,freq,q,volume,delay=0){
+  if(!audio||document.hidden)return
+  const len=Math.max(1,Math.floor(audio.sampleRate*duration))
+  const buf=audio.createBuffer(1,len,audio.sampleRate),ch=buf.getChannelData(0)
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(len*.35))
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
+  src.buffer=buf;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q
+  gain.gain.value=volume
+  src.connect(filter).connect(gain).connect(audio.destination)
+  src.start(audio.currentTime+delay)
+}
+
+function sfxStep(kind='grass'){
+  if(!audio||room||panel.open||document.hidden||now<nextStepSound)return
+  nextStepSound=now+(kind==='road'?.26:.32)
+  const freq=kind==='mine'?430:kind==='road'?620:260
+  const vol=kind==='mine'?.055:kind==='road'?.038:.022
+  noiseBurst(.05,freq+Math.random()*110,kind==='mine'?2.8:1.8,vol)
+}
+
+function sfxCoin(){
+  uiSound(Math.random()<.5?'coin':'coin2',.44)
+}
+
+function sfxDoor(){
+  uiSound('door',.38)
+}
+
+function sfxDrink(){
+  uiSound('bottle',.48)
+}
+
+function sfxClick(){
+  uiSound('ui-click',.25)
+}
+
+function sfxMagic(){
+  uiSound('magic',.42)
+}
+
+function sfxEquip(key){
+  if(key==='steelSword'||key==='kroca')uiSound('sword-draw',.44,key==='kroca'?.82:1)
+  else if(key==='sword')uiSound('wood-hit',.36,1.1)
+  else if(['plateArmor','steelHelm','ironShield','mineBoots'].includes(key))uiSound('equip-armor',.44)
+  else uiSound('equip-leather',.44)
+}
+
+function sfxStamp(){
+  uiSound('wood-hit',.58,.58)
+  noiseBurst(.07,260,1.2,.07,.01)
+}
+
+function sfxWeaponHit(wepKey,foe,crit=false){
+  if(wepKey==='kroca'){
+    sound('swing-heavy',foe,.48,.85)
+    sound('metal-ring',foe,crit?.52:.34,.82,.07)
+    if(crit)uiSound('metal-ring',.42,1.18,.04)
+  }else if(wepKey==='steelSword'){
+    sound('swing',foe,.42,1.05)
+    sound('slash',foe,.44,1.08,.04)
+    if(crit)uiSound('metal-ring',.38,1.28,.05)
+  }else{
+    // Starter wooden stick (Drveni štap)
+    sound('swing',foe,.32,1.15)
+    sound('wood-hit',foe,.46,.95,.05)
+    if(crit)sound('impact',foe,.42,1.15,.06)
+  }
+}
+
+function sfxCrit(kroca=false){
+  uiSound('metal-ring',.46,kroca?.86:1.22)
+}
+
+function sfxLevelUp(){
+  uiSound('levelup',.48)
+}
+
+function sfxQuestDone(){
+  uiSound('quest-done',.46)
+}
+
+function sfxDida(){
+  if(!audio||room||panel.open||document.hidden)return
+  const t=audio.currentTime
+  for(const [d,f1,f2] of [[0,620,840],[.14,680,930]]){
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='triangle'
+    o.frequency.setValueAtTime(f1,t+d);o.frequency.exponentialRampToValueAtTime(f2,t+d+.09)
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(.045,t+d+.015)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.11)
+    o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.12)
+  }
+}
+
+function sfxWagonHoof(step){
+  if(!audio||document.hidden)return
+  const freq=step%2?340:280
+  noiseBurst(.045,freq,2.4,.07)
+  if(step%4===0)noiseBurst(.11,160,1.4,.035,.04)
+}
+
+function sfxSteam(volume=.11){
+  noiseBurst(.32,1200,.7,volume)
+  noiseBurst(.24,520,1.2,volume*.7,.05)
+}
+
+function sfxKnife(){
+  uiSound('sword-draw',.5,1.35)
+}
+
 function wildlife(){
+  if(typeof activeDungeon!=='undefined'&&activeDungeon){
+    if(now>=nextMineSound){
+      if(Math.random()<.55){
+        uiSound('metal-ring',.14,.72+Math.random()*.22)
+        uiSound('metal-ring',.07,.68+Math.random()*.18,.22)
+      }else sfxSteam(.045)
+      nextMineSound=now+5+Math.random()*7
+    }
+    return
+  }
   if(player.farm<2&&now>=nextCrow&&distance(player,fieldPost)<260){
     const bird={x:fieldPost.x+Math.random()*180-90,y:fieldPost.y-22}
     sound(Math.random()<.5?'caw':'croak',bird,.24)
@@ -38,19 +179,98 @@ function wildlife(){
     nextCrow=now+5+Math.random()*7
   }
   if(now<nextHowl||enemies.some(m=>m.angry))return
-  const wolf=enemies.find(m=>!m.boar&&!m.shade&&!m.spirit&&distance(m,player)<380)
+  const wolf=enemies.find(m=>!m.boar&&!m.shade&&!m.spirit&&!m.tpl&&distance(m,player)<380)
   if(wolf){
     sound('howl',wolf,.42,wolf.chief?.82:1)
     nextHowl=now+22+Math.random()*18
   }
 }
 
+function monsterAggroSound(m){
+  if(m.kind==='bear'||m.kind==='bauk')return sound('roar-bear',m,.48,m.kind==='bauk'?.82:1)
+  if(m.kind==='werewolf')return sound('roar-werewolf',m,.52,1)
+  if(m.tpl?.isMine){sfxSteam(.08);return sound('metal-ring',m,.38,.78)}
+  if(m.kind==='lesnik')return sound('roar-beast',m,.46,.82)
+  sound(m.boar?'snort':m.shade||m.spirit||m.tpl?.isSpirit?'wail':'snarl',m,.43,m.tpl?.pitch||m.chief?.74:1)
+}
+
 function monsterAttack(m){
   const {special,blocked}=m.strike
-  if(special)sound(special,m,.64,m.spirit?.pitch||1)
-  sound(m.boar?'gore':m.shade||m.spirit?'chill':'bite',m,special?.53:.36,m.chief?.78:1,.1)
+  const pitch=m.tpl?.pitch||m.spirit?.pitch||1
+  if(m.tpl?.isMine){sfxSteam(special?.11:.06);sound('metal-ring',m,.34,.75,.08)}
+  if(special){
+    if(m.kind==='bear'||m.kind==='bauk')sound('roar-bear',m,.56,pitch)
+    else if(m.kind==='werewolf')sound('roar-werewolf',m,.56,1)
+    else sound(special,m,.6,pitch)
+  }
+  sound(m.boar||m.tpl?.isHeavy?'gore':m.shade||m.spirit||m.tpl?.isSpirit?'chill':'bite',m,special?.5:.35,m.chief?.78:pitch,.1)
   sound(blocked?'block':'impact',m,special?.56:.39,special?.8:1,impactTime)
-  if(m.warning==='leap')sound('snarl',m,.42,.72,.84)
-  if(m.warning==='charge')sound('snort',m,.36,.87,.84)
-  if(m.warning&&m.spirit)sound('wail',m,.29,m.spirit.pitch,.78)
+  if(m.warning==='leap')sound(m.kind==='werewolf'?'roar-werewolf':'snarl',m,.42,.78,.82)
+  if(m.warning==='charge')sound(m.kind==='bear'?'roar-bear':'snort',m,.4,.86,.82)
+  if(m.warning&&(m.spirit||m.tpl?.isSpirit))sound('wail',m,.29,pitch,.78)
 }
+
+// Real CC0 multi-area soundtrack manager with smooth crossfading!
+const trackSources={
+  lukavac:'music/lukavac.mp3',
+  tavern:'music/tavern.mp3',
+  macan:'music/macan.mp3',
+  deathvetak:'music/deathvetak.mp3',
+  mine:'music/mine.mp3',
+  spooky:'music/spooky.mp3'
+}
+const musicPlayers={}
+function getTrackAudio(zone){
+  if(zone==='overworld')return document.getElementById('score')
+  if(!musicPlayers[zone]){
+    const a=new Audio(trackSources[zone])
+    a.loop=true;a.preload='auto';a.volume=0
+    musicPlayers[zone]=a
+  }
+  return musicPlayers[zone]
+}
+
+function desiredMusicZone(){
+  if(room&&room.kind==='inn')return 'tavern'
+  if(typeof activeDungeon!=='undefined'&&activeDungeon)return 'mine'
+  if(typeof macanMarija!=='undefined'&&distance(player,macanMarija)<275)return 'macan'
+  if(typeof lukavac!=='undefined'&&distance(player,lukavac)<540)return 'lukavac'
+  if(typeof deathvetak!=='undefined'&&distance(player,deathvetak)<480)return 'deathvetak'
+  if(typeof graveyard!=='undefined'&&distance(player,graveyard)<360)return 'spooky'
+  if(player.x>1780&&player.x<2680&&player.y>350&&player.y<1120)return 'spooky'
+  return 'overworld'
+}
+
+function stopAreaMusic(){
+  for(const a of Object.values(musicPlayers)){
+    if(!a.paused)a.pause()
+    a.volume=0
+  }
+}
+
+function updateAreaMusic(){
+  const musicBtn=document.getElementById('music'),score=document.getElementById('score')
+  const enabled=musicBtn&&musicBtn.getAttribute('aria-pressed')!=='false'&&!document.hidden&&!document.body.classList.contains('creating')
+  const zone=desiredMusicZone()
+  if(!enabled){
+    stopAreaMusic()
+    if(score&&!score.paused)score.pause()
+    return
+  }
+  const ducked=typeof narration!=='undefined'&&narration&&!narration.paused
+  const targetVol=ducked?.08:soundtrackVolume
+  const allZones=['overworld',...Object.keys(trackSources)]
+  for(const z of allZones){
+    const a=z==='overworld'?score:musicPlayers[z]
+    if(z===zone){
+      const active=getTrackAudio(z)
+      if(active.paused)active.play().catch(()=>{})
+      active.volume=Math.min(targetVol,active.volume+.018)
+      if(active.volume>targetVol)active.volume=Math.max(targetVol,active.volume-.025)
+    }else if(a&&!a.paused){
+      a.volume=Math.max(0,a.volume-.022)
+      if(a.volume<=.005){a.volume=0;a.pause()}
+    }
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAreaMusic();else updateAreaMusic()})

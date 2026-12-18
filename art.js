@@ -1,5 +1,7 @@
 // All coordinates are in world pixels, with sprites anchored at their feet.
-const W=5200,H=3360, X=800,Y=600
+const W=10400,H=6720, X=800,Y=600
+const CHUNK_W=520,CHUNK_H=480,GRID=10
+const COLS=W/GRID,ROWS=H/GRID
 let seed=7147
 function rnd(n=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*n}
 const pick=a=>a[Math.floor(rnd(a.length))]
@@ -8,8 +10,7 @@ function surface(w,h){
   a.width=w;a.height=h
   return a
 }
-const ground=surface(W,H)
-let c=ground.getContext('2d')
+let c=surface(16,16).getContext('2d')
 function box(x,y,w,h,color){
   c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))
 }
@@ -17,14 +18,10 @@ function line(x,y,u,v,color,w=1){
   const n=Math.max(Math.abs(u-x),Math.abs(v-y),1)
   for(let j=0;j<=n;j++)box(x+(u-x)*j/n,y+(v-y)*j/n,w,w,color)
 }
-function oval(x,y,w,h,color,mask){
+function oval(x,y,w,h,color){
   for(let i=-Math.floor(h);i<=h;i++){
     const r=Math.round(w*Math.sqrt(1-i*i/(h*h)))
     box(x-r,y+i,2*r+1,1,color)
-    if(mask){
-      const start=Math.round(y+i)*W+Math.round(x-r)
-      mask.fill(1,start,start+2*r+1)
-    }
   }
 }
 function poly(color,...p){
@@ -74,7 +71,7 @@ function oak(h,autumn){
   const colors=autumn?['#332419','#62331b','#94491c','#ba6823','#df9135','#ffbd51']:['#18221a','#343c1d','#525321','#79702c','#9d8835','#c8ac48']
   return sprite(100,116,()=>{
     for(let j=0;j<8;j++){
-      line(-3, -3, rnd(18)-10,-h*.6,pick([ink,wood,'#543621']),5)
+      line(-3,-3,rnd(18)-10,-h*.6,pick([ink,wood,'#543621']),5)
       line(0,-7,rnd(24)-12,0,wood,2)
     }
     for(let j=0;j<60;j++){
@@ -89,34 +86,67 @@ function oak(h,autumn){
   })
 }
 const trees=Array.from({length:18},(_,i)=>i<12?pine(55+rnd(65)):oak(52+rnd(31),i<16))
-const scenery=[],blocks=[],fires=[],smoke=[],ripples=[]
+const scenery=[],sceneryBuckets=new Map(),blocks=[],fires=[],smoke=[]
+function bucketKey(x,y){
+  return Math.floor(x/CHUNK_W)+Math.floor(y/CHUNK_H)*32
+}
 function place(img,x,y,w=0,d=0){
-  scenery.push({img,x,y})
+  const item={img,x,y,sw:w||img.width*.17,sd:Math.max(3,d*.28)}
+  scenery.push(item)
+  const k=bucketKey(x,y)
+  if(!sceneryBuckets.has(k))sceneryBuckets.set(k,[])
+  sceneryBuckets.get(k).push(item)
   if(w)blocks.push([x-w,y-d,x+w,y+1])
-  oval(x,y,w||img.width*.17,Math.max(3,d*.28),'#07101366')
 }
-function lake(x,y){
-  let l
-  // Skip the shoreline noise well outside the lakes' bounding boxes.
-  if(y<1680){
-    if(x<1000)l=basin(x-369,y-567,250,290)
-    else if(x<1700)l=basin(x-1470,y-980,155,130)
-    else if(x<2600)l=basin(x-2050,y-1300,280,155)
-    else if(x<3900)l=basin(x-3220,y-690,320,230)
-    else l=basin(x-bistaracko.x,y-bistaracko.y,270,380)
-  }else if(x<1300)l=basin(x-640,y-2420,330,420)
-  else if(x<2600)l=basin(x-1960,y-2850,290,207)
-  else if(x<4100)l=basin(x-zagorsko.x,y-zagorsko.y,340,315)
-  else l=basin(x-4750,y-3100,320,170)
-  if(l>1.12)return 2
-  return l+
-    .03*Math.sin(y*.034)+.018*Math.cos(x*.056+y*.043)+.009*Math.sin(y*.112+x*.09)
+function visibleScenery(camX,camY,w,h){
+  const minCX=Math.max(0,Math.floor((camX-120)/CHUNK_W))
+  const maxCX=Math.min(Math.floor(W/CHUNK_W),Math.floor((camX+w+120)/CHUNK_W))
+  const minCY=Math.max(0,Math.floor((camY-80)/CHUNK_H))
+  const maxCY=Math.min(Math.floor(H/CHUNK_H),Math.floor((camY+h+220)/CHUNK_H))
+  const out=[]
+  for(let cy=minCY;cy<=maxCY;cy++){
+    for(let cx=minCX;cx<=maxCX;cx++){
+      const b=sceneryBuckets.get(cx+cy*32)
+      if(!b)continue
+      for(const o of b){
+        if(o.x>camX-110&&o.x<camX+w+110&&o.y>camY-60&&o.y<camY+h+210)out.push(o)
+      }
+    }
+  }
+  out.sort((a,b)=>a.y-b.y)
+  return out
 }
+
+const lakeDefs=[
+  [369,567,250,290,'Crno jezero'],
+  [1470,980,155,130,''],
+  [2050,1300,280,155,'Jezero tišine'],
+  [3450,820,340,240,'Srebreno jezero'],
+  [820,3250,420,460,'Zlatno jezero'],
+  [3420,3580,350,250,''],
+  [5900,3650,420,360,'Zagorsko jezero'],
+  [8150,1450,390,460,'Bistaračko jezero'],
+  [4950,5650,450,310,''],
+  [9580,5450,380,280,''],
+  [2750,5850,290,210,'']
+]
 function basin(dx,dy,rx,ry){
   if(Math.abs(dx)>rx*1.12||Math.abs(dy)>ry*1.12)return 2
   return Math.hypot(dx/rx,dy/ry)
 }
+function lake(x,y){
+  let l=2
+  for(let i=0;i<lakeDefs.length;i++){
+    const [cx,cy,rx,ry]=lakeDefs[i]
+    const b=basin(x-cx,y-cy,rx,ry)
+    if(b<l)l=b
+  }
+  if(l>1.12)return 2
+  return l+.03*Math.sin(y*.034)+.018*Math.cos(x*.056+y*.043)+.009*Math.sin(y*.112+x*.09)
+}
+
 const roads=[
+  // Original Donji Lug, Gornje Polje, Vučji gaj, Mrka šuma
   [[56,840],[214,934],[506,899],[699,746],[800,600],[875,561],[1064,588],[1260,515],[1420,389],[1749,350]],
   [[800,600],[764,527],[812,409],[934,309],[981,40]],
   [[800,600],[893,680],[1088,742],[1199,914],[1150,1200]],
@@ -126,83 +156,252 @@ const roads=[
   [[1650,1100],[1810,1500],[2260,1540],[2420,1220],[2330,963],[2180,700]],
   [[1870,425],[2100,274],[2360,310]],
   [[987,765],[1030,850],[1050,920]],
-  [[2360,310],[2850,365],[3530,310],[3900,490],[4600,490],[4930,710],[4900,1640],[4480,1940],[4500,2480]],
-  [[2180,700],[2650,880],[2940,1160],[3650,1090],[3900,490]],
-  [[2260,1540],[2820,1660],[3280,1850],[3870,1860],[4120,2220],[4250,2600],[4520,2600],[4790,2600]],
-  [[2820,1660],[2940,1160]],[[3650,1090],[3870,1860],[4480,1940]],
-  [[1150,1200],[1240,1840],[1550,2240],[2210,2160],[2820,1660]],
-  [[400,1360],[245,1990],[180,2730],[590,3050],[1320,2950],[1550,2240]],
-  [[1320,2950],[1880,3180],[2430,3000],[2910,3130],[3580,2910],[4060,2870],[4250,2600]],
-  [[2210,2160],[2430,3000]],[[2820,1660],[2910,2340],[2910,3130]],
-  [[3870,1860],[3940,2440],[3830,2510],[3940,2440],[4060,2870]],
-  [[4250,2600],[4250,2440],[4500,2480],[4790,2440],[4790,2790],[4510,2790],[4250,2790],[4250,2600]],
-  [[4500,2480],[4520,2600],[4510,2790]],[[4790,2440],[4920,2200]]
+  // Northern highway -> Perunovi klanci -> PK Šikulje -> Bistaračko -> Lukavac
+  [[2360,310],[3100,380],[4100,450],[4950,820],[5600,1040],[6250,1180]],
+  [[6250,1180],[6950,1520],[7450,2180],[7760,2950],[8200,3780]],
+  // Central Caravan / Wagon Road: Donji Lug -> Kneževa visoravan -> Lukavac
+  [[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8200,3950],[8480,3950]],
+  // Cross connectors in central highlands
+  [[4100,450],[4350,1380],[4600,2680]],
+  [[5600,1040],[5550,2820]],
+  // Western highway: Donji Lug -> Zlatni rit -> Deathvetak (SW corner)
+  [[400,1360],[360,2150],[1460,2750],[1520,3850],[1550,4850],[1550,5650]],
+  [[1150,1200],[1460,2050],[1460,2750]],
+  // Diagonal from Kneževa visoravan to Deathvetak
+  [[2950,1920],[2560,3200],[2280,4450],[1950,5350],[1550,5650]],
+  // Deathvetak internal loop
+  [[1350,5520],[1750,5520],[1750,5780],[1350,5780],[1350,5520]],
+  // Southern highway: Deathvetak -> Tamna dolina -> Staro groblje -> Lukavac
+  [[1750,5650],[2450,5350],[3420,4920],[4550,4780],[5850,4740],[7160,4760]],
+  [[7160,4760],[7580,4420],[7920,4130]],
+  // Lukavac city grid
+  [[7920,3950],[7920,3770],[8200,3780],[8480,3770],[8480,4130],[8200,4140],[7920,4130],[7920,3950]],
+  [[8200,3780],[8200,3950],[8200,4140]],
+  // Lukavac -> Vodonojev izvor (East of Zagorsko jezero)
+  [[7920,3950],[7160,3840],[6480,3720]],
+  // Lukavac -> Vilino kolo (South of Lukavac)
+  [[8200,4140],[8140,4780],[8080,5340]],
+  [[7160,4760],[7620,5120],[8080,5340]],
+  // Lukavac -> Macan Marija (SE edge of Lukavac)
+  [[8480,4130],[8690,4250],[8860,4350]],
+  // Lukavac -> PK Lukavačka Rijeka (NE deep coal mine)
+  [[8480,3770],[8920,3250],[9350,2680]],
+  // Eastern perimeter road from Bistaračko to PK Lukavačka Rijeka
+  [[8720,1750],[9120,2180],[9350,2680]]
 ]
-const roadSurface=new Uint8Array(W*H)
+
+const roadSurface=new Uint8Array(COLS*ROWS)
 function onRoad(x,y){
-  return roadSurface[Math.round(y)*W+Math.round(x)]===1
+  const gx=Math.max(0,Math.min(COLS-1,Math.round(x/GRID)))
+  const gy=Math.max(0,Math.min(ROWS-1,Math.round(y/GRID)))
+  return roadSurface[gy*COLS+gx]===1
 }
-function terrainTile(left,top){
-  const w=W/2,h=H/2,data=c.createImageData(w,h)
-  const noise=Array.from({length:1024*562},()=>rnd()-.5)
-  function field(x,y,s){
-    x/=s;y/=s
-    const i=(x|0)+1024*(y|0),a=x%1,b=y%1
-    return (noise[i]*(1-a)+noise[i+1]*a)*(1-b)+(noise[i+1024]*(1-a)+noise[i+1025]*a)*b
-  }
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const l=lake(x+left,y+top),v=field(x,y,48)*45+field(x,y,10)*24+field(x,y,3)*22+rnd(19)-8
-    const i=(y*w+x)*4,p=data.data
-    if(l<1){
-      const wave=field(x*.14,y,3)*18+rnd(7)+Math.pow(l,9)*39
-      p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
-    }else{
-      const heath=Math.min(1,Math.max(0,(y+top-1680)/500)),east=Math.min(1,Math.max(0,(x+left-2600)/500))
-      p[i]=62+v*1.14+heath*14-east*8;p[i+1]=72+v;p[i+2]=41+v*.42+east*13
-    }
-    p[i+3]=255
-  }
-  c.putImageData(data,left,top)
-  for(let i=0;i<360000;i++){
-    const x=left+rnd(w),y=top+rnd(h),l=lake(x,y)
-    if(l<.99){
-      box(x,y,rnd(13),1,pick(['#a1decc29','#051e2933','#c6ddd811']))
-      if(rnd()<.025)ripples.push([x,y])
-    }else if(l<1.035){
-      if(l<1.005)box(x,y,6,1,'#bad1ad88')
-      else rock(x,y,2+rnd(6))
-    }else{
-      const col=pick(['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
-      for(let k=0;k<4;k++)box(x+rnd(5),y-rnd(3),1,1+rnd(3),col)
-      if(rnd()<.018)box(x,y,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
-    }
-  }
-}
-function terrain(){
-  const trail=[]
-  terrainTile(0,0)
-  const oldSeed=seed
-  terrainTile(W/2,0);terrainTile(0,H/2);terrainTile(W/2,H/2)
-  seed=oldSeed
+function markRoadGrid(){
   for(const road of roads)for(let i=1;i<road.length;i++){
     const [x,y]=road[i-1],[u,v]=road[i],n=Math.hypot(u-x,v-y)
-    for(let j=0;j<n;j+=2){
+    for(let j=0;j<=n;j+=4){
       const a=x+(u-x)*j/n,b=y+(v-y)*j/n+4*Math.sin(j/n*6.28)
-      trail.push([a,b])
-      oval(a,b,15+rnd(5),11+rnd(4),'#69553288',roadSurface)
+      const cx=Math.round(a/GRID),cy=Math.round(b/GRID)
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+        if(dx*dx+dy*dy>5)continue
+        const gx=cx+dx,gy=cy+dy
+        if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS)roadSurface[gy*COLS+gx]=1
+      }
     }
   }
-  for(const [x,y] of [[X,Y],[4520,2600],[4250,2600],[4790,2600]])
-    for(let i=0;i<150;i++)trail.push([x+rnd(84)-42,y+rnd(38)-19])
-  for(const [x,y] of trail)for(let j=0;j<84;j++){
-    const a=rnd(6.28),r=rnd(25),u=x+Math.cos(a)*r,v=y+Math.sin(a)*r*.72
-    const col=pick(['#97734b','#b09161','#72573a','#655136','#ac8756','#967c54'])
-    if(j<7){
-      const s=2+rnd(5)
-      oval(u,v,s,2,'#493e2d');oval(u,v-1,s-1,1,col);box(u-s+2,v-2,s,1,'#c2a67899')
-    }else box(u,v,1+rnd(4),1+rnd(2),col+'99')
+  for(const [px,py,r] of [[X,Y,4],[8200,3950,5],[7920,3950,4],[8480,3950,4],[1550,5650,4],[8860,4350,3]]){
+    const cx=Math.round(px/GRID),cy=Math.round(py/GRID)
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      const gx=cx+dx,gy=cy+dy
+      if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS)roadSurface[gy*COLS+gx]=1
+    }
   }
 }
+
+// Fast deterministic value noise for seamless chunked terrain
+function hash2(ix,iy){
+  let n=Math.imul(ix,374761393)+Math.imul(iy,668265263)
+  n=Math.imul(n^(n>>>13),1274126177)
+  return ((n^(n>>>16))>>>0)/4294967296-.5
+}
+function vnoise(x,y,s){
+  const fx=x/s,fy=y/s
+  const ix=Math.floor(fx),iy=Math.floor(fy)
+  const ax=fx-ix,ay=fy-iy
+  const n00=hash2(ix,iy),n10=hash2(ix+1,iy),n01=hash2(ix,iy+1),n11=hash2(ix+1,iy+1)
+  return (n00*(1-ax)+n10*ax)*(1-ay)+(n01*(1-ax)+n11*ax)*ay
+}
+
+function biomeTint(wx,wy){
+  // Returns [dr, dg, db] adjustments for distinct regions
+  let r=0,g=0,b=0
+  // Coal-dusted hills around PK Šikulje & PK Lukavačka Rijeka
+  const dSik=Math.hypot(wx-6250,wy-1180),dLukR=Math.hypot(wx-9350,wy-2680)
+  const coal=Math.max(0,1-Math.min(dSik,dLukR)/760)
+  if(coal>0){r-=coal*26;g-=coal*28;b-=coal*18}
+  // Deathvetak lush forest-mossy SW corner
+  const dDev=Math.hypot(wx-1550,wy-5650)
+  const dev=Math.max(0,1-dDev/920)
+  if(dev>0){r-=dev*10;g+=dev*16;b-=dev*6}
+  // Staro groblje gloomy desaturated soil SW of Lukavac
+  const dGr=Math.hypot(wx-7160,wy-4760)
+  const grave=Math.max(0,1-dGr/480)
+  if(grave>0){r-=grave*18;g-=grave*20;b-=grave*8}
+  // Southern heath & eastern Lukavac tint
+  const heath=Math.min(1,Math.max(0,(wy-2200)/1600))
+  const east=Math.min(1,Math.max(0,(wx-4800)/1800))
+  r+=heath*12-east*8;g+=0;b+=east*12
+  return [r,g,b]
+}
+
+// Precompute road segments intersecting each chunk for ultra-fast chunk baking
+const chunkRoads=new Map()
+function indexRoadsToChunks(){
+  for(const road of roads)for(let i=1;i<road.length;i++){
+    const [x,y]=road[i-1],[u,v]=road[i]
+    const minCX=Math.max(0,Math.floor((Math.min(x,u)-50)/CHUNK_W))
+    const maxCX=Math.min(Math.floor(W/CHUNK_W)-1,Math.floor((Math.max(x,u)+50)/CHUNK_W))
+    const minCY=Math.max(0,Math.floor((Math.min(y,v)-50)/CHUNK_H))
+    const maxCY=Math.min(Math.floor(H/CHUNK_H)-1,Math.floor((Math.max(y,v)+50)/CHUNK_H))
+    for(let cy=minCY;cy<=maxCY;cy++)for(let cx=minCX;cx<=maxCX;cx++){
+      const k=cx+cy*32
+      if(!chunkRoads.has(k))chunkRoads.set(k,[])
+      chunkRoads.get(k).push([x,y,u,v])
+    }
+  }
+}
+
+const groundChunks=new Map()
+const MAX_CHUNKS=48
+function getChunk(cx,cy){
+  const k=cx+cy*32
+  const existing=groundChunks.get(k)
+  if(existing){
+    groundChunks.delete(k);groundChunks.set(k,existing)
+    return existing
+  }
+  const left=cx*CHUNK_W,top=cy*CHUNK_H
+  const img=surface(CHUNK_W,CHUNK_H)
+  const oldC=c,oldSeed=seed
+  c=img.getContext('2d')
+  seed=((cx*73856093)^(cy*19349663)^7147)>>>0
+  const data=c.createImageData(CHUNK_W,CHUNK_H),p=data.data
+  const ripples=[]
+  for(let y=0;y<CHUNK_H;y++){
+    const wy=top+y
+    for(let x=0;x<CHUNK_W;x++){
+      const wx=left+x
+      const l=lake(wx,wy)
+      const v=vnoise(wx,wy,48)*44+vnoise(wx,wy,12)*22+vnoise(wx,wy,4)*18+rnd(16)-8
+      const i=(y*CHUNK_W+x)*4
+      if(l<1){
+        const wave=vnoise(wx*.15,wy,3.5)*18+rnd(6)+Math.pow(l,9)*38
+        p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
+      }else{
+        const [dr,dg,db]=biomeTint(wx,wy)
+        p[i]=Math.max(8,Math.min(255,62+v*1.1+dr))
+        p[i+1]=Math.max(10,Math.min(255,72+v+dg))
+        p[i+2]=Math.max(8,Math.min(255,41+v*.42+db))
+      }
+      p[i+3]=255
+    }
+  }
+  c.putImageData(data,0,0)
+  // Grass tufts, rocks, water sheen
+  for(let i=0;i<14000;i++){
+    const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly,l=lake(wx,wy)
+    if(l<.99){
+      box(lx,ly,rnd(13),1,pick(['#a1decc29','#051e2933','#c6ddd811']))
+      if(rnd()<.025&&ripples.length<45)ripples.push([wx,wy])
+    }else if(l<1.035){
+      if(l<1.005)box(lx,ly,6,1,'#bad1ad88')
+      else rock(lx,ly,2+rnd(6))
+    }else{
+      const col=pick(['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
+      for(let m=0;m<3;m++)box(lx+rnd(5),ly-rnd(3),1,1+rnd(3),col)
+      if(rnd()<.016)box(lx,ly,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
+    }
+  }
+  // Roads in this chunk
+  const segs=chunkRoads.get(k)
+  if(segs){
+    c.save();c.translate(-left,-top)
+    const trail=[]
+    for(const [x,y,u,v] of segs){
+      const n=Math.hypot(u-x,v-y)
+      for(let j=0;j<=n;j+=4){
+        const a=x+(u-x)*j/n,b=y+(v-y)*j/n+4*Math.sin(j/n*6.28)
+        if(a<left-30||a>left+CHUNK_W+30||b<top-30||b>top+CHUNK_H+30)continue
+        trail.push([a,b])
+        oval(a,b,15+rnd(4),11+rnd(3),'#69553288')
+      }
+    }
+    for(const [tx,ty] of trail)for(let j=0;j<24;j++){
+      const ang=rnd(6.28),r=rnd(22),px=tx+Math.cos(ang)*r,py=ty+Math.sin(ang)*r*.72
+      const col=pick(['#97734b','#b09161','#72573a','#655136','#ac8756','#967c54'])
+      if(j<3){
+        const s=2+rnd(4)
+        oval(px,py,s,2,'#493e2d');oval(px,py-1,s-1,1,col);box(px-s+2,py-2,s,1,'#c2a67899')
+      }else box(px,py,1+rnd(3),1+rnd(2),col+'99')
+    }
+    c.restore()
+  }
+  // Special town plazas / wheat field / pier / coal forecourts / camp earth
+  c.save();c.translate(-left,-top)
+  for(const [px,py,rx,ry,col] of [
+    [X,Y,64,34,'#7a634388'],[8200,3950,90,46,'#7a654988'],
+    [1550,5650,95,52,'#6c593888'],[8860,4350,82,48,'#6d563c88'],
+    [6250,1200,72,38,'#26242699'],[9350,2700,76,40,'#242125aa']
+  ]){
+    if(px+rx<left||px-rx>left+CHUNK_W||py+ry<top||py-ry>top+CHUNK_H)continue
+    oval(px,py,rx,ry,col)
+  }
+  // Mara's wheat field (Donji Lug)
+  if(left<1180&&left+CHUNK_W>930&&top<970&&top+CHUNK_H>820){
+    for(let j=0;j<10;j++){
+      const wy=835+j*12
+      box(940,wy,225,12,'#52391f')
+      for(let i=0;i<260;i++){
+        const u=940+rnd(225),v=wy+rnd(9)
+        line(u,v,u-1,v-9,pick(['#967130','#b58941','#826326']))
+        box(u-1,v-12,2,5,pick(['#c69c4f','#d4ac53','#e7c175']))
+      }
+    }
+  }
+  // Donji Lug pier planks
+  if(left<650&&left+CHUNK_W>545&&top<680&&top+CHUNK_H>620){
+    for(let x=552;x<638;x+=6){
+      box(x,634,6,32,ink);box(x,634,5,30,pick(['#76583b','#876d4b','#60432b']))
+      if(x%24===0)for(const y of [634,663]){box(x,y-9,5,15,wood);box(x,y-9,5,3,'#a7895e')}
+    }
+  }
+  c.restore()
+  c=oldC;seed=oldSeed
+  const entry={img,ripples}
+  groundChunks.set(k,entry)
+  if(groundChunks.size>MAX_CHUNKS){
+    const oldest=groundChunks.keys().next().value
+    groundChunks.delete(oldest)
+  }
+  return entry
+}
+
+function drawGround(camX,camY,w,h){
+  const minCX=Math.max(0,Math.floor(camX/CHUNK_W))
+  const maxCX=Math.min(Math.floor(W/CHUNK_W)-1,Math.floor((camX+w)/CHUNK_W))
+  const minCY=Math.max(0,Math.floor(camY/CHUNK_H))
+  const maxCY=Math.min(Math.floor(H/CHUNK_H)-1,Math.floor((camY+h)/CHUNK_H))
+  for(let cy=minCY;cy<=maxCY;cy++){
+    for(let cx=minCX;cx<=maxCX;cx++){
+      const chunk=getChunk(cx,cy)
+      c.drawImage(chunk.img,cx*CHUNK_W,cy*CHUNK_H)
+      for(const [rx,ry] of chunk.ripples){
+        box(rx+4*Math.sin(now+rx),ry,6+5*Math.sin(now+ry),1,'#c0e6d977')
+      }
+    }
+  }
+}
+
 function masonry(x,y,w,h){
   box(x,y,w,h,'#282624')
   for(let i=1;i<h-2;i+=4)for(let j=1;j<w-2;){
@@ -253,7 +452,7 @@ function house(x,y,tower=false,slate=false){
       masonry(26,-96,12,32);box(24,-98,16,4,ink)
       poly(wood,-28,-28,0,-64,28,-28)
       for(let i=-21;i<=21;i+=4)box(i,-58+Math.abs(i),3,28-Math.abs(i),'#89613e')
-      for(let j of [-1,1]){
+      for(const j of [-1,1]){
         line(0,-65,j*29,-29,ink,5);line(0,-66,j*29,-30,'#a06e47',2)
       }
       windowAt(-4,-49)
@@ -276,7 +475,7 @@ function torch(x,y){
 function fence(x,y,n,dy=0){
   for(let i=0;i<n;i++){
     place(sprite(26,32,()=>{
-      for(let j of [-12,-6]){line(-9,j,9,j+dy,wood,3);line(-9,j,9,j+dy,'#ab8350')}
+      for(const j of [-12,-6]){line(-9,j,9,j+dy,wood,3);line(-9,j,9,j+dy,'#ab8350')}
       box(-11,-17,5,18,wood);box(-11,-17,2,18,'#937044');box(-11,-18,5,2,'#c6a775')
     }),x+i*18,y+i*dy)
   }
@@ -285,43 +484,101 @@ const trunks=new Map()
 function forest(x,y,r,n,dark=false){
   for(let i=0;i<n;i++){
     const a=rnd(6.28),d=Math.sqrt(rnd())*r,u=Math.round(x+d*Math.cos(a)),v=Math.round(y+d*Math.sin(a)*.72)
-    if(u<10||v<10||u>W-10||v>H-10||lake(u,v)<1.05)continue
-    if(buildings.some(b=>Math.abs(u-b.x)<72&&Math.abs(v-b.y)<83))continue
-    if(u>4120&&u<4900&&v>2280&&v<2860)continue
-    let nearRoad=false
-    for(let a=-24;a<=24;a+=12)for(let b=-30;b<=30;b+=10)if(onRoad(u+a,v+b))nearRoad=true
-    if(nearRoad)continue
+    if(u<20||v<20||u>W-20||v>H-20||lake(u,v)<1.05)continue
+    if(buildings.some(b=>Math.abs(u-b.x)<75&&Math.abs(v-b.y)<86))continue
+    // Clear Lukavac, Deathvetak, Macan Marija, Staro groblje, Mines, Mara's field
+    if(u>7780&&u<8640&&v>3620&&v<4260)continue
+    if(u>1200&&u<1900&&v>5380&&v<5920)continue
+    if(u>8660&&u<9080&&v>4180&&v<4520)continue
+    if(u>6960&&u<7380&&v>4580&&v<4940)continue
+    if(Math.hypot(u-6250,v-1180)<160||Math.hypot(u-9350,v-2680)<160)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
-    const key=Math.floor(u/48)+Math.floor(v/48)*128
-    if([-129,-128,-127,-1,0,1,127,128,129].some(k=>trunks.get(key+k)?.some(([a,b])=>Math.hypot(a-u,b-v)<(dark?29:42))))continue
+    let nearRoad=false
+    for(let dx=-20;dx<=20;dx+=10)for(let dy=-20;dy<=20;dy+=10)if(onRoad(u+dx,v+dy))nearRoad=true
+    if(nearRoad)continue
+    const key=Math.floor(u/48)+Math.floor(v/48)*256
+    if([-257,-256,-255,-1,0,1,255,256,257].some(k=>trunks.get(key+k)?.some(([a,b])=>Math.hypot(a-u,b-v)<(dark?30:44))))continue
     if(!trunks.has(key))trunks.set(key,[])
     trunks.get(key).push([u,v])
     place(dark?trees[Math.floor(rnd(12))]:pick(trees),u,v,5,6)
   }
 }
+function minePortalArt(x,y){
+  // Mountain mound + heavy timber-framed coal-mine tunnel entrance + iron tracks
+  place(sprite(150,130,()=>{
+    for(let j=0;j<26;j++){
+      const rx=-55+j*4.5,h=22+Math.sin(j/25*Math.PI)*56
+      for(let k=0;k<h;k+=6)rock(rx,-k,16-k/h*6)
+    }
+    // Dark tunnel opening
+    oval(0,-24,25,28,ink);box(-25,-24,51,24,ink)
+    oval(0,-22,19,22,'#07080a')
+    // Timber support beams
+    box(-28,-48,7,48,wood);box(21,-48,7,48,wood)
+    box(-33,-52,66,8,wood);box(-32,-52,64,2,'#9c7143')
+    for(const sx of [-26,23])box(sx,-48,2,46,'#7c5330')
+    // Iron tracks leading out
+    for(let ry=-6;ry<16;ry+=5)box(-14,ry,28,2,wood)
+    line(-9,-18,-13,16,'#8d969c',2);line(9,-18,13,16,'#8d969c',2)
+    // Coal piles & jute sacks outside
+    oval(-38,-4,13,6,'#1a1d20');oval(-36,-7,8,4,'#32363c')
+    oval(36,-6,9,11,'#967549');box(30,-11,12,2,wood)
+    // Lanterns on timber posts
+    for(const sx of [-24,24]){
+      box(sx-2,-34,5,7,'#392d22');box(sx-1,-33,3,5,gold)
+      glow(sx,-31,20,'#ff8c2966')
+    }
+  }),x,y-14,52,24)
+  fires.push([x-24,y-45],[x+24,y-45])
+  smoke.push([x,y-68])
+}
 function landscape(){
-  terrain()
-  for(let i=0;i<420;i++){
+  markRoadGrid()
+  indexRoadsToChunks()
+  // Scatter woods across the 4x world
+  for(let i=0;i<1150;i++){
     const x=rnd(W),y=rnd(H)
-    if(Math.hypot(x-X,y-Y)>420&&Math.hypot(x-1420,y-389)>255)forest(x,y,124,18)
+    if(Math.hypot(x-X,y-Y)>420&&Math.hypot(x-1420,y-389)>255)forest(x,y,140,14)
   }
-  for(let x=1850;x<2440;x+=150)for(let y=475;y<=960;y+=140)forest(x,y,175,60,true)
-  for(const [x,y] of [[3320,1470],[1300,2420],[4720,2080],[3720,2710],[4100,760]])forest(x,y,410,300,true)
-  for(const [x,y] of [[480,243],[1080,371],[1440,186],[900,1050],[354,1090],[1640,230],[2190,190],[2210,1020],[700,1250],[1450,1450],[3120,1400],[3750,550],[4040,1530],[2700,2630],[840,1850],[1640,2560],[3220,3110],[4730,1800],[3870,2170]]){
-    for(let j=0;j<90;j++){
-      const u=x+rnd(190)-95,v=y+rnd(55)
-      const h=(1-Math.abs(u-x)/110)*rnd(64)+16
+  // Mrka šuma (original dense dark woods)
+  for(let x=1850;x<2440;x+=150)for(let y=475;y<=960;y+=140)forest(x,y,175,55,true)
+  // Dense dark woods across the wider world (highlands, Tamna dolina, around Staro groblje & Deathvetak)
+  for(const [x,y] of [
+    [3320,1670],[4700,1920],[6650,2100],[7200,720],[9400,1400],
+    [1300,2420],[2750,2700],[4400,3750],[6850,4350],[3600,5650],
+    [6400,5800],[8950,5600],[950,4750],[2450,4850],[780,6150]
+  ])forest(x,y,460,210,true)
+  // Rocky ridges & coal hills
+  for(const [x,y] of [
+    [480,243],[1080,371],[1440,186],[900,1050],[354,1090],[1640,230],[2190,190],[2210,1020],[700,1250],[1450,1450],
+    [3120,1400],[4550,620],[5200,1320],[6050,920],[6520,1020],[6300,1520],
+    [8900,2200],[9650,2520],[9480,3120],[7320,2750],[4900,3200],[2680,4050],
+    [3880,4520],[5620,4450],[7450,5520],[9050,4920],[980,5320],[2150,6150],[4250,6100]
+  ]){
+    for(let j=0;j<52;j++){
+      const u=x+rnd(210)-105,v=y+rnd(60)
+      if(onRoad(u,v)||lake(u,v)<1.05)continue
+      const h=(1-Math.abs(u-x)/120)*rnd(64)+16
       place(sprite(68,100,()=>{
         for(let k=0;k<h;k+=3)rock(0,-k,20-k/h*10)
         oval(0,-h,11,4,'#61612c')
       }),u,v,16,17)
     }
   }
+  // Original Donji Lug trees
   for(const a of [[672,470,98,58],[908,442,83,48],[1098,508,66,23],[632,759,91,50],[809,841,108,44],[1100,704,54,17],[1210,405,59,23],[1260,636,68,28],[1420,258,65,24]])forest(...a)
   for(const [x,y,i] of [[647,554,14],[743,522,2],[890,510,13],[1018,567,4],[936,729,15],[640,710,4],[668,724,12],[1029,782,7],[1004,774,1],[738,809,9]])place(trees[i],x,y,5,6)
+  // Buildings
   for(const b of buildings)house(b.x,b.y,b.kind==='church',b.kind==='smith'||b.kind==='healer'||b.kind==='trader')
+  // Lukavac, Deathvetak, Macan Marija, Staro groblje, Mines
   lukavacLandscape()
-  for(const [x,y] of [[2310,270],[1790,995],[610,1350],[2340,1120],[2180,650],[4910,2140],[3880,440],[2840,1610],[1510,2200],[2240,2110],[1350,2900],[4060,2810],[3610,2870]]){
+  minePortalArt(6250,1180)
+  minePortalArt(9350,2680)
+  // Ancient ruins across the world
+  for(const [x,y] of [
+    [2310,270],[1790,995],[610,1350],[2340,1120],[2180,650],[7160,4680],
+    [4850,740],[3750,2240],[2450,3500],[4650,4680],[6150,4620],[8080,5260],[2950,5100]
+  ]){
     for(let i=0;i<6;i++){
       const h=16+Math.floor(rnd(52))
       place(sprite(36,90,()=>{
@@ -331,21 +588,9 @@ function landscape(){
     }
     torch(x-21,y+12)
   }
-  for(let j=0;j<10;j++){
-    const y=835+j*12
-    box(940,y,225,12,'#52391f')
-    for(let i=0;i<310;i++){
-      const u=940+rnd(225),v=y+rnd(9)
-      line(u,v,u-1,v-9,pick(['#967130','#b58941','#826326']))
-      box(u-1,v-12,2,5,pick(['#c69c4f','#d4ac53','#e7c175']))
-    }
-  }
+  // Donji Lug fences, barrels, torches, campfire, signposts
   fence(948,964,12);fence(951,815,4);fence(1090,815,4)
   fence(662,580,3);fence(912,568,3);fence(929,697,6,3);fence(677,673,4,3);fence(1375,445,6)
-  for(let x=552;x<638;x+=6){
-    box(x,634,6,32,ink);box(x,634,5,30,pick(['#76583b','#876d4b','#60432b']))
-    if(x%24===0)for(let y of [634,663]){box(x,y-9,5,15,wood);box(x,y-9,5,3,'#a7895e')}
-  }
   for(const [x,y] of [[653,606],[722,569],[882,614],[919,553],[1016,565],[907,703],[1460,395]]){
     for(let j=0;j<2;j++)place(sprite(22,30,()=>{
       oval(0,-9,8,10,wood)
@@ -354,9 +599,9 @@ function landscape(){
     }),x+j*15,y+j*4,7,6)
   }
   for(const p of [[760,649],[898,576],[1041,606],[1253,536],[614,631],[1401,423]])torch(...p)
-  for(let j=0;j<12;j++)rock(867+12*Math.cos(j*.524),620+6*Math.sin(j*.524),4)
+  for(let j=0;j<12;j++)place(sprite(12,10,()=>rock(0,-2,4)),867+12*Math.cos(j*.524),620+6*Math.sin(j*.524))
   fires.push([867,617]);smoke.push([867,610])
-  for(const [x,y] of [[747,592],[1055,566],[1248,491],[1426,420]]){
+  for(const [x,y] of [[747,592],[1055,566],[1248,491],[1426,420],[7890,3920],[1560,5540],[6210,1215],[9300,2715]]){
     place(sprite(44,46,()=>{
       box(-2,-35,5,36,wood);box(-1,-35,1,34,'#be8d53')
       poly('#442816',-16,-32,12,-32,19,-27,12,-22,-16,-22)

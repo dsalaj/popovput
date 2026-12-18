@@ -116,7 +116,24 @@ dialog.cartography{width:min(800px,94vw)}
 #track #needle{top:-5px;bottom:-5px}
 #fishing.ready #cast{background:#28502e;box-shadow:0 0 13px #bdf79599}
 #play:has(#fishing:not([hidden])) #hint{bottom:204px}
+#rideHud{position:fixed;bottom:142px;left:50%;transform:translateX(-50%);width:min(440px,92vw);padding:14px 18px;text-align:center;background:linear-gradient(135deg,#1d1e17f2,#0d110ef5);border:1px solid var(--gold);box-shadow:0 0 0 3px #0c0c09,0 8px 24px #000b;z-index:5}
+#rideHud p{margin:6px 0 10px;font-style:italic;font-size:15px;color:#f6e6c3}
+#rideTrack{height:10px;background:#262015;border:1px solid #8a6c3e;margin:0 0 10px;overflow:hidden}
+#rideBar{display:block;height:100%;width:0;background:linear-gradient(90deg,#b87735,#ffd982)}
+#skipRide{padding:6px 13px;background:#352e1e;border:1px solid #9d7d47;color:#ffe2a6;font-size:13px}
+.quest-card{margin:8px 0;padding:11px 13px;border:1px solid #594b31;background:#141713cc;cursor:pointer;transition:border-color .15s,background .15s}
+.quest-card:hover{border-color:#9e804c;background:#1c2019ee}
+.quest-card.selected{border-color:#ffd77a;background:linear-gradient(125deg,#332a1bcc,#191c15ee);box-shadow:inset 0 0 14px #c78b3333,0 0 8px #0008}
+.quest-card.done{opacity:.76}
+.quest-card.done.selected{opacity:1}
+.quest-card p{margin:6px 0 0;font-size:14px;color:#dfd0b0}
+.quest-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.quest-head strong{font-size:18px;color:#ffe6af}
+.qbadge{font:bold 10px/1.2 Georgia;letter-spacing:1.4px;padding:3px 7px;border:1px solid #6b5b3d;color:#cfc2a4;background:#181a16}
+.qbadge.active{border-color:#e5b962;color:#ffeaac;background:#3c2d17}
+#questActions{margin-top:8px;padding-top:8px;border-top:1px solid #6e5a3855}
 @media(max-width:720px),(max-height:580px){
   #fishing{bottom:106px}
   #play:has(#fishing:not([hidden])) #hint{bottom:162px}
+  #rideHud{bottom:100px}
 }
