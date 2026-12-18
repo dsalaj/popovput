@@ -165,6 +165,108 @@ function drawField(dt){
   }
 }
 
+// Small woodland songbird flocks perched across forests that startle and fly away when approached!
+const birdSpecies=[
+  {body:'#6e4930',belly:'#d96b34',wing:'#4d3321',head:'#5c3c27'}, // Crvendać (Robin)
+  {body:'#4e6b82',belly:'#e6cb6e',wing:'#334b5e',head:'#2a3d4f'}, // Sjenica (Tit)
+  {body:'#7a5d42',belly:'#d9c7a3',wing:'#57402c',head:'#664b35'}  // Zeba / Vrabac (Finch)
+]
+let forestFlocks=[],nextBirdChirp=0
+function initForestBirds(){
+  forestFlocks=[]
+  const spots=[
+    [680,460],[1120,520],[1310,640],[1580,530],[1780,740],[1980,820],[960,1180],[680,1040],
+    [1640,1280],[2280,1060],[2720,620],[3260,1240],[3720,1780],[4420,1420],[5260,1360],
+    [2480,2240],[3420,2520],[4780,2740],[5640,2620],[6880,2840],[7560,3180],
+    [1220,2180],[1580,3420],[1820,4680],[1180,5340],[2040,5680],[3080,4920],
+    [4340,4660],[5420,4620],[6620,4520],[7660,4860],[8480,4780],[8920,3560]
+  ]
+  let s=31337
+  const r=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)
+  for(const [fx,fy] of spots){
+    if(lake(fx,fy)<1.06)continue
+    const count=2+Math.floor(r()*3)
+    const birds=[]
+    for(let i=0;i<count;i++){
+      birds.push({
+        ox:(r()-.5)*46,oy:(r()-.5)*28,
+        sp:birdSpecies[Math.floor(r()*birdSpecies.length)],
+        dir:r()<.5?-1:1,phase:r()*6.28,
+        ang:0,spd:65+r()*40,climb:72+r()*35
+      })
+    }
+    forestFlocks.push({x:fx,y:fy,fleeAt:-1,birds})
+  }
+}
+function updateForestBirds(){
+  if(activeDungeon)return
+  for(const fl of forestFlocks){
+    const d=distance(player,fl)
+    if(fl.fleeAt<0){
+      if(d<96){
+        fl.fleeAt=now
+        const away=Math.atan2(fl.y-player.y,fl.x-player.x)
+        for(const b of fl.birds){
+          b.ang=away+(Math.random()-.5)*1.25
+          b.dir=Math.cos(b.ang)>=0?1:-1
+        }
+        sfxBirdFlush(fl)
+      }else if(d<220&&now>=nextBirdChirp){
+        sfxBirdChirp(fl)
+        nextBirdChirp=now+5+Math.random()*7
+      }
+    }else if(now-fl.fleeAt>3.4&&d>420){
+      fl.fleeAt=-1
+    }
+  }
+}
+function drawForestBirds(visible){
+  for(const fl of forestFlocks){
+    const fleeing=fl.fleeAt>=0
+    const age=fleeing?now-fl.fleeAt:0
+    if(fleeing&&age>3.1)continue
+    if(!visible(fl.x,fl.y)&&(!fleeing||age>2))continue
+    for(const [i,b] of fl.birds.entries()){
+      const t=fleeing?Math.max(0,age-i*.055):0
+      let bx=fl.x+b.ox,by=fl.y+b.oy,size=.72,dir=b.dir,lift=0,groundShadow=true
+      if(fleeing&&t>0){
+        bx+=Math.cos(b.ang)*t*b.spd
+        by+=Math.sin(b.ang)*t*b.spd*.55-t*b.climb-t*t*18
+        size=Math.max(0,.74*(1-t*.3))
+        lift=Math.sin(now*26+b.phase)*8.5
+        groundShadow=false
+      }else{
+        // Cute perched hopping & pecking animation
+        const hopPhase=(now*1.9+b.phase)%3.2
+        const hop=hopPhase<.35?Math.sin(hopPhase/.35*Math.PI)*3.5:0
+        const peck=hopPhase>1.6&&hopPhase<1.95?1.5:0
+        bx+=Math.sin(b.phase+Math.floor((now+b.phase)/4))*4
+        by-=hop
+        lift=peck
+      }
+      if(size<=.04)continue
+      if(groundShadow)oval(bx,fl.y+b.oy+2,3.5,1.5,'#09100b66')
+      c.save();c.translate(bx,by);c.scale(dir*size,size)
+      // Tiny songbird reusing the crisp crow silhouette with woodland plumage
+      oval(0,0,4.5,2.8,b.sp.body)
+      oval(1,1,3,1.6,b.sp.belly)
+      oval(3.5,-2.5+(groundShadow?lift:0),2.6,2.4,b.sp.head)
+      box(4.5,-3.2+(groundShadow?lift:0),1,1,'#fff2c6')
+      line(6,-2.5+(groundShadow?lift:0),8.5,-1.8+(groundShadow?lift:0),'#d4a652',1)
+      // Tail
+      line(-4,0,-8.5,-2,b.sp.wing,2)
+      if(!groundShadow){
+        // Flapping wings in flight!
+        for(const side of [-1,1])line(0,-1,side*8,-2.5+lift,b.sp.wing,2)
+      }else{
+        // Folded wing while perched
+        line(-2,-1,2,0,b.sp.wing,2)
+      }
+      c.restore()
+    }
+  }
+}
+
 function resident(kind,role){
   if(role==='deathvetak')return apeFolk[2][0]
   return sprite(48,60,()=>{

@@ -498,10 +498,11 @@ function spawnDens(respawn=false){
   }
 }
 function populate(){
-  nextCrow=nextHowl=nextMineSound=nextStepSound=0
+  nextCrow=nextHowl=nextMineSound=nextStepSound=nextBirdChirp=0
   raisedAt=blockedAt=-1
   resetMilka()
   resetDida()
+  initForestBirds()
   for(const [key,q] of Object.entries(contracts)){
     if(q.boss&&((key==='deathvetakQuest'&&player[key]===1)||(key!=='deathvetakQuest'&&player[key]===2))){
       spawnContractBoss(key)
@@ -1163,6 +1164,7 @@ function render(dt=0){
   })
   if(guardLift())renderActor(player)
   if(wagonRide)drawMovingWagon()
+  drawForestBirds(visible)
   if(visible(milka.x,milka.y))label(milka.x,milka.y-47,'Milka','#eddbba')
   if(dida&&visible(dida.x,dida.y)){
     label(dida.x,dida.y-46,'Dida',hover===dida?'#fff':'#c6f5de')
@@ -1265,12 +1267,13 @@ function frame(time){
     if(room){drawRoom(dt);requestAnimationFrame(frame);return}
     if(wagonRide){
       updateWagonRide(dt)
+      updateForestBirds()
       render(dt)
       requestAnimationFrame(frame);return
     }
     move(dt)
     if(!panel.open&&!room){
-      if(!activeDungeon){updateMilka(dt);updateDida(dt)}
+      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateForestBirds()}
       pursue(dt)
       wildlife()
       remaining-=dt

@@ -157,6 +157,38 @@ function sfxDida(){
   }
 }
 
+function sfxBirdFlush(at){
+  if(!audio||room||panel.open||document.hidden)return
+  const vol=.055/(1+(distance(player,at)/220)**2)
+  if(vol<.005)return
+  // Soft wing flutter bursts + startled tiny songbird chirps
+  for(let i=0;i<3;i++)noiseBurst(.065,1150+i*180,1.4,vol*1.1,i*.07)
+  const t=audio.currentTime
+  for(const [d,f1,f2] of [[0,2400,3200],[.09,2700,3600],[.19,2500,3100]]){
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='sine'
+    o.frequency.setValueAtTime(f1,t+d);o.frequency.exponentialRampToValueAtTime(f2,t+d+.055)
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(vol*.55,t+d+.01)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.07)
+    o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.08)
+  }
+}
+
+function sfxBirdChirp(at){
+  if(!audio||room||panel.open||document.hidden)return
+  const vol=.025/(1+(distance(player,at)/210)**2)
+  if(vol<.004)return
+  const t=audio.currentTime,base=2200+Math.random()*900
+  for(const d of [0,.11]){
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='sine'
+    o.frequency.setValueAtTime(base,t+d);o.frequency.exponentialRampToValueAtTime(base*1.28,t+d+.06)
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(vol,t+d+.012)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.08)
+    o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.09)
+  }
+}
+
 function sfxWagonHoof(step){
   if(!audio||document.hidden)return
   const freq=step%2?340:280
