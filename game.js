@@ -795,10 +795,13 @@ function tick(){
   if(player.hp>0)save()
 }
 
-// Fast 4x world map atlas (1300 x 840 = W/8 x H/8)
-const ATLAS_SCALE=8
+// Fast 4x world map atlas (1040 x 672 = W/10 x H/10, baked lazily on first map render)
+const ATLAS_SCALE=10
 const atlas=surface(W/ATLAS_SCALE,H/ATLAS_SCALE)
+let atlasReady=false
 function bakeMap(){
+  if(atlasReady)return
+  atlasReady=true
   const aw=atlas.width,ah=atlas.height
   const g=atlas.getContext('2d')
   const img=g.createImageData(aw,ah),p=img.data
@@ -829,10 +832,10 @@ function bakeMap(){
   }
   // Settlement halos
   for(const [sx,sy,rad,col] of [
-    [X,Y,26,'#ffe19c33'],[lukavac.x,lukavac.y,44,'#ffe19c33'],
-    [deathvetak.x,deathvetak.y,36,'#8ef07a33'],[macanMarija.x,macanMarija.y,22,'#ff9b6a33'],
-    [graveyard.x,graveyard.y,24,'#a8a2d433'],[mineSikulje.x,mineSikulje.y,22,'#ff8c4233'],
-    [mineLukavacka.x,mineLukavacka.y,24,'#ff662233']
+    [X,Y,22,'#ffe19c33'],[lukavac.x,lukavac.y,36,'#ffe19c33'],
+    [deathvetak.x,deathvetak.y,30,'#8ef07a33'],[macanMarija.x,macanMarija.y,18,'#ff9b6a33'],
+    [graveyard.x,graveyard.y,20,'#a8a2d433'],[mineSikulje.x,mineSikulje.y,18,'#ff8c4233'],
+    [mineLukavacka.x,mineLukavacka.y,20,'#ff662233']
   ]){
     g.beginPath();g.arc(sx/ATLAS_SCALE,sy/ATLAS_SCALE,rad,0,Math.PI*2)
     g.fillStyle=col;g.fill()
@@ -859,6 +862,7 @@ function paintMap(canvas,full){
     mark(player,full?8:4.5,'#ffffed')
     return
   }
+  bakeMap()
   const z=full?1/ATLAS_SCALE:.16
   const x=full?0:72-player.x*z,y=full?0:72-player.y*z
   g.fillStyle='#182323';g.fillRect(0,0,canvas.width,canvas.height)
@@ -1280,8 +1284,14 @@ function frame(time){
   }
   requestAnimationFrame(frame)
 }
+let worldReady=false
+function ensureWorldReady(){
+  if(worldReady)return
+  worldReady=true
+  landscape();farmArt();prepareGrid();populate();resize();dress()
+  hud()
+}
 function start(){
-  landscape();farmArt();prepareGrid();populate();bakeMap();resize();dress()
   for(const button of document.querySelectorAll('[data-icon]')){
     const a=surface(36,36);a.getContext('2d').drawImage(icons[button.dataset.icon],0,0);button.prepend(a)
   }
@@ -1305,8 +1315,10 @@ function start(){
   log('Dobro došao na Popov Put.')
   $('seconds').textContent=3
   $('clock').style.setProperty('--elapsed','360deg')
-  hud();render();requestAnimationFrame(frame)
+  requestAnimationFrame(frame)
+  // Pre-build world asynchronously right after landing screen paints!
+  setTimeout(ensureWorldReady,40)
 }
 paintVista()
-start()
 landing(hasSave)
+start()

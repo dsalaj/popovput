@@ -48,12 +48,13 @@ function paintVista(){
     box(x,y,1,180,'#101b20')
     box(x,y,1,rnd(45),'#29303599')
   }
+  ensureTrees()
   for(let i=0;i<180;i++){
     const x=rnd(720),y=365+Math.sin(x*.022+3)*38+rnd(65)
     if(x<210||x>319)blit(trees[i%12],x,y)
   }
   for(let i=0;i<18;i++)blit(trees[i%12],rnd(60),260+rnd(160))
-  for(let i=0;i<42000;i++)box(rnd(720),rnd(420),1,1,'#0309020d')
+  for(let i=0;i<4000;i++)box(rnd(720),rnd(420),2,1,'#03090212')
   c=old;seed=oldSeed
 }
 
@@ -96,6 +97,7 @@ function landing(canResume){
   }
   update()
   function enter(){
+    ensureWorldReady()
     document.body.classList.remove('creating')
     dress();hud();resize();render();save()
     playMusic()
@@ -112,6 +114,7 @@ function landing(canResume){
       $('depart').textContent='Potvrdi novu igru'
       return
     }
+    ensureWorldReady()
     player={...draft,name,owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
     if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
     enemies.length=loot.length=effects.length=events.length=0

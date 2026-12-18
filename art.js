@@ -50,14 +50,14 @@ function pine(h){
   return sprite(94,135,()=>{
     box(-3,-h+7,6,h-7,ink);box(-2,-33,1,31,'#644a31')
     const shade=pick([['#0b1b1b','#112d27','#204338','#385740','#606837'],['#0a171b','#132823','#1c3631','#324d3c','#506044']])
-    for(let i=h*.86;i>3;i-=4){
+    for(let i=h*.86;i>3;i-=5){
       let r=i*.31+2
-      for(let j=0;j<18;j++){
+      for(let j=0;j<12;j++){
         const a=rnd(6.28),dx=Math.cos(a)*r*(.45+rnd(.65)),dy=Math.sin(a)*r*.31+Math.abs(dx)*.49
         const y=-h+i
         line(0,y-6,dx,y+dy,shade[0],3)
-        for(let k=0;k<17;k++){
-          const f=k/17,px=dx*f,py=y-5+(dy+6)*f
+        for(let k=0;k<12;k++){
+          const f=k/12,px=dx*f,py=y-5+(dy+6)*f
           line(px,py,px+dx*.14,py+rnd(6),shade[1],2)
           box(px,py-rnd(3),2+rnd(3),2,pick([shade[1],shade[2],shade[dx<0?3:2]]))
           if(dx<0&&rnd()<.18)box(px,py-3,2,1,shade[4])
@@ -74,18 +74,22 @@ function oak(h,autumn){
       line(-3,-3,rnd(18)-10,-h*.6,pick([ink,wood,'#543621']),5)
       line(0,-7,rnd(24)-12,0,wood,2)
     }
-    for(let j=0;j<60;j++){
-      const a=rnd(6.28),r=rnd(h*.45),x=r*Math.cos(a),y=-h*.61+r*Math.sin(a)*.77-j*.27
+    for(let j=0;j<42;j++){
+      const a=rnd(6.28),r=rnd(h*.45),x=r*Math.cos(a),y=-h*.61+r*Math.sin(a)*.77-j*.35
       line(0,-h*.4,x,y,wood,2)
       oval(x,y,11,9,colors[0])
-      for(let k=0;k<95;k++){
+      for(let k=0;k<62;k++){
         const dx=rnd(19)-10,dy=rnd(15)-9
         box(x+dx,y+dy,rnd(4)+1,rnd(3)+1,colors[Math.max(0,Math.min(5,Math.floor(1.5-dy*.24-dx*.09+rnd(2))))])
       }
     }
   })
 }
-const trees=Array.from({length:18},(_,i)=>i<12?pine(55+rnd(65)):oak(52+rnd(31),i<16))
+let trees=null
+function ensureTrees(){
+  if(!trees)trees=Array.from({length:18},(_,i)=>i<12?pine(55+rnd(65)):oak(52+rnd(31),i<16))
+  return trees
+}
 const scenery=[],sceneryBuckets=new Map(),blocks=[],fires=[],smoke=[]
 function bucketKey(x,y){
   return Math.floor(x/CHUNK_W)+Math.floor(y/CHUNK_H)*32
@@ -287,18 +291,51 @@ function getChunk(cx,cy){
   seed=((cx*73856093)^(cy*19349663)^7147)>>>0
   const data=c.createImageData(CHUNK_W,CHUNK_H),p=data.data
   const ripples=[]
+  const right=left+CHUNK_W,bottom=top+CHUNK_H
+  // Pre-filter lakes and localized biomes for this chunk (skips ~85% of per-pixel math!)
+  const chunkLakes=lakeDefs.filter(([lx,ly,rx,ry])=>lx+rx*1.15>=left&&lx-rx*1.15<=right&&ly+ry*1.15>=top&&ly-ry*1.15<=bottom)
+  const hasLakes=chunkLakes.length>0
+  const nearSik=6250+760>=left&&6250-760<=right&&1180+760>=top&&1180-760<=bottom
+  const nearLukR=9350+760>=left&&9350-760<=right&&2680+760>=top&&2680-760<=bottom
+  const nearDev=1550+920>=left&&1550-920<=right&&5650+920>=top&&5650-920<=bottom
+  const nearGrave=7160+480>=left&&7160-480<=right&&4760+480>=top&&4760-480<=bottom
+  const fastLake=(wx,wy)=>{
+    if(!hasLakes)return 2
+    let l=2
+    for(let i=0;i<chunkLakes.length;i++){
+      const [lx,ly,rx,ry]=chunkLakes[i]
+      const b=basin(wx-lx,wy-ly,rx,ry)
+      if(b<l)l=b
+    }
+    if(l>1.12)return 2
+    return l+.03*Math.sin(wy*.034)+.018*Math.cos(wx*.056+wy*.043)+.009*Math.sin(wy*.112+wx*.09)
+  }
   for(let y=0;y<CHUNK_H;y++){
     const wy=top+y
+    const heath=wy<=2200?0:wy>=3800?1:(wy-2200)/1600
     for(let x=0;x<CHUNK_W;x++){
       const wx=left+x
-      const l=lake(wx,wy)
+      const l=hasLakes?fastLake(wx,wy):2
       const v=vnoise(wx,wy,48)*44+vnoise(wx,wy,12)*22+vnoise(wx,wy,4)*18+rnd(16)-8
       const i=(y*CHUNK_W+x)*4
       if(l<1){
         const wave=vnoise(wx*.15,wy,3.5)*18+rnd(6)+Math.pow(l,9)*38
         p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
       }else{
-        const [dr,dg,db]=biomeTint(wx,wy)
+        const east=wx<=4800?0:wx>=6600?1:(wx-4800)/1800
+        let dr=heath*12-east*8,dg=0,db=east*12
+        if(nearSik||nearLukR){
+          const d=Math.min(nearSik?Math.hypot(wx-6250,wy-1180):9999,nearLukR?Math.hypot(wx-9350,wy-2680):9999)
+          if(d<760){const coal=1-d/760;dr-=coal*26;dg-=coal*28;db-=coal*18}
+        }
+        if(nearDev){
+          const d=Math.hypot(wx-1550,wy-5650)
+          if(d<920){const dev=1-d/920;dr-=dev*10;dg+=dev*16;db-=dev*6}
+        }
+        if(nearGrave){
+          const d=Math.hypot(wx-7160,wy-4760)
+          if(d<480){const gr=1-d/480;dr-=gr*18;dg-=gr*20;db-=gr*8}
+        }
         p[i]=Math.max(8,Math.min(255,62+v*1.1+dr))
         p[i+1]=Math.max(10,Math.min(255,72+v+dg))
         p[i+2]=Math.max(8,Math.min(255,41+v*.42+db))
@@ -307,19 +344,19 @@ function getChunk(cx,cy){
     }
   }
   c.putImageData(data,0,0)
-  // Grass tufts, rocks, water sheen
-  for(let i=0;i<14000;i++){
-    const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly,l=lake(wx,wy)
+  // Grass tufts, rocks, water sheen (4500 tufts looks lush & renders 3x faster!)
+  for(let i=0;i<4500;i++){
+    const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly,l=hasLakes?fastLake(wx,wy):2
     if(l<.99){
       box(lx,ly,rnd(13),1,pick(['#a1decc29','#051e2933','#c6ddd811']))
-      if(rnd()<.025&&ripples.length<45)ripples.push([wx,wy])
+      if(rnd()<.05&&ripples.length<40)ripples.push([wx,wy])
     }else if(l<1.035){
       if(l<1.005)box(lx,ly,6,1,'#bad1ad88')
       else rock(lx,ly,2+rnd(6))
     }else{
       const col=pick(['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
       for(let m=0;m<3;m++)box(lx+rnd(5),ly-rnd(3),1,1+rnd(3),col)
-      if(rnd()<.016)box(lx,ly,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
+      if(rnd()<.02)box(lx,ly,2,2,pick(['#edc16f','#b07d44','#dbcfa6','#ab4c24']))
     }
   }
   // Roads in this chunk
@@ -431,54 +468,67 @@ function roof(x,y,w,h,taper,slate){
   line(x+w/2,y+h,x+w/2-taper,y,'#301e1b',3)
   box(x-w/2+taper-2,y-2,w-2*taper+5,3,'#b07b4a')
 }
+const houseCache=new Map()
 function house(x,y,tower=false,slate=false){
-  place(sprite(140,192,()=>{
-    masonry(-49,-44,98,44)
-    box(-48,-42,96,32,'#a18a64')
-    for(let i=-47;i<=47;i+=23){
-      line(i,-37,i+21,-12,wood,3);box(i,-44,4,41,wood);box(i,-40,1,38,'#825234')
-    }
-    box(-50,-13,100,4,wood);box(-50,-42,100,11,'#241912aa')
-    windowAt(-36,-29);windowAt(25,-29)
-    roof(0,-79,114,40,18,slate)
-    if(tower){
-      masonry(-20,-109,40,107)
-      for(const j of [-18,14])box(j,-108,5,105,'#413b36')
-      for(const j of [-10,2])windowAt(j,-93)
-      box(-23,-70,46,4,wood);roof(0,-157,56,53,27,true)
-      box(-1,-177,2,23,ink);box(-7,-171,14,2,ink)
-      oval(0,-49,7,7,ink);oval(0,-49,5,5,'#c17b34');box(-1,-55,2,12,wood);box(-6,-50,12,2,wood)
-    }else{
-      masonry(26,-96,12,32);box(24,-98,16,4,ink)
-      poly(wood,-28,-28,0,-64,28,-28)
-      for(let i=-21;i<=21;i+=4)box(i,-58+Math.abs(i),3,28-Math.abs(i),'#89613e')
-      for(const j of [-1,1]){
-        line(0,-65,j*29,-29,ink,5);line(0,-66,j*29,-30,'#a06e47',2)
+  const key=(tower?2:0)+(slate?1:0)
+  let img=houseCache.get(key)
+  if(!img){
+    img=sprite(140,192,()=>{
+      masonry(-49,-44,98,44)
+      box(-48,-42,96,32,'#a18a64')
+      for(let i=-47;i<=47;i+=23){
+        line(i,-37,i+21,-12,wood,3);box(i,-44,4,41,wood);box(i,-40,1,38,'#825234')
       }
-      windowAt(-4,-49)
-    }
-    oval(0,-22,12,11,ink);box(-12,-22,25,22,ink)
-    for(let j=-9;j<10;j+=4)box(j,-27+Math.abs(j)*.48,3,27-Math.abs(j)*.48,pick([wood,'#694126']))
-    box(-9,-18,19,2,ink);box(-9,-6,19,2,ink);box(5,-13,2,2,gold)
-    for(let j=0;j<3;j++)box(-14-j,-3+j*2,28+j*2,2,j%2?'#4d4940':'#91836b')
-  }),x,y,50,55)
+      box(-50,-13,100,4,wood);box(-50,-42,100,11,'#241912aa')
+      windowAt(-36,-29);windowAt(25,-29)
+      roof(0,-79,114,40,18,slate)
+      if(tower){
+        masonry(-20,-109,40,107)
+        for(const j of [-18,14])box(j,-108,5,105,'#413b36')
+        for(const j of [-10,2])windowAt(j,-93)
+        box(-23,-70,46,4,wood);roof(0,-157,56,53,27,true)
+        box(-1,-177,2,23,ink);box(-7,-171,14,2,ink)
+        oval(0,-49,7,7,ink);oval(0,-49,5,5,'#c17b34');box(-1,-55,2,12,wood);box(-6,-50,12,2,wood)
+      }else{
+        masonry(26,-96,12,32);box(24,-98,16,4,ink)
+        poly(wood,-28,-28,0,-64,28,-28)
+        for(let i=-21;i<=21;i+=4)box(i,-58+Math.abs(i),3,28-Math.abs(i),'#89613e')
+        for(const j of [-1,1]){
+          line(0,-65,j*29,-29,ink,5);line(0,-66,j*29,-30,'#a06e47',2)
+        }
+        windowAt(-4,-49)
+      }
+      oval(0,-22,12,11,ink);box(-12,-22,25,22,ink)
+      for(let j=-9;j<10;j+=4)box(j,-27+Math.abs(j)*.48,3,27-Math.abs(j)*.48,pick([wood,'#694126']))
+      box(-9,-18,19,2,ink);box(-9,-6,19,2,ink);box(5,-13,2,2,gold)
+      for(let j=0;j<3;j++)box(-14-j,-3+j*2,28+j*2,2,j%2?'#4d4940':'#91836b')
+    })
+    houseCache.set(key,img)
+  }
+  place(img,x,y,50,55)
   if(!tower)smoke.push([x+31,y-98])
   torch(x-16,y)
 }
+let torchSprite=null
 function torch(x,y){
-  place(sprite(12,29,()=>{
+  if(!torchSprite)torchSprite=sprite(12,29,()=>{
     box(-2,-18,4,19,wood);box(-1,-18,1,18,'#cc8840')
     box(-3,-21,6,7,ink);box(-2,-20,4,5,gold)
-  }),x,y)
+  })
+  place(torchSprite,x,y)
   fires.push([x,y-18])
 }
+const fenceCache=new Map()
 function fence(x,y,n,dy=0){
-  for(let i=0;i<n;i++){
-    place(sprite(26,32,()=>{
+  let img=fenceCache.get(dy)
+  if(!img){
+    img=sprite(26,32,()=>{
       for(const j of [-12,-6]){line(-9,j,9,j+dy,wood,3);line(-9,j,9,j+dy,'#ab8350')}
       box(-11,-17,5,18,wood);box(-11,-17,2,18,'#937044');box(-11,-18,5,2,'#c6a775')
-    }),x+i*18,y+i*dy)
+    })
+    fenceCache.set(dy,img)
   }
+  for(let i=0;i<n;i++)place(img,x+i*18,y+i*dy)
 }
 const trunks=new Map()
 function forest(x,y,r,n,dark=false){
@@ -533,6 +583,7 @@ function minePortalArt(x,y){
   smoke.push([x,y-68])
 }
 function landscape(){
+  ensureTrees()
   markRoadGrid()
   indexRoadsToChunks()
   // Scatter woods across the 4x world
@@ -548,7 +599,14 @@ function landscape(){
     [1300,2420],[2750,2700],[4400,3750],[6850,4350],[3600,5650],
     [6400,5800],[8950,5600],[950,4750],[2450,4850],[780,6150]
   ])forest(x,y,460,210,true)
-  // Rocky ridges & coal hills
+  // Pooled rock ridge sprites (10 cached variants instead of 1,500 separate canvases!)
+  const rockPool=Array.from({length:10},(_,idx)=>{
+    const h=18+idx*6.2
+    return sprite(68,100,()=>{
+      for(let k=0;k<h;k+=3)rock(0,-k,20-k/h*10)
+      oval(0,-h,11,4,'#61612c')
+    })
+  })
   for(const [x,y] of [
     [480,243],[1080,371],[1440,186],[900,1050],[354,1090],[1640,230],[2190,190],[2210,1020],[700,1250],[1450,1450],
     [3120,1400],[4550,620],[5200,1320],[6050,920],[6520,1020],[6300,1520],
@@ -558,11 +616,8 @@ function landscape(){
     for(let j=0;j<52;j++){
       const u=x+rnd(210)-105,v=y+rnd(60)
       if(onRoad(u,v)||lake(u,v)<1.05)continue
-      const h=(1-Math.abs(u-x)/120)*rnd(64)+16
-      place(sprite(68,100,()=>{
-        for(let k=0;k<h;k+=3)rock(0,-k,20-k/h*10)
-        oval(0,-h,11,4,'#61612c')
-      }),u,v,16,17)
+      const idx=Math.min(9,Math.floor((1-Math.abs(u-x)/120)*rnd(10)))
+      place(rockPool[Math.max(0,idx)],u,v,16,17)
     }
   }
   // Original Donji Lug trees
@@ -574,40 +629,44 @@ function landscape(){
   lukavacLandscape()
   minePortalArt(6250,1180)
   minePortalArt(9350,2680)
-  // Ancient ruins across the world
+  // Pooled ancient ruin pillars (6 cached variants)
+  const ruinPool=Array.from({length:6},(_,idx)=>{
+    const h=18+idx*9
+    return sprite(36,90,()=>{
+      masonry(-10,-h,20,h);masonry(-13,-h-6,26,7)
+      for(let j=0;j<7;j++)rock(rnd(20)-10,-2,rnd(5)+2)
+    })
+  })
   for(const [x,y] of [
     [2310,270],[1790,995],[610,1350],[2340,1120],[2180,650],[7160,4680],
     [4850,740],[3750,2240],[2450,3500],[4650,4680],[6150,4620],[8080,5260],[2950,5100]
   ]){
-    for(let i=0;i<6;i++){
-      const h=16+Math.floor(rnd(52))
-      place(sprite(36,90,()=>{
-        masonry(-10,-h,20,h);masonry(-13,-h-6,26,7)
-        for(let j=0;j<7;j++)rock(rnd(20)-10,-2,rnd(5)+2)
-      }),x+(i-3)*32,y+Math.abs(i-3)*6,10,8)
-    }
+    for(let i=0;i<6;i++)place(pick(ruinPool),x+(i-3)*32,y+Math.abs(i-3)*6,10,8)
     torch(x-21,y+12)
   }
   // Donji Lug fences, barrels, torches, campfire, signposts
   fence(948,964,12);fence(951,815,4);fence(1090,815,4)
   fence(662,580,3);fence(912,568,3);fence(929,697,6,3);fence(677,673,4,3);fence(1375,445,6)
+  const barrelImg=sprite(22,30,()=>{
+    oval(0,-9,8,10,wood)
+    for(let k=-6;k<7;k+=3)box(k,-17,2,17,'#895b34')
+    box(-8,-14,17,2,ink);box(-8,-5,17,2,ink);oval(0,-18,7,3,'#af7c44');oval(0,-18,5,2,wood)
+  })
   for(const [x,y] of [[653,606],[722,569],[882,614],[919,553],[1016,565],[907,703],[1460,395]]){
-    for(let j=0;j<2;j++)place(sprite(22,30,()=>{
-      oval(0,-9,8,10,wood)
-      for(let k=-6;k<7;k+=3)box(k,-17,2,17,'#895b34')
-      box(-8,-14,17,2,ink);box(-8,-5,17,2,ink);oval(0,-18,7,3,'#af7c44');oval(0,-18,5,2,wood)
-    }),x+j*15,y+j*4,7,6)
+    for(let j=0;j<2;j++)place(barrelImg,x+j*15,y+j*4,7,6)
   }
   for(const p of [[760,649],[898,576],[1041,606],[1253,536],[614,631],[1401,423]])torch(...p)
-  for(let j=0;j<12;j++)place(sprite(12,10,()=>rock(0,-2,4)),867+12*Math.cos(j*.524),620+6*Math.sin(j*.524))
+  const campRock=sprite(12,10,()=>rock(0,-2,4))
+  for(let j=0;j<12;j++)place(campRock,867+12*Math.cos(j*.524),620+6*Math.sin(j*.524))
   fires.push([867,617]);smoke.push([867,610])
+  const signImg=sprite(44,46,()=>{
+    box(-2,-35,5,36,wood);box(-1,-35,1,34,'#be8d53')
+    poly('#442816',-16,-32,12,-32,19,-27,12,-22,-16,-22)
+    box(-15,-31,27,1,'#bb8b54');line(-9,-27,10,-27,'#d2b77c')
+    line(6,-30,10,-27,'#d2b77c');line(6,-24,10,-27,'#d2b77c')
+  })
   for(const [x,y] of [[747,592],[1055,566],[1248,491],[1426,420],[7890,3920],[1560,5540],[6210,1215],[9300,2715]]){
-    place(sprite(44,46,()=>{
-      box(-2,-35,5,36,wood);box(-1,-35,1,34,'#be8d53')
-      poly('#442816',-16,-32,12,-32,19,-27,12,-22,-16,-22)
-      box(-15,-31,27,1,'#bb8b54');line(-9,-27,10,-27,'#d2b77c')
-      line(6,-30,10,-27,'#d2b77c');line(6,-24,10,-27,'#d2b77c')
-    }),x,y,3,3)
+    place(signImg,x,y,3,3)
   }
   scenery.sort((a,b)=>a.y-b.y)
 }

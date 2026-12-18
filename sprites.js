@@ -343,8 +343,8 @@ const shades=[0,1,2,3].map(i=>sprite(52,62,()=>{
   for(let j=0;j<4;j++)line(-6,-30+j*4,4,-26+j*4,'#707465')
 }))
 
-// NEW MONSTERS: Bear, Lesnik, Bauk, Werewolf, Shell-Thief, Korlačan Digger/Stoker/Jute Priest
-const bears=[0,1,2,3].map(step=>sprite(74,64,()=>{
+// NEW MONSTERS (lazily generated on first render for instant page load!)
+function makeBears(){return [0,1,2,3].map(step=>sprite(74,64,()=>{
   const sway=Math.sin(step*Math.PI/2)*3
   for(const x of [-16,-8,10,18]){
     const u=x+Math.sin(step*1.57+x)*4
@@ -360,9 +360,9 @@ const bears=[0,1,2,3].map(step=>sprite(74,64,()=>{
   oval(-15,-37,4,4,'#472c1c');oval(-24,-36,4,4,'#472c1c')
   box(-26,-30,3,2,'#ffaa2c');box(-25,-30,1,1,gold)
   line(-31,-21,-26,-20,'#fff5d6',2)
-}))
+}))}
 
-const lesniks=[0,1,2,3].map(step=>sprite(64,74,()=>{
+function makeLesniks(){return [0,1,2,3].map(step=>sprite(64,74,()=>{
   const sway=Math.sin(step*Math.PI/2)*3
   for(const s of [-1,1]){
     line(s*6,-20,s*10+sway,-2,ink,7);line(s*6,-20,s*10+sway,-3,'#413222',5)
@@ -376,16 +376,15 @@ const lesniks=[0,1,2,3].map(step=>sprite(64,74,()=>{
     for(let k=0;k<3;k++)line(s*22,-20+sway,s*26,-13+k*3+sway,'#7ba850',2)
   }
   oval(0,-48,10,11,ink);oval(0,-48,8,9,'#3d2f20')
-  // Branch antlers
   for(const s of [-1,1]){
     line(s*6,-55,s*17,-68,wood,3);line(s*12,-62,s*19,-61,'#5e8b40',2)
     line(s*10,-59,s*7,-67,'#5e8b40',2)
   }
   box(-5,-50,3,2,'#7eff8b');box(2,-50,3,2,'#7eff8b')
   glow(0,-49,15,'#45ff6b66')
-}))
+}))}
 
-const bauks=[0,1,2,3].map(step=>sprite(68,66,()=>{
+function makeBauks(){return [0,1,2,3].map(step=>sprite(68,66,()=>{
   const f=Math.sin(step*Math.PI/2)*4
   for(const s of [-1,1]){
     line(s*7,-20,s*13+f,-3,ink,6);line(s*7,-20,s*13+f,-4,'#251b26',4)
@@ -399,15 +398,14 @@ const bauks=[0,1,2,3].map(step=>sprite(68,66,()=>{
     for(let k=0;k<3;k++)line(s*23,-19-f,s*25,-12-f+k*2,'#d99cb8',1)
   }
   oval(0,-44,11,10,ink);oval(0,-44,9,8,'#261829')
-  // Curved horns
   for(const s of [-1,1]){
     line(s*7,-49,s*16,-59,'#634e59',3);line(s*16,-59,s*12,-63,'#d7c5c9',2)
   }
   box(-5,-45,4,2,'#ff2b3d');box(2,-45,4,2,'#ff2b3d')
   glow(0,-44,16,'#ff1e3b66')
-}))
+}))}
 
-const werewolves=[0,1,2,3].map(step=>sprite(66,70,()=>{
+function makeWerewolves(){return [0,1,2,3].map(step=>sprite(66,70,()=>{
   const sway=Math.sin(step*Math.PI/2)*4
   line(8,-18,24,-10+sway,ink,5);line(9,-18,22,-11+sway,'#595e66',3)
   for(const s of [-1,1]){
@@ -420,21 +418,19 @@ const werewolves=[0,1,2,3].map(step=>sprite(66,70,()=>{
     line(s*11,-38,s*21,-19-sway,ink,7);line(s*11,-38,s*21,-19-sway,'#565c66',4)
     for(let k=0;k<3;k++)line(s*21,-18-sway,s*24,-11-sway+k*2,'#fff5dd',2)
   }
-  // Snarling wolf head
   poly(ink,-12,-45,-14,-59,-5,-51,6,-51,14,-59,11,-44,0,-38)
   poly('#5d6470',-10,-45,-11,-56,-4,-49,5,-49,11,-56,9,-44,0,-40)
   box(-12,-44,9,5,'#3d424b');box(-11,-40,2,3,'#fff6dd');box(-7,-40,2,3,'#fff6dd')
   box(-6,-48,3,2,'#ff3324');box(3,-48,3,2,'#ff3324')
   glow(-1,-47,14,'#ff332255')
-}))
+}))}
 
-const shellThieves=[0,1,2,3].map(step=>sprite(54,56,()=>{
+function makeShellThieves(){return [0,1,2,3].map(step=>sprite(54,56,()=>{
   const sway=Math.sin(step*Math.PI/2)*3
   for(const s of [-1,1]){
     box(s*4-2,-13,5,12+s*sway,ink);box(s*4-1,-12,3,9+s*sway,'#3c3442')
   }
   c.translate(0,-Math.abs(sway)*.5)
-  // Sack of stolen glowing shells on back!
   oval(10,-22,9,10,ink);oval(10,-22,7,8,'#9d835b')
   box(8,-25,4,4,'#9cf5ea');glow(10,-23,12,'#7cf3e555')
   poly(ink,-10,-32,8,-32,11,-11,-12,-11)
@@ -442,7 +438,7 @@ const shellThieves=[0,1,2,3].map(step=>sprite(54,56,()=>{
   box(-8,-18,16,3,wood);box(-1,-18,3,3,gold)
   oval(-1,-37,8,8,ink);poly('#4c355c',-10,-36,0,-47,9,-36,5,-31,-6,-31)
   box(-5,-37,3,2,'#ffe45e');box(1,-37,3,2,'#ffe45e')
-}))
+}))}
 
 // KORLAČANI — half-human half-machine coal-dust hill tribe worshipping the Jute God & wielding KROCA!
 function korlacanSprite(step,tier=0){
@@ -501,10 +497,6 @@ function korlacanSprite(step,tier=0){
     box(-4,-46-(boss?3:0),2,1,'#fff4a6');box(3,-46-(boss?3:0),2,1,'#fff4a6')
   })
 }
-const korlacanDiggers=[0,1,2,3].map(i=>korlacanSprite(i,0))
-const korlacanStokers=[0,1,2,3].map(i=>korlacanSprite(i,1))
-const jutePriests=[0,1,2,3].map(i=>korlacanSprite(i,2))
-
 function spiritFrames(water){
   return [0,1,2,3].map(i=>sprite(64,60,()=>{
     const sway=Math.sin(i*Math.PI/2)*4,skin=water?'#366561':'#6d4844',light=water?'#94f1d8':'#ffbb69'
@@ -535,18 +527,22 @@ function spiritFrames(water){
     glow(-3,-39,15,water?'#38e6bf66':'#ff781455')
   }))
 }
-
+function lazyTpl(obj,make){
+  let cache=null
+  Object.defineProperty(obj,'images',{get(){return cache||(cache=make())},enumerable:true})
+  return obj
+}
 const monsterTemplates={
-  drekavac:{name:'Drekavac',drop:'claw',special:'wail',warning:'Krik!',color:'#ffb473',pitch:1.54,images:spiritFrames(false),baseHP:68,hpPerLv:17,baseAtk:10,atkPerLv:2.0,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},
-  vodonoj:{name:'Vodonoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,images:spiritFrames(true),baseHP:72,hpPerLv:17,baseAtk:10,atkPerLv:1.9,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},
-  bear:{name:'Gorski medvjed',drop:'bearPelt',special:'charge',warning:'Zamah!',color:'#ffb86b',pitch:.65,images:bears,baseHP:74,hpPerLv:16,baseAtk:10,atkPerLv:1.8,specBonus:9,tough:2,xp:28,coins:0,isHeavy:true},
-  lesnik:{name:'Šumski lesnik',drop:'woodHeart',special:'chill',warning:'Korijen!',color:'#82ff8e',pitch:.74,images:lesniks,baseHP:88,hpPerLv:19,baseAtk:12,atkPerLv:2.0,specBonus:10,tough:3,xp:36,coins:0,isSpirit:true},
-  bauk:{name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,images:bauks,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},
-  werewolf:{name:'Vukodlak',drop:'wereFang',special:'leap',warning:'Rastrganje!',color:'#ff7a6b',pitch:.8,images:werewolves,baseHP:118,hpPerLv:22,baseAtk:15,atkPerLv:2.3,specBonus:13,tough:3,xp:48,coins:0,isHeavy:true},
-  shellThief:{name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,images:shellThieves,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},
-  korlacan:{name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,images:korlacanDiggers,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},
-  stoker:{name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,images:korlacanStokers,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},
-  jutePriest:{name:'Žrec Jutanog Boga',drop:'juteRelic',special:'wail',warning:'Gnjev Jutanog!',color:'#ffd36e',pitch:.54,images:jutePriests,baseHP:195,hpPerLv:28,baseAtk:18,atkPerLv:2.5,specBonus:15,tough:5,xp:100,coins:12,isMine:true,isSpirit:true}
+  drekavac:lazyTpl({name:'Drekavac',drop:'claw',special:'wail',warning:'Krik!',color:'#ffb473',pitch:1.54,baseHP:68,hpPerLv:17,baseAtk:10,atkPerLv:2.0,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},()=>spiritFrames(false)),
+  vodonoj:lazyTpl({name:'Vodonoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,baseHP:72,hpPerLv:17,baseAtk:10,atkPerLv:1.9,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},()=>spiritFrames(true)),
+  bear:lazyTpl({name:'Gorski medvjed',drop:'bearPelt',special:'charge',warning:'Zamah!',color:'#ffb86b',pitch:.65,baseHP:74,hpPerLv:16,baseAtk:10,atkPerLv:1.8,specBonus:9,tough:2,xp:28,coins:0,isHeavy:true},makeBears),
+  lesnik:lazyTpl({name:'Šumski lesnik',drop:'woodHeart',special:'chill',warning:'Korijen!',color:'#82ff8e',pitch:.74,baseHP:88,hpPerLv:19,baseAtk:12,atkPerLv:2.0,specBonus:10,tough:3,xp:36,coins:0,isSpirit:true},makeLesniks),
+  bauk:lazyTpl({name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},makeBauks),
+  werewolf:lazyTpl({name:'Vukodlak',drop:'wereFang',special:'leap',warning:'Rastrganje!',color:'#ff7a6b',pitch:.8,baseHP:118,hpPerLv:22,baseAtk:15,atkPerLv:2.3,specBonus:13,tough:3,xp:48,coins:0,isHeavy:true},makeWerewolves),
+  shellThief:lazyTpl({name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},makeShellThieves),
+  korlacan:lazyTpl({name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,0))),
+  stoker:lazyTpl({name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,1))),
+  jutePriest:lazyTpl({name:'Žrec Jutanog Boga',drop:'juteRelic',special:'wail',warning:'Gnjev Jutanog!',color:'#ffd36e',pitch:.54,baseHP:195,hpPerLv:28,baseAtk:18,atkPerLv:2.5,specBonus:15,tough:5,xp:100,coins:12,isMine:true,isSpirit:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,2)))
 }
 const spirits={drekavac:monsterTemplates.drekavac,vodonoj:monsterTemplates.vodonoj}
 

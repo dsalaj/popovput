@@ -581,24 +581,26 @@ function lukavacLandscape(){
       torch(x,3900);torch(x,4000)
     }
   }
+  const gateImg=sprite(86,134,()=>{
+    masonry(-24,-79,48,79);box(-29,-88,58,21,wood)
+    for(let j=-24;j<=24;j+=12)box(j,-86,5,14,ink)
+    roof(0,-120,72,34,32,true)
+    poly('#78282b',-10,-68,10,-68,10,-22,0,-13,-10,-22)
+    line(-7,-50,7,-36,gold,2);line(7,-50,-7,-36,gold,2)
+    box(-1,-58,2,31,gold)
+  })
   for(const x of [7780,8620])for(const y of [3870,4030]){
-    place(sprite(86,134,()=>{
-      masonry(-24,-79,48,79);box(-29,-88,58,21,wood)
-      for(let j=-24;j<=24;j+=12)box(j,-86,5,14,ink)
-      roof(0,-120,72,34,32,true)
-      poly('#78282b',-10,-68,10,-68,10,-22,0,-13,-10,-22)
-      line(-7,-50,7,-36,gold,2);line(7,-50,-7,-36,gold,2)
-      box(-1,-58,2,31,gold)
-    }),x,y,24,24)
+    place(gateImg,x,y,24,24)
     torch(x+28,y)
   }
   // Staro groblje — SW corner from Lukavac (7160, 4760)
+  const tombImg=sprite(28,42,()=>{
+    masonry(-7,-22,15,22);box(-3,-19,6,12,ink);box(-5,-16,10,2,ink)
+    oval(0,-2,11,3,'#404531')
+  })
   for(let i=0;i<30;i++){
     const x=7020+i%10*32,y=4640+Math.floor(i/10)*42+rnd(10)
-    place(sprite(28,42,()=>{
-      masonry(-7,-22,15,22);box(-3,-19,6,12,ink);box(-5,-16,10,2,ink)
-      oval(0,-2,11,3,'#404531')
-    }),x,y)
+    place(tombImg,x,y)
   }
   fence(7000,4840,14);torch(7090,4730);torch(7230,4730)
 
@@ -622,17 +624,17 @@ function lukavacLandscape(){
   torch(8815,4310);torch(8905,4310);torch(8815,4400);torch(8905,4400)
 
   // Deathvetak — SW corner village of half-monkey folk (1550, 5650)
+  const devHutImg=sprite(108,118,()=>{
+    box(-38,-38,76,38,'#543722')
+    for(let i=-36;i<=36;i+=12)box(i,-38,3,38,wood)
+    windowAt(-22,-26);windowAt(14,-26)
+    poly(ink,-46,-36,0,-82,46,-36)
+    poly('#6a5b2c',-43,-36,0,-78,43,-36)
+    for(let i=-34;i<=34;i+=7)line(0,-76,i,-37,'#947e3d',2)
+    box(-9,-22,18,22,ink);box(-7,-20,14,20,'#694124');box(3,-11,2,2,gold)
+  })
   for(const [hx,hy] of [[1360,5540],[1730,5540],[1720,5750]]){
-    place(sprite(108,118,()=>{
-      // Rustic timber-and-thatch forest hut
-      box(-38,-38,76,38,'#543722')
-      for(let i=-36;i<=36;i+=12)box(i,-38,3,38,wood)
-      windowAt(-22,-26);windowAt(14,-26)
-      poly(ink,-46,-36,0,-82,46,-36)
-      poly('#6a5b2c',-43,-36,0,-78,43,-36)
-      for(let i=-34;i<=34;i+=7)line(0,-76,i,-37,'#947e3d',2)
-      box(-9,-22,18,22,ink);box(-7,-20,14,20,'#694124');box(3,-11,2,2,gold)
-    }),hx,hy,38,34)
+    place(devHutImg,hx,hy,38,34)
     smoke.push([hx+16,hy-80])
     torch(hx-22,hy+4)
   }
@@ -646,17 +648,16 @@ function lukavacLandscape(){
   torch(1515,5645);torch(1585,5645)
   fence(1320,5810,9);fence(1600,5810,9)
 
-  // Wheat fields scattered across fertile valleys
+  // Wheat fields scattered across fertile valleys (pooled wheat tuft sprite!)
+  const wheatImg=sprite(18,18,()=>{
+    for(let k=0;k<8;k++){
+      const a=rnd(12)-6,b=-rnd(6)
+      line(a,b,a+1,b-8,'#918039');box(a+1,b-10,2,4,'#dfb757')
+    }
+  })
   for(const [x,y] of [[940,1870],[1970,2340],[3150,2100],[4680,2560],[7320,3500],[8480,3540],[7820,4250],[1780,5420]]){
     fence(x,y,7)
-    for(let i=0;i<16;i++){
-      place(sprite(18,18,()=>{
-        for(let k=0;k<8;k++){
-          const a=rnd(12)-6,b=-rnd(6)
-          line(a,b,a+1,b-8,'#918039');box(a+1,b-10,2,4,'#dfb757')
-        }
-      }),x+10+i%8*13,y-14-Math.floor(i/8)*14)
-    }
+    for(let i=0;i<16;i++)place(wheatImg,x+10+i%8*13,y-14-Math.floor(i/8)*14)
   }
 }
 

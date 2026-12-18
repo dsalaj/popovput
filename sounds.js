@@ -9,14 +9,24 @@ const soundNames=[
   'roar-beast','magic','levelup','quest-done','ui-click'
 ]
 
+const coreSounds=['slash','wood-hit','swing','impact','block','brace','coin','door','bottle','ui-click','snarl','bite']
+const loadingSounds=new Set()
+
+function loadSound(name){
+  if(!audio||samples.has(name)||loadingSounds.has(name))return
+  loadingSounds.add(name)
+  fetch(`sounds/${name}.mp3`).then(response=>{
+    if(!response.ok)throw Error(`${response.status} ${response.url}`)
+    return response.arrayBuffer()
+  }).then(data=>audio.decodeAudioData(data)).then(buffer=>samples.set(name,buffer))
+    .catch(error=>console.error(`Zvuk nije dostupan: ${name}`,error))
+}
+
 function loadSounds(){
-  for(const name of soundNames){
-    fetch(`sounds/${name}.mp3`).then(response=>{
-      if(!response.ok)throw Error(`${response.status} ${response.url}`)
-      return response.arrayBuffer()
-    }).then(data=>audio.decodeAudioData(data)).then(buffer=>samples.set(name,buffer))
-      .catch(error=>console.error(`Zvuk nije dostupan: ${name}`,error))
-  }
+  for(const name of coreSounds)loadSound(name)
+  setTimeout(()=>{
+    for(const name of soundNames)loadSound(name)
+  },1800)
 }
 function stopSounds(){
   for(const source of playingSounds)source.stop()
@@ -26,8 +36,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSounds(
 
 // Spatial 3D-panned world SFX (muted when indoors or dialog open)
 function sound(name,at,volume=.45,rate=1,delay=0){
+  if(!audio||room||panel.open||document.hidden)return
   const buffer=samples.get(name)
-  if(!buffer||!audio||room||panel.open||document.hidden)return
+  if(!buffer){loadSound(name);return}
   const source=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner()
   source.buffer=buffer
   source.playbackRate.value=rate*(.94+Math.random()*.12)
@@ -41,8 +52,9 @@ function sound(name,at,volume=.45,rate=1,delay=0){
 
 // Non-spatial UI / combat / interior SFX (plays even inside buildings & dialogs!)
 function uiSound(name,volume=.42,rate=1,delay=0){
+  if(!audio||document.hidden)return
   const buffer=samples.get(name)
-  if(!buffer||!audio||document.hidden)return
+  if(!buffer){loadSound(name);return}
   const source=audio.createBufferSource(),gain=audio.createGain()
   source.buffer=buffer
   source.playbackRate.value=rate*(.96+Math.random()*.08)
