@@ -227,7 +227,10 @@ const roads=[
   // Lukavac -> PK Lukavačka Rijeka (NE deep coal mine)
   [[8480,3770],[8920,3250],[9350,2680]],
   // Eastern perimeter road from Bistaračko to PK Lukavačka Rijeka
-  [[8720,1750],[9120,2180],[9350,2680]]
+  [[8720,1750],[9120,2180],[9350,2680]],
+  // Mountain shepherd trails up into Doložaj (NE alpine highlands above Bistaračko jezero)
+  [[8720,1750],[8760,1180],[8950,580],[9480,480]],
+  [[6250,1180],[7200,720],[8100,580],[8950,580]]
 ]
 
 const roadSurface=new Uint8Array(COLS*ROWS)
@@ -290,6 +293,12 @@ function inBijeloMore(x,y){
   const d=Math.hypot(x-bijeloMore.x,y-bijeloMore.y)
   return d<bijeloMore.r?1-d/bijeloMore.r:0
 }
+// Doložaj — alpine mountain ridge & goat pastures NE above Bistaračko jezero
+const dolozaj={x:8950,y:580,r:960}
+function inDolozaj(x,y){
+  const d=Math.hypot((x-dolozaj.x)*.82,(y-dolozaj.y)*1.22)
+  return d<dolozaj.r?1-d/dolozaj.r:0
+}
 
 // Wildflower meadows: [cx, cy, radius]
 const meadows=[
@@ -350,6 +359,9 @@ function biomeTint(wx,wy){
   // Bijelo More bleached chalky toxic lime-dust shore
   const bm=inBijeloMore(wx,wy)
   if(bm>0){r+=bm*96;g+=bm*94;b+=bm*106}
+  // Doložaj alpine slate-stone highland pasture tint
+  const dl=inDolozaj(wx,wy)
+  if(dl>0){r+=dl*28;g+=dl*26;b+=dl*32}
   // Deathvetak lush forest-mossy SW corner
   const dDev=Math.hypot(wx-1550,wy-5650)
   const dev=Math.max(0,1-dDev/920)
@@ -409,6 +421,7 @@ function getChunk(cx,cy){
   const chunkSwamps=swamps.filter(([sx,sy,sr])=>sx+sr>=left&&sx-sr<=right&&sy+sr>=top&&sy-sr<=bottom)
   const hasSwamp=chunkSwamps.length>0
   const nearBM=bijeloMore.x+bijeloMore.r>=left&&bijeloMore.x-bijeloMore.r<=right&&bijeloMore.y+bijeloMore.r>=top&&bijeloMore.y-bijeloMore.r<=bottom
+  const nearDol=dolozaj.x+dolozaj.r*1.25>=left&&dolozaj.x-dolozaj.r*1.25<=right&&dolozaj.y+dolozaj.r>=top&&dolozaj.y-dolozaj.r<=bottom
   const chunkMeadows=meadows.filter(([mx,my,mr])=>mx+mr>=left&&mx-mr<=right&&my+mr>=top&&my-mr<=bottom)
   const hasMeadow=chunkMeadows.length>0
   const fastLake=(wx,wy)=>{
@@ -457,6 +470,10 @@ function getChunk(cx,cy){
             const bm=Math.pow(1-d/bijeloMore.r,.85)
             dr+=bm*108;dg+=bm*106;db+=bm*118
           }
+        }
+        if(nearDol){
+          const dl=inDolozaj(wx,wy)
+          if(dl>0){dr+=dl*28;dg+=dl*26;db+=dl*32}
         }
         if(nearSik||nearLukR){
           const d=Math.min(nearSik?Math.hypot(wx-6250,wy-1180):9999,nearLukR?Math.hypot(wx-9350,wy-2680):9999)
@@ -530,9 +547,13 @@ function getChunk(cx,cy){
     }else if(isBM){
       if(rnd()<.35)box(lx,ly,1+rnd(3),1+rnd(2),pick(['#d6ded988','#a8b5af77','#eef3f066','#8ea19866']))
     }else{
-      const col=pick(hasSwamp?['#14241a99','#233d28aa','#4d6b3b99','#375232','#6b7a4266']:['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
+      const isDol=nearDol&&inDolozaj(wx,wy)>.2
+      const col=pick(hasSwamp?['#14241a99','#233d28aa','#4d6b3b99','#375232','#6b7a4266']:isDol?['#4a574399','#6d786499','#8e968588','#5b6b4c','#b5b8a477']:['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
       for(let m=0;m<3;m++)box(lx+rnd(5),ly-rnd(3),1,1+rnd(3),col)
-      if(hasMeadow&&rnd()<.085){
+      if(isDol&&rnd()<.035){
+        if(rnd()<.45)rock(lx,ly,2+rnd(4))
+        else box(lx,ly-1,2,2,pick(['#d9d2f2','#f7f4e4','#9ebef0','#e6c96e']))
+      }else if(hasMeadow&&rnd()<.085){
         // Lush wildflower meadow blossoms (poppies, buttercups, bluebells)
         const fc=pick(['#e04a36','#f5d04c','#799ce8','#f2ede0','#d676b3'])
         box(lx,ly-1,2,2,fc);if(rnd()<.5)box(lx+3,ly-2,2,2,fc)
@@ -600,6 +621,7 @@ function getChunk(cx,cy){
     [X,Y,64,34,'#7a634388'],[8200,3950,90,46,'#7a654988'],
     [1550,5650,95,52,'#6c593888'],[8860,4350,82,48,'#6d563c88'],
     [9015,5190,78,44,'#7a634388'],
+    [8950,580,108,58,'#78715e88'],
     [3750,2350,112,62,'#4d3b2799'],
     [6250,1200,72,38,'#26242699'],[9350,2700,76,40,'#242125aa']
   ]){
@@ -757,6 +779,7 @@ function forest(x,y,r,n,dark=false){
     if(Math.hypot(u-6250,v-1180)<160||Math.hypot(u-9350,v-2680)<160)continue
     if(Math.hypot(u-3750,v-2350)<185)continue
     if(Math.hypot(u-9015,v-5190)<140)continue
+    if(Math.hypot(u-8950,v-580)<290)continue
     if(inBijeloMore(u,v)>.28)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false
@@ -830,7 +853,9 @@ function landscape(){
     [480,243],[1080,371],[1440,186],[900,1050],[354,1090],[1640,230],[2190,190],[2210,1020],[700,1250],[1450,1450],
     [3120,1400],[4550,620],[5200,1320],[6050,920],[6520,1020],[6300,1520],
     [8900,2200],[9650,2520],[9480,3120],[7320,2750],[4900,3200],[2680,4050],
-    [3880,4520],[5620,4450],[7450,5520],[9050,4920],[980,5320],[2150,6150],[4250,6100]
+    [3880,4520],[5620,4450],[7450,5520],[9050,4920],[980,5320],[2150,6150],[4250,6100],
+    // Doložaj mountain crags & rocky highland peaks above Bistaračko jezero
+    [8340,340],[8680,220],[9150,210],[9640,260],[9980,460],[9820,840],[8480,820]
   ]){
     for(let j=0;j<52;j++){
       const u=x+rnd(210)-105,v=y+rnd(60)

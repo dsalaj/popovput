@@ -166,6 +166,7 @@ function region(){
   if(distance(player,stones)<220)return 'Vilino kolo'
   if(distance(player,graveyard)<280)return 'Staro groblje'
   if(distance(player,huskici)<380)return 'Huskići'
+  if(inDolozaj(player.x,player.y)>.2)return 'Doložaj'
   if(inBijeloMore(player.x,player.y)>.18)return 'Bijelo More'
   if(inSwamp(player.x,player.y)>.22)return 'Zlatna močvara'
   if(player.y>=4300)return player.x<2800?'Šuma Deathvetka':player.x<6200?'Tamna dolina':'Južna lukavačka polja'
@@ -675,7 +676,7 @@ function pursue(dt){
     const d=distance(m,player)
     const safe=activeDungeon
       ?distance(player,activeDungeon.spawn)<140
-      :(distance(player,{x:X,y:Y})<230||distance(player,{x:1440,y:390})<157||distance(player,lukavac)<420||distance(player,deathvetak)<300||distance(player,macanMarija)<165)
+      :(distance(player,{x:X,y:Y})<230||distance(player,{x:1440,y:390})<157||distance(player,lukavac)<420||distance(player,deathvetak)<300||distance(player,macanMarija)<165||distance(player,dolozaj)<240)
     const chasing=!safe&&d<(m.angry?380:165)&&distance(player,m.home)<400
     if(chasing&&((!m.angry&&target?.type!=='enemy')||(target?.type==='enemy'&&distance(target,player)>165))){
       select(m);message(`${m.name} (Nv.${m.lv}) napada!`)
@@ -1101,7 +1102,7 @@ function bakeMap(){
   for(const [sx,sy,rad,col] of [
     [X,Y,22,'#ffe19c33'],[lukavac.x,lukavac.y,36,'#ffe19c33'],
     [deathvetak.x,deathvetak.y,30,'#8ef07a33'],[macanMarija.x,macanMarija.y,18,'#ff9b6a33'],
-    [graveyard.x,graveyard.y,20,'#a8a2d433'],[huskici.x,huskici.y,26,'#e44e3440'],[mineSikulje.x,mineSikulje.y,18,'#ff8c4233'],
+    [graveyard.x,graveyard.y,20,'#a8a2d433'],[huskici.x,huskici.y,26,'#e44e3440'],[dolozaj.x,dolozaj.y,44,'#d2dfd436'],[mineSikulje.x,mineSikulje.y,18,'#ff8c4233'],
     [mineLukavacka.x,mineLukavacka.y,20,'#ff662233']
   ]){
     g.beginPath();g.arc(sx/ATLAS_SCALE,sy/ATLAS_SCALE,rad,0,Math.PI*2)
@@ -1160,7 +1161,7 @@ function paintMap(canvas,full){
     g.textAlign='center';g.font='bold 18px Georgia';g.fillStyle='#fff3cc';g.shadowColor='#000';g.shadowBlur=4
     for(const [wx,wy,name] of [
       [800,450,'Donji Lug'],[2150,580,'Mrka šuma'],[3380,960,'Srebreno jezero'],
-      [4920,680,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],
+      [4920,680,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],[9060,520,'Doložaj'],
       [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[9100,4450,'Macan Marija'],
       [7160,4960,'Staro groblje'],[8020,5560,'Vilino kolo'],[1550,5400,'Deathvetak'],
@@ -1504,7 +1505,7 @@ function render(dt=0){
     }
   }
   for(const [x,y] of fires)if(visible(x,y)){
-    const big=x===867||x===8860||x===3752
+    const big=x===867||x===8860||x===3752||x===8975
     glow(x,y,big?65:39,'#ff812975')
     glow(x,y,13+Math.sin(now*8+x)*2,'#ffad3599')
     if(big){

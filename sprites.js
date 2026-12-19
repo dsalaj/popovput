@@ -201,6 +201,74 @@ function apeFolkSprite(step,variant=0){
 }
 const apeFolk=[0,1,2].map(v=>[0,1,2,3].map(i=>apeFolkSprite(i,v)))
 
+// Doložaj mountain shepherd ("Vlah") with sheepskin kožuh cloak, wool cap & curved crook
+function vlahSprite(step,variant=0){
+  return sprite(50,56,()=>{
+    const sway=Math.sin(step*Math.PI/2)*2.6
+    const cloak=['#dfd5be','#c4b596','#5d4a38'][variant%3]
+    const cloakShade=['#aba087','#8f8065','#3d3024'][variant%3]
+    const vest=['#6e3026','#2f5440','#3d4a66'][variant%3]
+    for(const side of [-1,1]){
+      const x=side*4,y=side*sway
+      box(x-3,-15,6,14+y,ink);box(x-2,-14,4,8+y,'#473d33')
+      box(x-3,-4+y,7,3,'#3e281a');box(x-2,-4+y,5,1,'#9a7048')
+    }
+    c.translate(0,-Math.abs(sway)*.45)
+    // Thick sheepskin kožuh cloak draping over shoulders
+    poly(ink,-12,-32,12,-32,13,-10,-13,-10)
+    poly(cloak,-10,-31,10,-31,11,-11,-11,-11)
+    poly(vest,-5,-30,5,-30,6,-14,-6,-14)
+    for(let y=-28;y<-13;y+=4){box(-9,y,3,2,cloakShade);box(6,y,3,2,cloakShade)}
+    box(-9,-17,18,3,wood);box(-2,-17,4,3,gold)
+    // Arms & tall curved wooden shepherd's crook (čobanski štap)
+    line(-9,-28,-13,-14+sway,ink,5);line(-9,-28,-13,-14+sway,cloak,3)
+    line(9,-28,13,-16-sway,ink,5);line(9,-28,13,-16-sway,cloak,3)
+    line(14,-39,13,0,ink,4);line(14,-39,13,0,'#8c5e35',2)
+    // Curved crook hook at top of shepherd staff
+    line(14,-39,19,-42,'#b8844c',2);line(19,-42,20,-36,'#8c5e35',2)
+    // Weathered mountain face & beard
+    oval(0,-37,7,7,ink);oval(0,-37,6,6,'#c98c5f')
+    box(-4,-38,2,1,ink);box(2,-38,2,1,ink)
+    poly(variant===2?'#cfc9bc':'#3c2b21',-5,-35,5,-35,3,-29,-3,-29)
+    // Traditional dark wool mountain cap (šubara)
+    oval(0,-44,8,5,ink);oval(0,-44,7,4,'#332a24');box(-6,-43,12,2,'#5e4f42')
+  })
+}
+const vlahFolk=[0,1,2].map(v=>[0,1,2,3].map(i=>vlahSprite(i,v)))
+
+// Doložaj mountain goats (koze) — white, cream-tan & spotted highland goats
+function goatSprite(step,variant=0){
+  return sprite(42,36,()=>{
+    const coat=['#f2efe4','#d8c4a0','#ebe7dc'][variant%3]
+    const shade=['#bcb8aa','#9c8460','#6e5138'][variant%3]
+    const y=step%2
+    // 4 nimble mountain hooves trotting
+    for(let j=0;j<4;j++){
+      const x=[-8,-4,5,9][j],u=x+Math.sin(step*1.57+j*2.6)*3
+      line(x,-11,u,-2,ink,3);line(x,-10,u,-3,coat,1);box(u-1,-2,3,2,ink)
+    }
+    c.translate(0,y)
+    // Perky stub tail
+    line(10,-15,14,-20,ink,3);line(10,-15,13,-19,coat,1)
+    // Goat body
+    oval(1,-14,11,6,ink);oval(1,-14,10,5,coat)
+    if(variant===2){oval(-2,-15,4,3,shade);oval(5,-13,3,2,shade)}
+    else oval(1,-12,8,2,shade)
+    // Neck & head facing left (sprite flips automatically on movement!)
+    line(-7,-15,-12,-22,ink,6);line(-7,-15,-12,-22,coat,4)
+    oval(-13,-22,5,4,ink);oval(-13,-22,4,3,coat)
+    box(-17,-21,4,2,shade);box(-14,-23,1,1,ink)
+    // Cute goatee beard!
+    box(-16,-18,2,3,shade)
+    // Curved mountain goat horns
+    line(-11,-25,-7,-30,'#544333',2);line(-7,-30,-4,-29,'#8c745c',1)
+    line(-13,-25,-10,-29,'#544333',2)
+    // Floppy ear
+    box(-10,-23,3,2,shade)
+  })
+}
+const goatSprites=[0,1,2].map(v=>[0,1,2,3].map(i=>goatSprite(i,v)))
+
 const appearanceOptions={
   skin:[
     {name:'Topao',skin:'#be7548',shade:'#743f2b',light:'#eda86a'},

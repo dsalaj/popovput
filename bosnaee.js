@@ -803,6 +803,28 @@ function lukavacLandscape(){
   torch(8960,5195);torch(9070,5195);torch(9092,5255)
   smoke.push([9046,5094])
 
+  // Doložaj mountain katun (shepherd huts, stone goat pen, mountain hearth & hay bales)
+  const katunImg=sprite(98,108,()=>{
+    masonry(-36,-34,72,34)
+    windowAt(-19,-24);windowAt(11,-24)
+    poly(ink,-44,-33,0,-74,44,-33)
+    poly('#524c44',-41,-33,0,-70,41,-33)
+    for(let i=-32;i<=32;i+=8)line(0,-68,i,-34,'#7a7368',2)
+    box(-8,-20,16,20,ink);box(-6,-18,12,18,'#6b4426');box(3,-10,2,2,gold)
+  })
+  place(katunImg,8855,505,36,30);place(katunImg,9135,525,36,30)
+  smoke.push([8872,430],[9152,450])
+  torch(8822,510);torch(9102,530)
+  // Wooden & stone goat pen (tor) on the Doložaj slope
+  fence(8890,695,8);fence(8890,625,3);fence(9016,625,3)
+  fires.push([8975,565]);smoke.push([8975,556])
+  const hayBale=sprite(26,22,()=>{
+    oval(0,-6,11,7,ink);oval(0,-6,10,6,'#c29848')
+    for(let i=-7;i<=7;i+=3)line(i,-11,i,-1,'#8a6324',1)
+    box(-9,-6,18,2,'#5e3d1e')
+  })
+  for(const [hx,hy] of [[8905,535],[8926,542],[9085,555],[8935,660]])place(hayBale,hx,hy,9,5)
+
   // Wheat fields scattered across fertile valleys (pooled wheat tuft sprite!)
   const wheatImg=sprite(18,18,()=>{
     for(let k=0;k<8;k++){
@@ -831,6 +853,55 @@ const deathvetakFolk=[
   {x:1665,y:5580,v:1,r:38,sp:.61,line:'„Nema sela nad Deathvetkom!“'},
   {x:1440,y:5695,v:0,r:44,sp:.51,line:'„Pozdravi načelnika u Lukavcu!“'}
 ]
+
+// Doložaj mountain shepherds ("Vlah") and roaming highland goats!
+const dolozajVlahs=[
+  {x:8940,y:595,v:0,r:64,sp:.42,name:'Vlah',line:'„Đe ste, koze! Ne idite predaleko od tora!“'},
+  {x:9150,y:620,v:1,r:72,sp:.38,name:'Vlah',line:'„Nema ljepšeg pašnjaka od našeg Doložaja!“'},
+  {x:8740,y:630,v:2,r:68,sp:.35,name:'Vlah',line:'„Na Doložaju se koze penju đe ni orao ne slijeće.“'},
+  {x:9380,y:510,v:0,r:76,sp:.4,name:'Vlah',line:'„Čuvaj se planinskih medvjeda niz padinu, putniče!“'}
+]
+const dolozajGoats=[
+  {x:8950,y:655,v:0,rx:44,ry:20,sp:.62,ph:0},
+  {x:8985,y:668,v:1,rx:38,ry:18,sp:.55,ph:1.4},
+  {x:8925,y:648,v:2,rx:35,ry:16,sp:.7,ph:2.8},
+  {x:8810,y:575,v:0,rx:72,ry:32,sp:.58,ph:.7},
+  {x:8760,y:680,v:2,rx:65,ry:34,sp:.66,ph:2.1},
+  {x:9060,y:615,v:1,rx:58,ry:28,sp:.6,ph:3.5},
+  {x:9210,y:575,v:0,rx:75,ry:36,sp:.52,ph:4.2},
+  {x:9310,y:475,v:2,rx:68,ry:28,sp:.64,ph:5.1},
+  {x:9460,y:545,v:1,rx:78,ry:35,sp:.56,ph:1.9},
+  {x:9120,y:435,v:0,rx:62,ry:24,sp:.61,ph:3.9},
+  {x:8650,y:535,v:1,rx:68,ry:30,sp:.59,ph:2.6},
+  {x:9280,y:690,v:2,rx:70,ry:34,sp:.63,ph:4.8}
+]
+function drawDolozaj(visible){
+  for(const [i,g] of dolozajGoats.entries()){
+    const phase=now*g.sp+g.ph
+    const gx=g.x+Math.sin(phase)*g.rx,gy=g.y+Math.cos(phase*.78)*g.ry
+    if(!visible(gx,gy))continue
+    oval(gx,gy,10,3.5,'#07070677')
+    const moving=Math.abs(Math.cos(phase))>.22
+    const frame=moving?Math.floor(now*7+i)%4:0
+    // Goat sprite faces left by default -> flip when moving right (cos(phase) > 0)
+    blit(goatSprites[g.v][frame],gx,gy,Math.cos(phase)>0)
+    if(distance(player,{x:gx,y:gy})<120&&Math.floor(now/3.5+i)%5===0){
+      label(gx,gy-30,'Meee!','#f7f4dc',8)
+    }
+  }
+  for(const [i,v] of dolozajVlahs.entries()){
+    const phase=now*v.sp+i*1.9
+    const vx=v.x+Math.sin(phase)*v.r,vy=v.y+Math.cos(phase*.65)*20
+    if(!visible(vx,vy))continue
+    oval(vx,vy,12,4,'#07070688')
+    const frame=Math.floor(now*5+i)%4
+    blit(vlahFolk[v.v][frame],vx,vy,Math.cos(phase)<0)
+    label(vx,vy-47,v.name,'#efe2bd',8)
+    if(distance(player,{x:vx,y:vy})<120&&Math.floor(now/4.5+i)%3===0){
+      label(vx,vy-58,v.line,'#ffe8a6',8)
+    }
+  }
+}
 
 // Floating bones, skulls, and ribcages bobbing on the toxic white water of Bijelo More!
 const bijeloBones=(()=>{
@@ -879,6 +950,7 @@ function drawBijeloMore(visible){
 
 function drawLukavac(visible){
   drawBijeloMore(visible)
+  drawDolozaj(visible)
   // Moored wooden fishing rowboats gently bobbing on Modračko jezero near Restoran Čamdže!
   for(const [bx,by,ph] of [[9160,5320,0],[9020,5470,2.1],[9360,5120,4.2]]){
     if(!visible(bx,by))continue
