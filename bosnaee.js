@@ -9,7 +9,7 @@ const bistaracko={x:8150,y:1450,name:'Bistaračko jezero'}
 const zagorsko={x:5900,y:3650,name:'Zagorsko jezero'}
 const district=[
   [7920,3770,'farm','Vjetrenjača','Mlinar Ilija','mill'],
-  [8200,3790,'lodge','Općina','Načelnik Dževad Mujkić','hall'],
+  [8200,3790,'lodge','Opština','Načelnik Dževad Mujkić','hall'],
   [8480,3770,'lodge','Notar','Notar Mišo','archive'],
   [7890,3950,'inn','Kafana „Lovac“','Hrnja','rest'],
   [8510,3950,'healer','Biljna apoteka','Travarka Zora','herbs'],
@@ -132,7 +132,7 @@ const wagonBanters={
   ],
   'deathvetak':[
     '„Pravac Deathvetak! Put je sad miran otkad si otjerao crnog Bauka.“',
-    '„Načelnik Dževad je platio kočiju iz općinskog budžeta!“',
+    '„Načelnik Dževad je platio kočiju iz opštinskog budžeta!“',
     '„Osjetiš li svježi šumski zrak? Polu-majmuni već mašu s kapije!“',
     '„Stigli smo u Deathvetak! Pozdravi starješinu Banana!“'
   ],
@@ -263,13 +263,13 @@ const contracts={
   seal:{
     title:'Pečat iz Kikinde',role:'hall',coins:26,xp:55,
     goals:[
-      'Posjeti načelnika Dževada Mujkića u Općini u Lukavcu.',
+      'Posjeti načelnika Dževada Mujkića u Opštini u Lukavcu.',
       'Provjeri Savinu ispravu kod notara Miše.',
       'Porazi drekavca na starom groblju jugozapadno od Lukavca.',
       'Vrati pečat načelniku Dževadu Mujkiću.',
       'Pečat je vraćen. Nedjeljom se više ne ovjerava.'
     ],
-    intro:'„Dobro došao u moju općinu! Ja sam Dževad Mujkić — iz najjače sekte, SDA, a srce mi je u mom Deathvetku! Slušaj muku: došao neki s potvrdom da je Sveti Sava iz Kikinde. Kažem ja: gdje ti je pečat? A sa starog groblja jugozapadno od Lukavca nešto dreknu: kod mene! Idi kod notara Miše da provjeri šta je zaveo.“',
+    intro:'„Dobro došao u moju opštinu! Ja sam Dževad Mujkić — iz najjače sekte, SDA, a srce mi je u mom Deathvetku! Slušaj muku: došao neki s potvrdom da je Sveti Sava iz Kikinde. Kažem ja: gdje ti je pečat? A sa starog groblja jugozapadno od Lukavca nešto dreknu: kod mene! Idi kod notara Miše da provjeri šta je zaveo.“',
     ending:'„Original! Eto, napokon mogu ovjeriti prijavu da nam je pečat nestao — i odmah odobriti budžet za rasvjetu u Deathvetku!“',
     boss:[graveyard.x,graveyard.y,'drekavac',4]
   },
@@ -497,7 +497,7 @@ function contractTalk(key){
   // Extra banter for Načelnik Dževad Mujkić about Deathvetak!
   if(key==='seal'&&stage>=1&&player.deathvetakQuest===0){
     actions.push(['Pitaj za selo Deathvetak',()=>{
-      dialog('OPĆINA · NAČELNIK DŽEVAD MUJKIĆ','Moje selo Deathvetak',
+      dialog('OPŠTINA · NAČELNIK DŽEVAD MUJKIĆ','Moje selo Deathvetak',
         '<p>„Eh, moj Deathvetak! U jugozapadnom ćošku mape, tamo žive moji najbolji ljudi — naši šumski polu-majmuni! Nego, čuo sam da neki crni Bauk plaši narod na putu prema selu. Ako svratiš kod starješine Banana i otjeraš zvijer, imaš moju vječnu zahvalnost!“</p>',
         [['Prihvati: Pozdrav iz Deathvetka',()=>advanceContract('deathvetakQuest',1)],['Nazad',()=>contractTalk('seal')]])
     }])
@@ -524,7 +524,7 @@ function lukavacTalk(){
         }]
       ])
     }
-    return say('Evo ga u mom notarskom registru! Mjesto rođenja: prazno. Mjesto predaje zahtjeva: Kikinda. To ti nije isto! Drekavac je odnio općinski pečat na staro groblje jugozapadno od Lukavca. Kad udahne za krik, brani se!',[
+    return say('Evo ga u mom notarskom registru! Mjesto rođenja: prazno. Mjesto predaje zahtjeva: Kikinda. To ti nije isto! Drekavac je odnio opštinski pečat na staro groblje jugozapadno od Lukavca. Kad udahne za krik, brani se!',[
       ['Ovjeri i potraži drekavca',()=>{sfxStamp();advanceContract('seal',2)}]
     ])
   }
