@@ -237,7 +237,8 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const slotBonus=(prop,p=player)=>['helm','sword','armor','shield','boots'].reduce((s,sl)=>s+(equippedItem(sl,p)?.[prop]||0),0)
 const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)+(p.zoraCharm?15:0)+(p.travelCharm?8:0)
 const maxSP=(p=player)=>3+p.agility+(p.shellCharm?2:0)
-const healing=(p=player)=>6+3*(p.wisdom+(p.shellCharm?2:0)+(p.camdzeBlessing?1:0))
+// 30% of max HP so potions keep pace with leveling, plus +3 per Mudrost point
+const healing=(p=player)=>Math.round(maxHP(p)*.3)+3*(p.wisdom+(p.shellCharm?2:0)+(p.camdzeBlessing?1:0))
 const roadBonus=1.35
 const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p)+(p.travelCharm?6:0))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)*((p.slowTurns||0)>0?.65:1)
 const damage=(p=player)=>1+p.strength+p.level+slotBonus('atk',p)+((p.buffTurns||0)>0?(p.buffAtk||0):0)

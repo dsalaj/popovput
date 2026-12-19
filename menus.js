@@ -71,7 +71,7 @@ const attributes=[
   ],
   [
     'wisdom','Mudrost','Snaga liječenja napicima zdravlja',
-    'Svaki bod pojačava svaki Napitak zdravlja za +3 zdravlja. Neprocjenjivo na dugim pohodima daleko od sela (Tamna dolina, PK Šikulje i PK Lukavačka Rijeka), gdje štedi novčiće i spašava glavu protiv šefova.',
+    'Napitak zdravlja vraća 30% maks. zdravlja, a svaki bod Mudrosti dodaje još +3. Neprocjenjivo na dugim pohodima daleko od sela (Tamna dolina, PK Šikulje i PK Lukavačka Rijeka), gdje štedi novčiće i spašava glavu protiv šefova.',
     v=>`+${v*3} po napitku`
   ]
 ]
