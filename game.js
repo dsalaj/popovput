@@ -267,8 +267,8 @@ function journal(selectedId=null){
   const list=discoveredQuests()
   const tracked=trackedQuestId()
   const sel=list.some(q=>q.id===selectedId)?selectedId:(list.some(q=>q.id===tracked)?tracked:list[0].id)
-  const east=distance(player,wagon)<distance(player,returnWagon)
-  const canRide=!activeDungeon&&(!east||wagonUnlocked())
+  const unlockedCarts=[...(wagonUnlocked()?[wagon]:[]),returnWagon,...(deathvetakWagonUnlocked()?[deathvetakWagon]:[])]
+  const nearestCart=unlockedCarts.slice().sort((a,b)=>distance(player,a)-distance(player,b))[0]
   const setTrack=id=>{
     if(id==='main'){player.story=null;player.trackFarm=false}
     else if(id==='farm'){player.story=null;player.trackFarm=true}
@@ -288,8 +288,8 @@ function journal(selectedId=null){
   }
   const travelHtml=activeDungeon
     ?`<div class="order"><small>RUDNIČKA PEĆINA</small><p>Trenutno si u rudniku <b>${activeDungeon.shortName}</b>.</p><button id="leaveMineBtn">Izađi iz rudnika</button></div>`
-    :wagonUnlocked()
-      ?`<div class="order"><small>PUTOVANJE · KOLA</small><p>${east?'Kola za Lukavac čekaju kod krčme u Donjem Lugu.':'Kola za Donji Lug čekaju na trgu u Lukavcu.'} Vožnja je besplatna.</p><button id="findCart">Do kola</button></div>`
+    :(wagonUnlocked()||deathvetakWagonUnlocked())
+      ?`<div class="order"><small>PUTOVANJE · KOLA</small><p>Najbliža kočija: <b>${nearestCart.name}</b>.${deathvetakWagonUnlocked()?' Povezuje Donji Lug, Lukavac i Deathvetak.':''} Vožnja je besplatna.</p><button id="findCart">Do kola</button></div>`
       :''
   const hasanHtml=(player.metHasan||player.peltsSold>0)
     ?`<div class="order">${orderText()}<div style="margin-top:8px"><button id="findTrader">Do trgovca</button></div></div>`
@@ -327,7 +327,7 @@ function journal(selectedId=null){
   }
   if($('findTrader'))$('findTrader').onclick=visitTrader
   if($('leaveMineBtn'))$('leaveMineBtn').onclick=()=>{closePanel();exitDungeon()}
-  if($('findCart'))$('findCart').onclick=()=>{closePanel();select(east?wagon:returnWagon)}
+  if($('findCart'))$('findCart').onclick=()=>{closePanel();select(nearestCart)}
 }
 function pause(){
   const musicOn=document.getElementById('music').getAttribute('aria-pressed')!=='false'

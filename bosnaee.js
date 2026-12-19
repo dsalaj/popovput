@@ -21,8 +21,9 @@ const district=[
 buildings.push(...district)
 const homeOf=role=>district.find(b=>b.role===role)
 
-const wagon={x:700,y:650,type:'site',name:'Kola za Lukavac'}
-const returnWagon={x:8110,y:3960,type:'site',name:'Kola za Donji Lug'}
+const wagon={x:700,y:650,type:'site',name:'Kola · Donji Lug'}
+const returnWagon={x:8110,y:3960,type:'site',name:'Kola · Lukavac'}
+const deathvetakWagon={x:1645,y:5650,type:'site',name:'Kola · Deathvetak'}
 const spring={x:6480,y:3720,type:'site',name:'Vodonojev izvor'}
 const stones={x:8080,y:5340,type:'site',name:'Vilino kolo'}
 const fortuneSite={x:8860,y:4340,type:'site',name:'Gatara Senija · Macan Marija'}
@@ -30,12 +31,14 @@ const mineSikulje={x:6250,y:1180,type:'site',name:'PK Šikulje (Rudnik)',mine:'s
 const mineLukavacka={x:9350,y:2680,type:'site',name:'PK Lukavačka Rijeka (Rudnik)',mine:'lukavacka'}
 
 const initialSites=[returnWagon,spring,stones,fortuneSite,mineSikulje,mineLukavacka]
-const sites=[wagon,...initialSites]
 function wagonUnlocked(){
   return player.quest===4
 }
+function deathvetakWagonUnlocked(){
+  return (player.deathvetakQuest||0)>=3
+}
 function availableSites(){
-  return wagonUnlocked()?sites:initialSites
+  return [...(wagonUnlocked()?[wagon]:[]),...(deathvetakWagonUnlocked()?[deathvetakWagon]:[]),...initialSites]
 }
 
 // Dida — partisan boy with titovka cap roaming Lukavac & surrounding streets ("Ča-ča!")
@@ -89,53 +92,81 @@ function drawDida(){
   }
 }
 
-// Animated wagon journey between Donji Lug and Lukavac!
-const wagonRoutePoints=[
-  [700,650],[800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],
-  [3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
-]
+// Animated wagon journeys between Donji Lug, Lukavac, and Deathvetak!
+const wagonRoutes={
+  'lug-lukavac':[
+    [700,650],[800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],
+    [3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+  ],
+  'lug-deathvetak':[
+    [700,650],[506,899],[400,1360],[360,2150],[1460,2750],[1520,3850],[1550,4850],[1645,5650]
+  ],
+  'lukavac-deathvetak':[
+    [8110,3960],[7920,4130],[7160,4760],[5850,4740],[4550,4780],[3420,4920],[2450,5350],[1750,5650],[1645,5650]
+  ]
+}
+const wagonStops={
+  lug:{label:'DONJI LUG',name:'Donji Lug',x:X-40,y:Y+30},
+  lukavac:{label:'LUKAVAC',name:'Lukavac',x:lukavac.x-40,y:lukavac.y+15},
+  deathvetak:{label:'DEATHVETAK',name:'Deathvetak',x:deathvetak.x+45,y:deathvetak.y+15}
+}
 let wagonRide=null
-const wagonBanterEast=[
-  '„Drži šešir! Krećemo iz Donjeg Luga prema Lukavcu!“',
-  '„Vidiš Mrku šumu sjeverno? Kažu da sad lutaju i gorski medvjedi.“',
-  '„Prelazimo Kneževu visoravan — ovdje su putevi najbrži.“',
-  '„Eno Zagorskog jezera! Čuvaj se Vodonoja na obali.“',
-  '„Dim iz lukavačkih krečana! Stižemo u Lukavac!“'
-]
-const wagonBanterWest=[
-  '„Nazad u Donji Lug! Konji jedva čekaju svježu zob.“',
-  '„Prolazimo kraj Zagorskih brda — drži se čvrsto!“',
-  '„Kneževa visoravan je iza nas, još malo do Vučjeg gaja.“',
-  '„Eno mirisa vatre Starca Milutina — stigli smo u Donji Lug!“'
-]
-function startWagonRide(east){
-  const pts=east?wagonRoutePoints:[...wagonRoutePoints].reverse()
-  // Compute cumulative lengths for smooth constant-speed travel
+const wagonBanters={
+  'lug-lukavac':[
+    '„Drži šešir! Krećemo iz Donjeg Luga prema Lukavcu!“',
+    '„Vidiš Mrku šumu sjeverno? Kažu da sad lutaju i gorski medvjedi.“',
+    '„Prelazimo Kneževu visoravan — ovdje su putevi najbrži.“',
+    '„Eno Zagorskog jezera! Čuvaj se Vodonoja na obali.“',
+    '„Dim iz lukavačkih krečana! Stižemo u Lukavac!“'
+  ],
+  'lukavac-lug':[
+    '„Nazad u Donji Lug! Konji jedva čekaju svježu zob.“',
+    '„Prolazimo kraj Zagorskih brda — drži se čvrsto!“',
+    '„Kneževa visoravan je iza nas, još malo do Vučjeg gaja.“',
+    '„Eno mirisa vatre Starca Milutina — stigli smo u Donji Lug!“'
+  ],
+  'deathvetak':[
+    '„Pravac Deathvetak! Put je sad miran otkad si otjerao crnog Bauka.“',
+    '„Načelnik Dževad je platio kočiju iz općinskog budžeta!“',
+    '„Osjetiš li svježi šumski zrak? Polu-majmuni već mašu s kapije!“',
+    '„Stigli smo u Deathvetak! Pozdravi starješinu Banana!“'
+  ],
+  'from-deathvetak':[
+    '„Krećemo iz Deathvetka! Konji vole ovu ravnicu kad nema Bauka.“',
+    '„Prolazimo pored močvare i tamnih dolina — drži se čvrsto!“',
+    '„Još malo i stižemo na odredište!“'
+  ]
+}
+function startWagonRide(from,to){
+  if(typeof from==='boolean'){to=from?'lukavac':'lug';from=from?'lug':'lukavac'}
+  const direct=wagonRoutes[`${from}-${to}`]
+  const pts=direct||[...wagonRoutes[`${to}-${from}`]].reverse()
   const lens=[0]
   let total=0
   for(let i=1;i<pts.length;i++){
     total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
     lens.push(total)
   }
+  const lines=wagonBanters[`${from}-${to}`]||(to==='deathvetak'?wagonBanters.deathvetak:wagonBanters['from-deathvetak'])
   wagonRide={
-    east,pts,lens,total,t:0,duration:6.8,
-    x:pts[0][0],y:pts[0][1],dir:east?1:-1,hoofStep:0,nextHoof:0,dust:[]
+    from,to,lines,pts,lens,total,t:0,duration:6.8,
+    x:pts[0][0],y:pts[0][1],dir:pts[1][0]>=pts[0][0]?1:-1,hoofStep:0,nextHoof:0,dust:[]
   }
-  target=hover=consume=null;route=[];guard=false;stopFishing()
+  target=hover=consume=null;route=[];guard=false;powerStrike=false;stopFishing()
   closePanel()
   chime(196,.6,.09)
   showRideBanner(true)
 }
 function finishWagonRide(){
   if(!wagonRide)return
-  const east=wagonRide.east
+  const dest=wagonStops[wagonRide.to]
   wagonRide=null
   showRideBanner(false)
-  player.x=east?lukavac.x-40:X-40
-  player.y=east?lukavac.y+15:Y+30
+  player.x=dest.x
+  player.y=dest.y
   target=hover=consume=null;route=[]
   chime(294,.9,.08)
-  message(east?'Stigao si u Lukavac!':'Stigao si u Donji Lug!')
+  message(`Stigao si u ${dest.name}!`)
   hud();save()
 }
 function showRideBanner(visible){
@@ -143,7 +174,7 @@ function showRideBanner(visible){
   if(!el)return
   el.hidden=!visible
   if(visible){
-    $('rideDest').textContent=wagonRide.east?'DONJI LUG → LUKAVAC':'LUKAVAC → DONJI LUG'
+    $('rideDest').textContent=`${wagonStops[wagonRide.from].label} → ${wagonStops[wagonRide.to].label}`
     $('skipRide').onclick=finishWagonRide
   }
 }
@@ -170,7 +201,7 @@ function updateWagonRide(dt){
     r.dust.push({x:r.x-r.dir*24+(Math.random()*8-4),y:r.y+(Math.random()*4-2),born:now})
   }
   r.dust=r.dust.filter(d=>now-d.born<.9)
-  const lines=r.east?wagonBanterEast:wagonBanterWest
+  const lines=r.lines
   const idx=Math.min(lines.length-1,Math.floor(progress*lines.length))
   if($('rideBar'))$('rideBar').style.width=Math.round(progress*100)+'%'
   if($('rideLine'))$('rideLine').textContent=lines[idx]
@@ -415,7 +446,8 @@ function contractTalk(key){
     player[key]=done;player.story=null;player.coins+=q.coins
     if(key==='deathvetakQuest')player.rakija=(player.rakija||0)+1
     gain(q.xp)
-    closePanel();leaveRoom();sfxCoin();sfxQuestDone();message(reward)
+    closePanel();leaveRoom();sfxCoin();sfxQuestDone()
+    message(key==='deathvetakQuest'?`${reward} · Kola za Deathvetak su sada otključana!`:reward)
   }])
   else if(stage<done)actions.push(['Prati zadatak',()=>{player.story=key;closePanel();leaveRoom()}])
   // Extra banter for Načelnik Dževad Mujkić about Deathvetak!
@@ -495,11 +527,20 @@ function lukavacTalk(){
 }
 
 function visitSite(o){
-  if(o===wagon||o===returnWagon){
-    const east=o===wagon
-    if(east&&!wagonUnlocked())return message('Prvo vrati crkveno zvono Milutinu.')
-    dialog('KOČIJAŠ RISTO',o.name,`<p>„${east?'Kad ugledaš dim iz krečana, stigli smo u Lukavac. Tamo i drekavac ima kućni broj, a načelnik Dževad priča samo o Deathvetku. Sjedaj!':'Do Donjeg Luga? Drži šešir. Ovaj put preko visoravni zna svaku rupu.'}“</p>`,[
-      ['Kreni kolima (besplatno)',()=>startWagonRide(east)],['Ostani',closePanel]])
+  if(o===wagon||o===returnWagon||o===deathvetakWagon){
+    const from=o===wagon?'lug':o===returnWagon?'lukavac':'deathvetak'
+    if(from==='lug'&&!wagonUnlocked())return message('Prvo vrati crkveno zvono Milutinu.')
+    const dests=[]
+    if(from!=='lukavac')dests.push(['Kreni u Lukavac (besplatno)',()=>startWagonRide(from,'lukavac')])
+    if(from!=='lug')dests.push(['Kreni u Donji Lug (besplatno)',()=>startWagonRide(from,'lug')])
+    if(from!=='deathvetak'&&deathvetakWagonUnlocked())dests.push(['Kreni u Deathvetak (besplatno)',()=>startWagonRide(from,'deathvetak')])
+    dests.push(['Ostani',closePanel])
+    const line=from==='deathvetak'
+      ?'Načelnik Dževad plaća kočiju iz Deathvetka kad god zaželiš! Kud idemo danas, junačino?'
+      :from==='lug'
+        ?'Kad ugledaš dim iz krečana, stigli smo u Lukavac. Tamo i drekavac ima kućni broj, a načelnik Dževad priča samo o Deathvetku. Sjedaj!'
+        :'Kud vozimo danas? Drži šešir — ovi putevi znaju svaku rupu.'
+    dialog('KOČIJAŠ RISTO',o.name,`<p>„${line}“</p>`,dests)
   }else if(o.mine){
     enterMinePrompt(o.mine)
   }else if(o===fortuneSite){
@@ -709,9 +750,9 @@ function drawLukavac(visible){
   }
   // Parked wagons (hidden while actively riding!)
   if(!wagonRide){
-    for(const cart of [wagon,returnWagon]){
+    for(const cart of [wagon,returnWagon,deathvetakWagon]){
       const {x,y}=cart
-      if((cart===wagon&&!wagonUnlocked())||!visible(x,y))continue
+      if((cart===wagon&&!wagonUnlocked())||(cart===deathvetakWagon&&!deathvetakWagonUnlocked())||!visible(x,y))continue
       oval(x,y,32,6,'#17160d99')
       oval(x,y-24,24,16,'#c4a377')
       for(let i=-16;i<=16;i+=8)line(x+i,y-38+Math.abs(i)*.27,x+i,y-20,'#705235',2)

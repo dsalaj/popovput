@@ -1,6 +1,6 @@
 # Ticket 10: Deathvetak Fast-Travel Route
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Deathvetak sits in the far southwest corner of the 4× map (`1550, 5650`), requiring a long walk back and forth from Donji Lug and Lukavac.
