@@ -1469,9 +1469,33 @@ function combatOverlay(){
     c.restore()
   }
 }
+function drawFireObject(f){
+  const x=f.x,y=f.fy,big=f.big
+  glow(x,y,big?65:39,'#ff812966')
+  glow(x,y,13+Math.sin(now*8+x)*2,'#ffad3588')
+  if(big){
+    line(x-10,y+4,x+7,y-2,'#372618',4)
+    line(x+9,y+5,x-8,y-1,'#51321e',4)
+    for(let i=-7;i<=7;i+=2){
+      const top=y-13+Math.abs(i)+Math.sin(now*10+i)*4
+      line(x+i,y,x+i+Math.sin(i+now*6)*2,top,'#ee5419',2)
+      line(x+i,y+1,x+i,(top+y)/2,'#ffb02e',2)
+      box(x+i,y-1,2,3,'#fff8aa')
+    }
+  }
+  for(let i=0;i<(big?9:2);i++){
+    const t=(now*1.2+i*.37)%1,dx=Math.sin(i*15)*(big?8:2)
+    if(!big)oval(x+dx,y-t*4,1,2+t*2,t>.6?'#ff7b19':'#ffea72')
+    box(x+dx+t*5,y-t*25,1,1,gold)
+  }
+}
 function renderActor(o){
   const {x,y}=o
   const frame=Math.floor(now*8)%4
+  if(o.type==='fire'){
+    drawFireObject(o)
+    return
+  }
   if(o===player){
     if(wagonRide)return
     oval(x,y,15,5,'#06070699')
@@ -1608,7 +1632,12 @@ function render(dt=0){
     }
     c.restore()
   }
-  const actors=[elder,milka,dida,player,...enemies,...loot].filter(o=>o&&visible(o.x,o.y))
+  const visFires=[]
+  for(const [fx,fy] of fires)if(visible(fx,fy)){
+    const big=fx===867||fx===8860||fx===3752||fx===8975
+    visFires.push({type:'fire',x:fx,y:big?fy+4:fy+18,fy,big})
+  }
+  const actors=[elder,milka,dida,player,...enemies,...loot,...visFires].filter(o=>o&&visible(o.x,o.y))
   actors.sort((a,b)=>a.y-b.y).forEach(o=>{
     if(o!==player||!guardLift())renderActor(o)
   })
@@ -1624,26 +1653,6 @@ function render(dt=0){
     for(let i=0;i<14;i++){
       const t=(i+now*2.8)%14
       oval(x-t*.95+Math.sin(t*.6+now)*2,y-2*t,2+t*.37,2+t*.25,'#bec3b217')
-    }
-  }
-  for(const [x,y] of fires)if(visible(x,y)){
-    const big=x===867||x===8860||x===3752||x===8975
-    glow(x,y,big?65:39,'#ff812975')
-    glow(x,y,13+Math.sin(now*8+x)*2,'#ffad3599')
-    if(big){
-      line(x-10,y+4,x+7,y-2,'#372618',4)
-      line(x+9,y+5,x-8,y-1,'#51321e',4)
-      for(let i=-7;i<=7;i+=2){
-        const top=y-13+Math.abs(i)+Math.sin(now*10+i)*4
-        line(x+i,y,x+i+Math.sin(i+now*6)*2,top,'#ee5419',2)
-        line(x+i,y+1,x+i,(top+y)/2,'#ffb02e',2)
-        box(x+i,y-1,2,3,'#fff8aa')
-      }
-    }
-    for(let i=0;i<(big?9:2);i++){
-      const t=(now*1.2+i*.37)%1,dx=Math.sin(i*15)*(big?8:2)
-      if(!big)oval(x+dx,y-t*4,1,2+t*2,t>.6?'#ff7b19':'#ffea72')
-      box(x+dx+t*5,y-t*25,1,1,gold)
     }
   }
   for(let i=0;i<56;i++){
