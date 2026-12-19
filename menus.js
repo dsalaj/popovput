@@ -404,6 +404,10 @@ const wares={
   tusk:{name:'Veprova kljova',price:5,description:'Trgovci traže kljove veprova iz Južnih brda.'},
   brooch:{name:'Stara kopča',price:4,description:'Sve što je ostalo od ogrtača utvare.'},
   fish:{name:'Smuđ',price:1,description:'Svježa riba — bolja za jelo nego za zaradu.'},
+  carp:{name:'Šaran',price:4,description:'Krupni šaran iz dubina Modračkog jezera.'},
+  pike:{name:'Štuka',price:6,description:'Brza zelena grabljivica iz Modračkog jezera.'},
+  catfish:{name:'Som',price:8,description:'Teški brkati som sa dna Modračkog jezera.'},
+  goldenCarp:{name:'Zlatni šaran',price:18,description:'Legendarni zlatni šaran Modračkog jezera — dragocjen i Gazdi Čamdžetu!'},
   bearPelt:{name:'Medvjeđe krzno',price:8,description:'Teško, toplo krzno gorskog medvjeda.'},
   woodHeart:{name:'Srce šume',price:11,description:'Zeleni drveni čvor iz njedara šumskog lesnika.'},
   baukHorn:{name:'Rog bauka',price:13,description:'Crni zavijeni rog iz Tamne doline.'},
@@ -480,7 +484,7 @@ function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order',
     if(!lukavacMarket)player.peltsSold=Math.min(2,player.peltsSold+(basket.pelt||0))
     player.coins+=sale.price
     if(sale.bonus)gain(10)
-    if(!player.fish&&consume==='fish')consume=null
+    if(consume&&consume!=='potion'&&!(player[consume]>0))consume=null
     const text=`Prodano za ${sale.price} novčića.`+(sale.bonus?' Narudžba ispunjena! +10 iskustva.':'')
     log(text);save();hud();sfxCoin();market(text,sale.bonus?'hasan-bonus':'hasan-sold',lukavacMarket)
   }
@@ -575,8 +579,13 @@ function inventory(selected=null){
   Object.assign(items,{
     potion:['Napitak zdravlja','Potrošni predmet',`Vraća ${healing()} zdravlja u sljedećem potezu.`],
     rakija:['Ljuta šljivovica','Piće iz „Lovca“','Daje +3 napada i +1 odbrane na 12 poteza.'],
-    rod:['Štap za pecanje','Marin poklon','Na molu na Crnom jezeru odaberi „Pecaj“.'],
-    fish:['Smuđ','Hrana',`Vraća ${fishHealing} zdravlja u sljedećem potezu.`],
+    friedFish:['Pržena riba','Specijalitet Restorana Čamdže','Hrskava pržena riba · Vraća 22 zdravlja u sljedećem potezu.'],
+    rod:['Štap za pecanje','Ribarski štap','Pecaj na molu Crnog jezera ili duž obale velikog Modračkog jezera.'],
+    fish:['Smuđ','Riba · Hrana',`Vraća ${fishHealing} zdravlja u sljedećem potezu.`],
+    carp:['Šaran','Riba · Hrana','Krupni jezerski šaran · Vraća 12 zdravlja u sljedećem potezu.'],
+    pike:['Štuka','Riba · Hrana','Zelena štuka iz Modračkog jezera · Vraća 14 zdravlja u sljedećem potezu.'],
+    catfish:['Som','Riba · Hrana','Teški brkati som · Vraća 16 zdravlja u sljedećem potezu.'],
+    goldenCarp:['Zlatni šaran','Rijetka riba · Hrana','Legendarni ulov za Gazdu Čamdžeta · Vraća 24 zdravlja u sljedećem potezu.'],
     bell:['Crkveno zvono','Zadatak','Vrati zvono starcu Milutinu.'],
     timber:['Drvo','Zadatak','Za strašilo na Marinom polju.'],
     straw:['Slama','Zadatak','Za strašilo na Marinom polju.'],
@@ -584,12 +593,13 @@ function inventory(selected=null){
     stone:['Vučja hamajlija','Amulet','Jednom te vraća u život sa 14 zdravlja.']
   })
   const counts={
-    potion:player.potions,rakija:player.rakija||0,bell:+(player.quest===3),
-    timber:+player.timber,straw:+player.straw,rod:+(player.farm===3),shell:player.shells||0
+    potion:player.potions,rakija:player.rakija||0,friedFish:player.friedFish||0,bell:+(player.quest===3),
+    timber:+player.timber,straw:+player.straw,rod:+(hasFishingRod()),shell:player.shells||0
   }
+  const edibleFish=new Set(['fish','carp','pike','catfish','goldenCarp'])
   for(const [key,{name,price,description}] of Object.entries(wares)){
     counts[key]=player[key]||0
-    if(key==='fish')items.fish[2]+=` Otkup: ${price} novčića.`
+    if(edibleFish.has(key))items[key][2]+=` Otkup: ${price} novčića.`
     else items[key]=[name,'Trgovačka roba',`${description} Otkup: ${price} novčića.`]
   }
   const owned=[...new Set([...player.owned,...(player.quest===4?['shield']:[])])]
@@ -600,13 +610,14 @@ function inventory(selected=null){
   const statBanner=statPts?`<div class="order" style="margin:8px 0 0;padding:7px 10px;font-size:13px"><small>SLOBODNI BODOVI OSOBINA: ${statPts}</small><br>Klikni <b>+</b> uz Snagu, Spretnost ili Mudrost.</div>`:''
   const buffText=player.buffTurns>0?`<div class="recipe" style="color:#ffd987">Aktivno pojačanje (${player.buffTurns} pot.): +${player.buffAtk} napada${player.buffDef?` · +${player.buffDef} odbrane`:''}</div>`:''
   const charmText=player.shellCharm?'<div class="recipe" style="color:#9cf5ea">Didina školjka smiraja: +2 mudrosti i brži oporavak izdržljivosti</div>':''
+  const fishPerkText=player.camdzeBlessing?'<div class="recipe" style="color:#ffe28a">Čamdžina ribarska tajna: +1 mudrosti i lakše pecanje na svim obalama</div>':''
   dialog('NIVO '+player.level+' · '+player.xp+' / '+40*player.level+' ISKUSTVA','Oprema i torba',`
     <div class="pack">
       <div>
         <div id="wear"><canvas id="figure" width="58" height="62"></canvas></div>
         <div class="readout">Napad <b>${damage()}–${damage()+5}</b> Odbrana <b>${defense()}</b> Brzina <b>${Math.round(speed())}</b></div>
         <div class="readout attrs">${attrHtml}</div>
-        ${statBanner}${buffText}${charmText}
+        ${statBanner}${buffText}${charmText}${fishPerkText}
       </div>
       <div>
         <div class="points"><small>TORBA</small><span>Novčići: ${player.coins}</span></div>
@@ -657,8 +668,8 @@ function inventory(selected=null){
             player.hp=Math.min(maxHP(),player.hp)
             sfxEquip(key);dress();save();inventory(key)
           }
-        }else if(key==='potion'||key==='fish'){
-          action.textContent=consume===key?'Otkaži':key==='fish'?'Pojedi':'Popij'
+        }else if(key==='potion'||key==='friedFish'||edibleFish.has(key)){
+          action.textContent=consume===key?'Otkaži':key==='potion'?'Popij':'Pojedi'
           action.onclick=()=>{sfxClick();closePanel();queue(key)}
         }else if(key==='rakija'){
           action.textContent='Popij odmah'
@@ -668,8 +679,8 @@ function inventory(selected=null){
             save();hud();inventory(player.rakija?'rakija':null)
           }
         }else if(key==='rod'){
-          action.textContent='Do mola'
-          action.onclick=()=>{closePanel();select(pier)}
+          action.textContent=distance(player,camdze)<distance(player,pier)?'Do Modračkog jezera':'Do mola'
+          action.onclick=()=>{closePanel();select(distance(player,camdze)<distance(player,pier)?{x:9095,y:5245}:pier)}
         }else if(wares[key]){
           action.textContent='Do trgovca'
           action.onclick=visitTrader

@@ -825,6 +825,51 @@ function icon(name){
       for(let i=-5;i<7;i+=4)line(i,-5,i+2,0,'#375552',2)
       oval(10,-1,2,2,gold);box(10,-2,2,2,ink)
       poly('#c77939',-2,3,4,2,-1,9)
+    }else if(name==='carp'){
+      // Plump bronze-gold Modrac carp (Šaran)
+      poly('#8f4d20',-7,0,-15,-7,-15,7,-7,3)
+      poly('#a8692c',-6,-5,-1,-11,6,-7,8,-3)
+      oval(2,0,12,8,'#4f3116');oval(3,0,11,7,'#9c642d')
+      oval(3,2,10,5,'#d49b4e');box(-1,4,10,2,'#f7d994')
+      for(let i=-5;i<7;i+=3)box(i,-2+(i%2),2,2,'#6e431c')
+      oval(10,-1,2,2,'#fff2b3');box(10,-2,2,2,ink)
+      poly('#b55f28',-2,4,4,3,-1,10)
+    }else if(name==='pike'){
+      // Long sleek spotted green pike (Štuka)
+      poly('#4d6e36',-9,0,-16,-5,-15,6,-9,2)
+      poly('#638742',-9,-3,-5,-8,-1,-3)
+      oval(1,0,14,5,'#1d331d');oval(2,0,13,4,'#48733c')
+      oval(2,2,11,2,'#b7d996');line(10,-2,15,-1,'#3b5e31',2)
+      for(let i=-7;i<9;i+=3)box(i,-2+(i%2),2,2,'#e3e088')
+      oval(10,-2,2,2,'#ffe45e');box(10,-2,1,1,ink)
+      poly('#8f5a30',-3,3,2,2,-2,7)
+    }else if(name==='catfish'){
+      // Heavy whiskered lake catfish (Som)
+      poly('#2a3136',-7,1,-15,-4,-14,7,-7,3)
+      oval(1,1,13,7,'#1d2326');oval(2,0,12,6,'#444f57')
+      oval(2,3,10,3,'#8e989e');box(5,-2,8,5,'#353f45')
+      // Long signature catfish whiskers!
+      line(11,0,15,6,'#d8cbb0',1);line(11,2,14,9,'#d8cbb0',1);line(12,-1,16,2,'#d8cbb0',1)
+      oval(9,-2,2,2,'#ffd86b');box(9,-2,1,1,ink)
+      poly('#3a434a',-3,4,3,3,-1,9)
+    }else if(name==='goldenCarp'){
+      // Legendary shimmering Golden Carp of Modrac (Zlatni šaran)
+      glow(1,0,14,'#ffd84d66')
+      poly('#d47b1e',-7,0,-15,-7,-15,7,-7,3)
+      poly('#f2b632',-6,-5,-1,-12,6,-7,8,-3)
+      oval(2,0,12,8,'#8f5512');oval(3,0,11,7,'#e6a627')
+      oval(3,1,10,5,'#ffd95e');box(0,3,9,2,'#fff8c4')
+      for(let i=-5;i<7;i+=3)box(i,-2+(i%2),2,2,'#fff2a8')
+      oval(10,-1,2,2,'#ffffff');box(10,-2,2,2,'#5e2b0d')
+      poly('#f09524',-2,4,4,3,-1,10)
+    }else if(name==='friedFish'){
+      // Crispy golden fried fish on a wooden platter with lemon (Pržena riba)
+      oval(0,3,14,8,'#3d2413');oval(0,2,13,7,'#85532c');oval(0,2,11,5,'#a86f3e')
+      poly('#9c4e18',-6,1,-12,-3,-12,5,-6,3)
+      oval(1,1,9,5,'#753912');oval(1,0,8,4,'#d9842b');oval(1,-1,6,2,'#f7bd52')
+      for(let i=-4;i<=5;i+=3)line(i,-3,i+1,3,'#8a4515',1)
+      oval(8,4,3,2,'#ffe44d');box(7,3,2,1,'#fff9b8')
+      box(-6,-2,3,2,'#58a846');box(-4,-3,2,2,'#7cd462')
     }else if(name==='potion'){
       box(-4,-12,8,10,'#bfb398');box(-3,-15,6,5,'#a06732')
       oval(0,3,10,10,'#dbc699');oval(0,3,9,9,'#4b2019');oval(0,5,8,6,'#a41f19');oval(0,2,8,3,'#ec4424')
@@ -1000,6 +1045,6 @@ function icon(name){
 const icons=Object.fromEntries([
   'sword','steelSword','hunterAxe','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
-  'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
+  'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','carp','pike','catfish','goldenCarp','friedFish','scale','claw',
   'shell','coalOre','coalCore','banditLoot','krecnjakClaw','juteRelic','power'
 ].map(n=>[n,icon(n)]))

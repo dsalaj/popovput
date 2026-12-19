@@ -11,6 +11,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   buffTurns:0,buffAtk:0,buffDef:0,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
+  carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -143,7 +144,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const slotBonus=(prop,p=player)=>['helm','sword','armor','shield','boots'].reduce((s,sl)=>s+(equippedItem(sl,p)?.[prop]||0),0)
 const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)
 const maxSP=(p=player)=>3+p.agility+(p.shellCharm?2:0)
-const healing=(p=player)=>6+3*(p.wisdom+(p.shellCharm?2:0))
+const healing=(p=player)=>6+3*(p.wisdom+(p.shellCharm?2:0)+(p.camdzeBlessing?1:0))
 const roadBonus=1.35
 const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)
 const damage=(p=player)=>1+p.strength+p.level+slotBonus('atk',p)+((p.buffTurns||0)>0?(p.buffAtk||0):0)
@@ -154,6 +155,8 @@ function region(){
   if(room)return room.name
   if(activeDungeon)return activeDungeon.name
   if(distance(player,macanMarija)<230)return 'Macan Marija'
+  if(distance(player,camdze)<190)return 'Restoran Čamdže'
+  if(basin(player.x-modrac.x,player.y-modrac.y,modrac.rx,modrac.ry)<1.14)return modrac.name
   if(distance(player,lukavac)<480)return 'Lukavac'
   if(distance(player,deathvetak)<420)return 'Deathvetak'
   if(distance(player,mineSikulje)<250)return 'PK Šikulje'
@@ -217,17 +220,21 @@ function hud(){
   $('potion').classList.toggle('selected',consume==='potion')
   const cb=$('consumable')
   if(cb){
-    const rCnt=player.rakija||0,fCnt=player.fish||0
-    if(quickConsumable==='rakija'&&!rCnt&&fCnt)quickConsumable='fish'
-    else if(quickConsumable==='fish'&&!fCnt&&rCnt)quickConsumable='rakija'
-    const isFish=quickConsumable==='fish'
-    const cnt=isFish?fCnt:rCnt
-    $('consLabel').textContent=isFish?'Smuđ':'Rakija'
+    const qOpts=[
+      ['rakija','Rakija','Ljuta šljivovica [5] · +3 napada, +1 odbrane (12 poteza) · Desni klik / [R] za zamjenu'],
+      ['friedFish','Prž. riba','Pržena riba [5] · +22 zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu'],
+      ['fish','Smuđ',`Smuđ [5] · +${fishHealing} zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu`]
+    ]
+    if(!(player[quickConsumable]>0)){
+      const avail=qOpts.find(([k])=>(player[k]||0)>0)
+      if(avail)quickConsumable=avail[0]
+    }
+    const [,lbl,ttl]=qOpts.find(([k])=>k===quickConsumable)||qOpts[0]
+    const cnt=player[quickConsumable]||0
+    $('consLabel').textContent=lbl
     $('consCount').textContent=cnt
-    cb.classList.toggle('selected',isFish&&consume==='fish')
-    cb.title=isFish
-      ?`Smuđ [5] · +${fishHealing} zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu`
-      :`Ljuta šljivovica [5] · +3 napada, +1 odbrane (12 poteza) · Desni klik / [R] za zamjenu`
+    cb.classList.toggle('selected',consume===quickConsumable)
+    cb.title=ttl
     const cv=cb.querySelector('canvas')
     if(cv&&icons[quickConsumable]){
       const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(icons[quickConsumable],0,0)
@@ -717,9 +724,24 @@ function collect(item){
 }
 
 const pier={x:570,y:650},fishHealing=10
-const sweepSeconds=2.2,biteWidth=.2
+const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22}
+const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu'}
+const modracFish=[
+  {key:'fish',name:'Smuđ',weight:24},
+  {key:'carp',name:'Šaran',weight:26},
+  {key:'pike',name:'Štuka',weight:22},
+  {key:'catfish',name:'Som',weight:18},
+  {key:'goldenCarp',name:'Zlatni šaran',weight:10}
+]
+const sweepSeconds=2.2
 const onPier=({x,y})=>x>=552&&x<642&&y>=634&&y<666
-const canFish=()=>!activeDungeon&&!wagonRide&&player.farm===3&&onPier(player)&&!room&&!target&&!route.length
+function nearBigLakeShore(p){
+  const b=basin(p.x-modrac.x,p.y-modrac.y,modrac.rx,modrac.ry)
+  return b>=.95&&b<=1.075
+}
+const hasFishingRod=()=>player.farm===3||(player.camdzeQuest||0)>=1
+const canFish=()=>!activeDungeon&&!wagonRide&&hasFishingRod()&&(onPier(player)||nearBigLakeShore(player))&&!room&&!target&&!route.length
+function currentBiteWidth(){return player.camdzeBlessing?.28:.2}
 let cast=null,fishCooldownUntil=0
 function stopFishing(){
   cast=null
@@ -728,6 +750,14 @@ function stopFishing(){
   $('cast').querySelector('span').textContent='Pecaj'
   $('cast').disabled=false
 }
+function rollLakeFish(){
+  if(onPier(player))return {key:'fish',name:'Smuđ'}
+  const boostGold=(player.camdzeQuest===1&&!(player.goldenCarp>0))?18:0
+  const pool=modracFish.map(f=>({...f,w:f.weight+(f.key==='goldenCarp'?boostGold:0)}))
+  let r=rnd(pool.reduce((s,f)=>s+f.w,0))
+  for(const f of pool){r-=f.w;if(r<=0)return f}
+  return pool[0]
+}
 function fishAction(){
   if(!canFish())return
   if(!cast){
@@ -735,10 +765,22 @@ function fishAction(){
       message('Voda se još smiruje nakon ulova… sačekaj malo.')
       return
     }
-    face=-1;toast=0;guard=false;powerStrike=false;consume=null;hud()
-    cast={start:now,sweepAt:now+1.4+rnd(2.4),bite:.35+rnd(.39),pose:traveller({...player,sword:false,shield:false},0)}
+    const onModrac=nearBigLakeShore(player)&&!onPier(player)
+    let wx=Math.min(521,player.x-90),wy=player.y+15
+    if(onModrac){
+      const ang=Math.atan2(modrac.y-player.y,modrac.x-player.x)
+      wx=player.x+Math.cos(ang)*92;wy=player.y+Math.sin(ang)*78
+      face=Math.cos(ang)>=0?1:-1
+    }else face=-1
+    const bw=currentBiteWidth()
+    toast=0;guard=false;powerStrike=false;consume=null;hud()
+    cast={
+      start:now,sweepAt:now+(player.camdzeBlessing?1.0+rnd(1.7):1.4+rnd(2.4)),
+      bite:.3+rnd(.7-bw-.06),bw,wx,wy,onModrac,catchKey:'fish',
+      pose:traveller({...player,sword:false,shield:false},0)
+    }
     $('bite').style.left=cast.bite*100+'%'
-    $('bite').style.width=biteWidth*100+'%'
+    $('bite').style.width=bw*100+'%'
     $('cast').querySelector('span').textContent='Čekaj…'
     updateFishing()
     return
@@ -749,16 +791,26 @@ function fishAction(){
     stopFishing()
     return
   }
+  const caught=rollLakeFish()
   cast.caught=now
-  fishCooldownUntil=now+7
-  player.fish++;save();chime(659,.8)
+  cast.catchKey=caught.key
+  fishCooldownUntil=now+(player.camdzeBlessing?4:6.5)
+  player[caught.key]=(player[caught.key]||0)+1
+  chime(caught.key==='goldenCarp'?880:659,caught.key==='goldenCarp'?1.3:.8)
   $('gauge').hidden=true
   $('cast').disabled=true
-  $('cast').querySelector('span').textContent='Smuđ!'
-  message('Ulovio si smuđa! U torbi: '+player.fish)
+  $('cast').querySelector('span').textContent=caught.name+'!'
+  if(player.camdzeQuest===1&&(player.pike||0)>=1&&(player.catfish||0)>=1&&(player.goldenCarp||0)>=1){
+    player.camdzeQuest=2;player.story='camdzeQuest'
+    sfxQuestDone()
+    message(`Ulovio si ${caught.name}! Imaš sve 3 vrste — vrati se u Restoran Čamdže!`)
+  }else{
+    message(`Ulovio si ribu: ${caught.name}! U torbi: ${player[caught.key]}`)
+  }
+  save();hud()
 }
 function sweepProgress(){return (now-cast.sweepAt)/sweepSeconds}
-function biting(){const p=sweepProgress();return p>=cast.bite&&p<cast.bite+biteWidth}
+function biting(){const p=sweepProgress();return p>=cast.bite&&p<cast.bite+(cast.bw||.2)}
 function updateFishing(){
   $('fishing').hidden=!canFish()
   if(!cast)return
@@ -779,44 +831,49 @@ function drawFishing(){
   const {x,y}=player
   const t=now-cast.start,flight=Math.min(1,t/.65)
   const reel=cast.caught?Math.min(1,(now-cast.caught)/.75):0
+  const dir=face>=0?1:-1
   const angle=1.96-Math.min(1,t/.33)*1.35+reel
-  const u=x-13-44*Math.cos(angle),v=y-15-44*Math.sin(angle)
-  line(x-13,y-15,u,v,wood,2);line(x-13,y-15,u,v,'#e7b66c')
+  const rx=x+dir*13,u=rx+dir*44*Math.cos(angle),v=y-15-44*Math.sin(angle)
+  line(rx,y-15,u,v,wood,2);line(rx,y-15,u,v,'#e7b66c')
   const length=flight*(1-reel)
-  const bx=x+(Math.min(521,x-90)-x)*length
-  const by=y-25+40*length-39*Math.sin(length*Math.PI)+(biting()?6:1)*Math.sin(now*14)
+  const bx=x+(cast.wx-x)*length
+  const by=y-25+(cast.wy-(y-25))*length-39*Math.sin(length*Math.PI)+(biting()?6:1)*Math.sin(now*14)
   line(u,v,bx,by,'#e3e8cbac')
   if(flight===1&&!reel){
-    ring(bx,y+15,6+(t*15)%12,'#9de9ed99')
-    if(biting())ring(bx,y+15,12+(t*20)%12,'#f5ffe8')
+    ring(bx,cast.wy,6+(t*15)%12,'#9de9ed99')
+    if(biting())ring(bx,cast.wy,12+(t*20)%12,'#f5ffe8')
   }
-  if(reel)blit(icons.fish,bx,by+12)
+  if(reel)blit(icons[cast.catchKey||'fish'],bx,by+12)
   else{box(bx-2,by-5,4,5,'#e83e21');box(bx-2,by,4,3,'#fffad6')}
 }
 function useQuickConsumable(){
   if(wagonRide)return
-  if(quickConsumable==='fish'){queue('fish');return}
+  if(quickConsumable==='friedFish'||quickConsumable==='fish'){queue(quickConsumable);return}
   if(!(player.rakija>0)){
+    if(player.friedFish>0){quickConsumable='friedFish';queue('friedFish');return}
     if(player.fish>0){quickConsumable='fish';queue('fish');return}
-    message('Nemaš ljute šljivovice ni smuđa.');return
+    message('Nemaš ljute šljivovice, pržene ribe ni smuđa.');return
   }
   player.rakija--;player.buffTurns=12;player.buffAtk=3;player.buffDef=1
   sfxDrink();message('Popio si ljutu šljivovicu! +3 napada, +1 odbrane (12 poteza).')
   save();hud()
 }
 function cycleQuickConsumable(){
-  quickConsumable=quickConsumable==='rakija'?'fish':'rakija'
+  const order=['rakija','friedFish','fish']
+  quickConsumable=order[(order.indexOf(quickConsumable)+1)%order.length]
   sfxClick();hud()
-  message('Brzi predmet: '+(quickConsumable==='fish'?'Smuđ':'Ljuta šljivovica'))
+  const names={rakija:'Ljuta šljivovica',friedFish:'Pržena riba',fish:'Smuđ'}
+  message('Brzi predmet: '+names[quickConsumable])
 }
 function queue(action){
   if(wagonRide)return
   stopFishing()
-  if(action==='potion'||action==='fish'){
+  if(action==='potion'||edibleHeal[action]){
     if(consume===action)consume=null
     else{
       if(player.hp===maxHP()){message('Zdravlje je već potpuno.');return}
-      if(action==='fish'?!player.fish:!player.potions){message(action==='fish'?'Nemaš ribe.':'Nemaš napitaka.');return}
+      const have=action==='potion'?player.potions:(player[action]||0)
+      if(!have){message(action==='potion'?'Nemaš napitaka.':'Nemaš tog jela u torbi.');return}
       consume=action
     }
     guard=false;powerStrike=false
@@ -913,11 +970,15 @@ function tick(){
     if(player.buffTurns===0){player.buffAtk=0;player.buffDef=0;log('Pojačanje je isteklo.')}
   }
   if(consume&&player.hp<maxHP()){
-    const fish=consume==='fish'
-    heal(fish?fishHealing:healing())
-    if(fish)player.fish--
-    else{player.potions--;sfxDrink()}
-    log(fish?'Pojeo si smuđa.':'Popio si napitak zdravlja.')
+    if(edibleHeal[consume]){
+      heal(edibleHeal[consume])
+      player[consume]=Math.max(0,(player[consume]||0)-1)
+      log(`Pojeo si ${edibleNames[consume]||consume}.`)
+    }else{
+      heal(healing())
+      player.potions--;sfxDrink()
+      log('Popio si napitak zdravlja.')
+    }
   }
   const foe=target?.type==='enemy'?target:null
   const wep=equippedItem('sword')
@@ -1104,7 +1165,7 @@ function paintMap(canvas,full){
       [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[8940,4520,'Macan Marija'],
       [7160,4960,'Staro groblje'],[8080,5540,'Vilino kolo'],[1550,5400,'Deathvetak'],
-      [4950,5420,'Bijelo More']
+      [4950,5420,'Bijelo More'],[9015,5075,'Restoran Čamdže'],[9480,6080,'Modračko jezero']
     ])g.fillText(name,wx*z,wy*z)
     g.shadowBlur=0
   }
@@ -1367,6 +1428,7 @@ function render(dt=0){
   box(camX,camY,w,h,'#0c191a')
   drawGround(camX,camY,w,h)
   if(player.farm===3&&!onPier(player)&&visible(pier.x,622))label(pier.x,622,'Mol · Pecanje',gold)
+  if(hasFishingRod()&&!nearBigLakeShore(player)&&visible(9095,5235))label(9095,5235,'Obala · Pecanje',gold)
   if(route.length){
     for(const p of route)box(p.x,p.y,2,2,'#ffe498a6')
     const p=route.at(-1);ring(p.x,p.y,9,gold)
@@ -1548,7 +1610,7 @@ function frame(time){
     $('clock').style.setProperty('--elapsed',remaining*120+'deg')
     $('seconds').textContent=Math.ceil(remaining)
     updateFishing()
-    if(now>toast)$('hint').textContent=consume==='fish'?'Sljedeći potez: pojedi smuđa':consume?'Sljedeći potez: napitak':powerStrike?(equippedKey('sword')==='kroca'?'Sljedeći potez: Žar Kroce':'Sljedeći potez: snažan udar'):guard?'Sljedeći potez: odbrana':route.length?'U pokretu · Klikni za promjenu puta':target?'Napad · '+target.name:''
+    if(now>toast)$('hint').textContent=edibleNames[consume]?`Sljedeći potez: pojedi ${edibleNames[consume]}`:consume?'Sljedeći potez: napitak':powerStrike?(equippedKey('sword')==='kroca'?'Sljedeći potez: Žar Kroce':'Sljedeći potez: snažan udar'):guard?'Sljedeći potez: odbrana':route.length?'U pokretu · Klikni za promjenu puta':target?'Napad · '+target.name:''
     render(dt)
   }
   requestAnimationFrame(frame)

@@ -165,7 +165,7 @@ const lakeDefs=[
   [5900,3650,420,360,'Zagorsko jezero'],
   [8150,1450,390,460,'Bistaračko jezero'],
   [4950,5650,450,310,'Bijelo More'],
-  [9580,5450,380,280,''],
+  [10350,6600,1750,1820,'Modračko jezero'],
   [2750,5850,290,210,'']
 ]
 function basin(dx,dy,rx,ry){
@@ -220,8 +220,10 @@ const roads=[
   // Lukavac -> Vilino kolo (South of Lukavac)
   [[8200,4140],[8140,4780],[8080,5340]],
   [[7160,4760],[7620,5120],[8080,5340]],
-  // Lukavac -> Macan Marija (SE edge of Lukavac)
+  // Lukavac -> Macan Marija (SE edge of Lukavac) -> Restoran Čamdže on Modračko jezero shore
   [[8480,4130],[8690,4250],[8860,4350]],
+  [[8860,4350],[8920,4760],[9015,5190]],
+  [[8080,5340],[8640,5460],[9015,5190]],
   // Lukavac -> PK Lukavačka Rijeka (NE deep coal mine)
   [[8480,3770],[8920,3250],[9350,2680]],
   // Eastern perimeter road from Bistaračko to PK Lukavačka Rijeka
@@ -597,6 +599,7 @@ function getChunk(cx,cy){
   for(const [px,py,rx,ry,col] of [
     [X,Y,64,34,'#7a634388'],[8200,3950,90,46,'#7a654988'],
     [1550,5650,95,52,'#6c593888'],[8860,4350,82,48,'#6d563c88'],
+    [9015,5190,78,44,'#7a634388'],
     [3750,2350,112,62,'#4d3b2799'],
     [6250,1200,72,38,'#26242699'],[9350,2700,76,40,'#242125aa']
   ]){
@@ -753,6 +756,7 @@ function forest(x,y,r,n,dark=false){
     if(u>6960&&u<7380&&v>4580&&v<4940)continue
     if(Math.hypot(u-6250,v-1180)<160||Math.hypot(u-9350,v-2680)<160)continue
     if(Math.hypot(u-3750,v-2350)<185)continue
+    if(Math.hypot(u-9015,v-5190)<140)continue
     if(inBijeloMore(u,v)>.28)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false

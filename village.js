@@ -271,7 +271,7 @@ function resident(kind,role){
   if(role==='deathvetak')return apeFolk[2][0]
   return sprite(48,60,()=>{
     const lady=(kind==='farm'&&role!=='mill')||kind==='healer',priest=kind==='church'
-    const cloth={hall:'#245836',archive:'#2d3e52',fish:'#244d5e',mill:'#90714d',market:'#673c24',rest:'#2d472e'}[role]||
+    const cloth={hall:'#245836',archive:'#2d3e52',fish:'#244d5e',mill:'#90714d',market:'#673c24',rest:'#2d472e',camdze:'#225066'}[role]||
       {church:'#22232a',smith:'#663b24',farm:'#773425',healer:'#365f51',inn:'#674525',lodge:'#314235',trader:'#52314a'}[kind]
     if(role==='hall'){
       // Načelnik Dževad Mujkić — charming plump little mayor from Deathvetak (SDA green/gold sash & monkey-folk ears!)
@@ -323,6 +323,12 @@ function resident(kind,role){
       // Hrnja in Kafana "Lovac" — apron + gleaming hunting knife tucked in belt
       box(-8,-22,16,16,'#d8cbb0')
       line(6,-21,15,-12,'#c7d4da',2);box(5,-22,3,3,wood)
+    }
+    if(role==='camdze'){
+      // Gazda Čamdže — lakeside chef apron, fisherman cap & golden fish platter!
+      box(-8,-22,16,16,'#ede2c6')
+      box(-9,-50,18,5,'#2a4d5c');box(-10,-46,20,2,gold)
+      oval(12,-17,6,3,'#9e6534');oval(12,-18,4,2,'#f2b346')
     }
     if(role==='archive'){
       // Notar Mišo — spectacles, notary seal, ledger
@@ -508,6 +514,15 @@ function interior(kind,role){
         line(180+s*11,16,180+s*9,8,'#d7c59c',2)
       }
       line(164,34,196,24,'#c7d4da',2);line(196,34,164,24,'#c7d4da',2)
+    }
+    if(role==='camdze'){
+      // Restoran Čamdže — lakeside fishing net & trophy Golden Carp mounted on wall!
+      for(let j=0;j<10;j++){
+        line(120+j*12,12,135+j*11,56,'#c7b89255')
+        line(118,16+j*4,242,22+j*4,'#d8c89e44')
+      }
+      blit(icons.goldenCarp,180,44)
+      blit(icons.friedFish,148,107);blit(icons.friedFish,214,107)
     }
     c=old;seed=oldSeed
     return {img,lights}

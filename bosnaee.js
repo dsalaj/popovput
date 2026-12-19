@@ -3,6 +3,8 @@ const deathvetak={x:1550,y:5650}
 const macanMarija={x:8860,y:4350}
 const graveyard={x:7160,y:4760}
 const huskici={x:3750,y:2350}
+const modrac={x:10350,y:6600,rx:1750,ry:1820,name:'Modračko jezero'}
+const camdze={x:9015,y:5190}
 const bistaracko={x:8150,y:1450,name:'Bistaračko jezero'}
 const zagorsko={x:5900,y:3650,name:'Zagorsko jezero'}
 const district=[
@@ -17,7 +19,9 @@ const district=[
   [8500,4130,'farm','Ribarska kuća','Ribarka Jela','fish'],
   // Deathvetak (SW corner village of half-monkey folk)
   [1550,5540,'lodge','Mjesna zajednica Deathvetak','Starješina Banan','deathvetak'],
-  [1390,5740,'healer','Šumska koliba','Travarka Mima','devRest']
+  [1390,5740,'healer','Šumska koliba','Travarka Mima','devRest'],
+  // Restoran Čamdže on the shore of huge Modračko jezero (SE corner)
+  [9015,5190,'inn','Restoran Čamdže','Gazda Čamdže','camdze']
 ].map(([x,y,kind,name,npc,role])=>({x,y,kind,name,npc,role,type:'door'}))
 buildings.push(...district)
 const homeOf=role=>district.find(b=>b.role===role)
@@ -326,6 +330,17 @@ const contracts={
     ],
     intro:'„Čuješ li za Korlačane? Pleme iz gornjih brda — pola ljudi, pola parna mehanizacija na crnu ugljenu prašinu! Žive u rudnicima PK Šikulje i PK Lukavačka Rijeka, štuju Jutanog Boga u ugljenim vrećama i nose KROCU. Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad!“',
     ending:'„KROCA je tvoja! Čelična ruka rudara i blagoslov teškog rada!“'
+  },
+  camdzeQuest:{
+    title:'Kralj Modračkog jezera',role:'camdze',coins:38,xp:95,
+    goals:[
+      'Posjeti Restoran Čamdže na obali velikog Modračkog jezera jugoistočno od Lukavca.',
+      'Pecaj uz obalu Modračkog jezera i ulovi Štuku, Soma i rijetkog Zlatnog šarana.',
+      'Donesi ulov (Štuku, Soma i Zlatnog šarana) Gazdi Čamdžetu u Restoran Čamdže.',
+      'Gazda Čamdže je priredio gozbu stoljeća, a ti si kralj Modračkog jezera!'
+    ],
+    intro:'„Dobro došao u Restoran Čamdže! Kod mene se peče i služi samo jedno — najhrskavija pržena riba na cijelom jezeru! Ali za subotnju gozbu fali mi trio iz dubina Modračkog jezera: jedna Štuka, jedan Som i legendarni Zlatni šaran. Ako nemaš štap, posudit ću ti svoj bambus — stani bilo gdje uz obalu jezera i zabaci udicu!“',
+    ending:'„Mašallah, kakav ulov! Zlatni šaran kakvog dvadeset godina nismo vidjeli na obali! Evo ti novčića, tri porcije moje najbolje pržene ribe i moja ribarska tajna — od danas ribe same skaču na tvoju udicu!“'
   }
 }
 
@@ -360,6 +375,11 @@ function contractTarget(key){
     if(stage===1)return activeDungeon?.id==='sikulje'?enemies.find(m=>m.mineBoss)||activeDungeon.exit:mineSikulje
     if(stage===2)return activeDungeon?.id==='lukavacka'?enemies.find(m=>m.mineBoss)||activeDungeon.exit:mineLukavacka
     return stage===0?homeOf('rest'):null
+  }
+  if(key==='camdzeQuest'){
+    if(stage===1)return {x:9095,y:5245,name:'Obala Modračkog jezera'}
+    if(stage===0||stage===2)return homeOf('camdze')
+    return null
   }
   return null
 }
@@ -518,6 +538,53 @@ function lukavacTalk(){
       ['Odmori se',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message('Zdravlje i snaga obnovljeni u Deathvetku.')}],
       ['Kupi napitak · 4 novčića',()=>{if(player.coins<4)return;player.coins-=4;player.potions++;sfxCoin();closePanel();message('Napitak je u torbi.')}]
     ])
+  }
+  if(role==='camdze'){
+    // Restoran Čamdže — ONLY sells fried fish + fishing quest "Kralj Modračkog jezera"!
+    const q=contracts.camdzeQuest,stage=player.camdzeQuest||0
+    const hasPike=(player.pike||0)>=1,hasCat=(player.catfish||0)>=1,hasGold=(player.goldenCarp||0)>=1
+    const allCaught=hasPike&&hasCat&&hasGold
+    const actions=[
+      ['Kupi prženu ribu · 7 novčića (+22 zdravlja)',()=>{
+        if(player.coins<7)return
+        player.coins-=7;player.friedFish=(player.friedFish||0)+1
+        sfxCoin();closePanel();message('Vruća pržena riba iz Čamdžeta je u torbi (+22 zdravlja)!')
+      }]
+    ]
+    let extra=''
+    if(stage===0){
+      actions.push(['Zadatak: Kralj Modračkog jezera',()=>{
+        dialog('RESTORAN ČAMDŽE · GAZDA ČAMDŽE',q.title,`<p>${q.intro}</p><small>NAGRADA · ${q.coins} novčića · ${q.xp} iskustva · 3× Pržena riba · Čamdžina ribarska tajna (+1 mudrosti i lakše pecanje)</small><p></p>`,[
+          ['Prihvati zadatak',()=>{
+            advanceContract('camdzeQuest',1)
+            message('Dobili ste zadatak! Stani na obalu Modračkog jezera i klikni „Pecaj“.')
+          }],
+          ['Kasnije',lukavacTalk]
+        ])
+      }])
+    }else if(stage===1||stage===2){
+      extra=`<div class="order"><small>KRALJ MODRAČKOG JEZERA</small><p style="margin:4px 0 0">Štuka: <b>${Math.min(1,player.pike||0)}/1</b> · Som: <b>${Math.min(1,player.catfish||0)}/1</b> · Zlatni šaran: <b>${Math.min(1,player.goldenCarp||0)}/1</b></p></div>`
+      if(allCaught){
+        actions.push(['Predaj ulov Gazdi Čamdžetu',()=>{
+          player.pike=Math.max(0,(player.pike||0)-1)
+          player.catfish=Math.max(0,(player.catfish||0)-1)
+          player.goldenCarp=Math.max(0,(player.goldenCarp||0)-1)
+          player.camdzeQuest=3;player.camdzeBlessing=true;player.story=null
+          player.coins+=q.coins;player.friedFish=(player.friedFish||0)+3
+          gain(q.xp);sfxCoin();sfxQuestDone();hud();save()
+          dialog('RESTORAN ČAMDŽE · GAZDA ČAMDŽE','Kralj Modračkog jezera!',`<p>${q.ending}</p><small>NAGRADA · +${q.coins} novčića · +${q.xp} iskustva · +3 Pržene ribe · Čamdžina ribarska tajna</small>`,[['Hvala, Čamdže!',closePanel]])
+        }])
+      }else{
+        actions.push(['Prati ribarski zadatak',()=>{player.story='camdzeQuest';closePanel();leaveRoom()}])
+      }
+    }
+    const greeting=stage===3
+      ?'Dobro došao nazad, kralju Modračkog jezera! Tava cvrči, pržena riba je vrela — ovdje ionako ne pravimo ništa drugo!'
+      :'Dobro došao u Restoran Čamdže! Na meniju imamo samo jednu stvar — svježe prženu ribu s našeg jezera. Najbolja u cijeloj Bosnaei!'
+    dialog('RESTORAN ČAMDŽE · OBALA MODRAČKOG JEZERA','Gazda Čamdže',`<p>„${greeting}“</p>${extra}<p>Novčići: ${player.coins} · Pržena riba u torbi: ${player.friedFish||0}</p>`,[...actions,['Zbogom',closePanel]])
+    const firstBtn=article.querySelector('button')
+    if(firstBtn)firstBtn.disabled=player.coins<7
+    return
   }
   const fish=role==='fish',price=fish?5:4
   say(fish?'Jutros sam išla na Bistaračko jezero. Smuđ je svjež. Ako ti šta šapne, ne odgovaraj.':'Od ove trave i mrtav bi ustao. Mada, na starom groblju već imamo takvih.',[
@@ -720,6 +787,22 @@ function lukavacLandscape(){
   fires.push([3752,2316]);smoke.push([3752,2308])
   torch(3690,2312);torch(3815,2318)
 
+  // Restoran Čamdže lakeside fishing terrace, drying nets, lanterns & moored boats on Modračko jezero!
+  const netRack=sprite(46,42,()=>{
+    box(-18,-32,3,32,wood);box(15,-32,3,32,wood);box(-20,-32,40,3,'#9e7346')
+    for(let i=-15;i<=15;i+=5)line(i,-30,i+2,-5,'#d4c6a199',1)
+    for(let y=-26;y<=-8;y+=5)line(-16,y,16,y+2,'#c7b89288',1)
+    for(const fx of [-8,5])oval(fx,-16,4,2,'#96b8ab')
+  })
+  place(netRack,8945,5220,16,6);place(netRack,9085,5170,16,6)
+  const lakeTable=sprite(36,28,()=>{
+    oval(0,-4,14,7,wood);oval(0,-6,13,6,'#966338')
+    oval(-3,-7,5,2,'#d9842b');oval(5,-6,3,2,'#c99c4e')
+  })
+  place(lakeTable,8968,5250,12,6);place(lakeTable,9058,5240,12,6)
+  torch(8960,5195);torch(9070,5195);torch(9092,5255)
+  smoke.push([9046,5094])
+
   // Wheat fields scattered across fertile valleys (pooled wheat tuft sprite!)
   const wheatImg=sprite(18,18,()=>{
     for(let k=0;k<8;k++){
@@ -796,6 +879,17 @@ function drawBijeloMore(visible){
 
 function drawLukavac(visible){
   drawBijeloMore(visible)
+  // Moored wooden fishing rowboats gently bobbing on Modračko jezero near Restoran Čamdže!
+  for(const [bx,by,ph] of [[9160,5320,0],[9020,5470,2.1],[9360,5120,4.2]]){
+    if(!visible(bx,by))continue
+    const bob=Math.sin(now*2+ph)*1.8
+    ring(bx,by+4,22+Math.sin(now*2.2+ph)*3,'#9ee6e855')
+    c.save();c.translate(Math.round(bx),Math.round(by+bob))
+    poly(ink,-22,-4,22,-4,14,6,-14,6)
+    poly('#6e4426',-20,-3,20,-3,13,5,-13,5)
+    box(-14,-3,28,2,'#a87444');box(-8,-3,3,7,wood);box(5,-3,3,7,wood)
+    line(-4,-2,-15,-12,'#c99a5e',2);c.restore()
+  }
   for(const [i,person] of townsfolk.entries()){
     const {x,y,img}=person
     if(!visible(x,y))continue
