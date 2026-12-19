@@ -259,6 +259,7 @@ function wildlife(){
 
 function monsterAggroSound(m){
   if(m.tpl?.isBandit){sound('sword-draw',m,.46,.92);return sound('swing-heavy',m,.44,.88,.08)}
+  if(m.tpl?.isCrab){sound('chill',m,.38,.78);return sound('wood-hit',m,.44,1.35,.06)}
   if(m.kind==='bear'||m.kind==='bauk')return sound('roar-bear',m,.48,m.kind==='bauk'?.82:1)
   if(m.kind==='werewolf')return sound('roar-werewolf',m,.52,1)
   if(m.tpl?.isMine){sfxSteam(.08);return sound('metal-ring',m,.38,.78)}
@@ -274,6 +275,13 @@ function monsterAttack(m){
     sound('slash',m,special?.52:.38,special?.88:1,.08)
     sound(blocked?'block':'impact',m,special?.56:.4,special?.8:1,impactTime)
     if(m.warning==='charge')sound('sword-draw',m,.42,.88,.82)
+    return
+  }
+  if(m.tpl?.isCrab){
+    sound('wood-hit',m,.44,1.42)
+    sound(special?'chill':'bite',m,special?.52:.4,special?.72:1.1,.07)
+    sound(blocked?'block':'impact',m,special?.56:.4,special?.82:1,impactTime)
+    if(m.warning==='chill')sound('chill',m,.36,.74,.8)
     return
   }
   if(m.tpl?.isMine){sfxSteam(special?.11:.06);sound('metal-ring',m,.34,.75,.08)}
@@ -317,6 +325,7 @@ function desiredMusicZone(){
   if(typeof deathvetak!=='undefined'&&distance(player,deathvetak)<480)return 'deathvetak'
   if(typeof graveyard!=='undefined'&&distance(player,graveyard)<360)return 'spooky'
   if(typeof huskici!=='undefined'&&distance(player,huskici)<460)return 'spooky'
+  if(typeof bijeloMore!=='undefined'&&distance(player,bijeloMore)<680)return 'spooky'
   if(player.x>1780&&player.x<2680&&player.y>350&&player.y<1120)return 'spooky'
   return 'overworld'
 }

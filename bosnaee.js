@@ -749,7 +749,53 @@ const deathvetakFolk=[
   {x:1440,y:5695,v:0,r:44,sp:.51,line:'„Pozdravi načelnika u Lukavcu!“'}
 ]
 
+// Floating bones, skulls, and ribcages bobbing on the toxic white water of Bijelo More!
+const bijeloBones=(()=>{
+  const list=[]
+  let s=5519
+  const r=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)
+  for(let i=0;i<56;i++){
+    const a=r()*6.28,d=i<28?(.58+r()*.33):Math.sqrt(r())*.72
+    const x=bijeloMore.x+Math.cos(a)*430*d
+    const y=bijeloMore.y+Math.sin(a)*290*d
+    list.push({x,y,kind:i%3,phase:r()*6.28,dir:r()<.5?-1:1})
+  }
+  return list
+})()
+function drawBijeloMore(visible){
+  for(const b of bijeloBones){
+    if(!visible(b.x,b.y))continue
+    const bob=Math.sin(now*1.9+b.phase)*1.6
+    const x=b.x,y=b.y+bob
+    // Caustic pale-green toxic ring around floating remains
+    ring(b.x,b.y+3,11+Math.sin(now*2.4+b.phase)*2.5,'#48b88599')
+    c.save();c.translate(Math.round(x),Math.round(y));c.scale(b.dir,1)
+    if(b.kind===0){
+      // Floating bleached skull half-submerged in toxic white water
+      oval(0,-1,8,7,'#2c3834');oval(0,-2,6,5,'#f5f3e8')
+      box(-4,-2,2,2,'#141c19');box(1,-2,2,2,'#141c19')
+      box(-1,0,1,2,'#242f2b');box(-4,2,7,2,'#d0cfc2')
+      for(let tx=-3;tx<=2;tx+=2)box(tx,2,1,2,'#34403c')
+    }else if(b.kind===1){
+      // Half-submerged skeletal ribcage floating on the surface
+      line(-10,0,10,-1,'#2c3834',5);line(-9,-1,9,-2,'#f2efe3',2)
+      for(const rx of [-6,-2,2,6]){
+        line(rx,-1,rx-1,-8,'#2c3834',4);line(rx,-1,rx-1,-7,'#faf8ee',2)
+      }
+    }else{
+      // Crossed floating femurs & vertebrae
+      line(-11,2,10,-4,'#2c3834',5);line(-10,1,9,-5,'#f4f1e4',2)
+      line(-7,-5,9,2,'#2c3834',5);line(-6,-6,8,1,'#e6e3d5',2)
+      oval(-10,1,2,2,'#faf9f0');oval(9,-5,2,2,'#faf9f0')
+    }
+    // Toxic green scum bubble right next to the bones
+    if(Math.sin(now*3+b.phase)>.3)oval(9,2,2.5,1.5,'#72e8a8cc')
+    c.restore()
+  }
+}
+
 function drawLukavac(visible){
+  drawBijeloMore(visible)
   for(const [i,person] of townsfolk.entries()){
     const {x,y,img}=person
     if(!visible(x,y))continue

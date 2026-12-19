@@ -6,7 +6,7 @@ const den={x:2180,y:700}
 const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   helm:false,sword:'sword',armor:false,shield:false,boots:false,owned:['sword'],
   pelt:0,fang:0,silverPelt:0,brooch:0,tusk:0,peltsSold:0,metHasan:false,
-  bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,banditLoot:0,juteRelic:0,
+  bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,banditLoot:0,krecnjakClaw:0,juteRelic:0,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
   buffTurns:0,buffAtk:0,buffDef:0,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
@@ -163,7 +163,8 @@ function region(){
   if(distance(player,stones)<220)return 'Vilino kolo'
   if(distance(player,graveyard)<280)return 'Staro groblje'
   if(distance(player,huskici)<380)return 'Huskići'
-  if(inSwamp(player.x,player.y)>.22)return player.x<2800?'Zlatna močvara':'Tamna bara'
+  if(inBijeloMore(player.x,player.y)>.18)return 'Bijelo More'
+  if(inSwamp(player.x,player.y)>.22)return 'Zlatna močvara'
   if(player.y>=4300)return player.x<2800?'Šuma Deathvetka':player.x<6200?'Tamna dolina':'Južna lukavačka polja'
   if(player.y>=1900)return player.x<1750?'Zlatni rit':player.x<4600?'Huskići':player.x<7100?'Zagorska brda':'Lukavačka ravnica'
   if(player.x>=2600)return player.x<4100?'Srebreno jezero':player.x<5600?'Perunovi klanci':'Gornja brda'
@@ -627,9 +628,10 @@ const dens=[
   // Zlatni rit & Deathvetak wilds (SW quadrant — Tier 3-5)
   [520,2240,'boar',3],[1360,2650,'vodonoj',3],[1480,3680,'bear',4],[2350,3480,'lesnik',4],
   [1460,4620,'bauk',4],[2380,4780,'werewolf',5],[920,5620,'bear',4],[2020,6040,'bauk',5],
-  // Tamna dolina (Deep South — Tier 5 apex beasts!)
+  // Tamna dolina & Bijelo More toxic shore (Deep South — Tier 5 apex beasts & Krečnjaci!)
   [3350,4960,'bauk',5],[4280,4720,'werewolf',5],[5250,4820,'lesnik',5],[6180,4760,'werewolf',5],
-  [3950,5820,'werewolf',5],[5860,5720,'bauk',5],[7080,5850,'werewolf',5]
+  [3950,5820,'werewolf',5],[4460,5480,'krecnjak',5],[4740,5260,'krecnjak',5],[5240,5280,'krecnjak',5],
+  [5480,5660,'krecnjak',5],[4960,6020,'krecnjak',5],[5860,5720,'bauk',5],[7080,5850,'werewolf',5]
 ]
 
 function spawnDens(respawn=false){
@@ -1000,7 +1002,11 @@ function bakeMap(){
       const l=lake(wx,wy)
       const i=(y*aw+x)*4
       if(l<1){
-        p[i]=22;p[i+1]=64;p[i+2]=76
+        if(Math.hypot(wx-bijeloMore.x,wy-bijeloMore.y)<540){
+          p[i]=224;p[i+1]=238;p[i+2]=232
+        }else{
+          p[i]=22;p[i+1]=64;p[i+2]=76
+        }
       }else{
         const [dr,dg,db]=biomeTint(wx,wy)
         const n=vnoise(wx,wy,120)*18
@@ -1029,6 +1035,8 @@ function bakeMap(){
     g.beginPath();g.arc(sx/ATLAS_SCALE,sy/ATLAS_SCALE,sr/ATLAS_SCALE,0,Math.PI*2)
     g.fillStyle='#2a664638';g.fill()
   }
+  g.beginPath();g.arc(bijeloMore.x/ATLAS_SCALE,bijeloMore.y/ATLAS_SCALE,bijeloMore.r/ATLAS_SCALE,0,Math.PI*2)
+  g.fillStyle='#e4f2ec48';g.fill()
   for(const [sx,sy,rad,col] of [
     [X,Y,22,'#ffe19c33'],[lukavac.x,lukavac.y,36,'#ffe19c33'],
     [deathvetak.x,deathvetak.y,30,'#8ef07a33'],[macanMarija.x,macanMarija.y,18,'#ff9b6a33'],
@@ -1096,7 +1104,7 @@ function paintMap(canvas,full){
       [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[8940,4520,'Macan Marija'],
       [7160,4960,'Staro groblje'],[8080,5540,'Vilino kolo'],[1550,5400,'Deathvetak'],
-      [4950,5420,'Tamna bara']
+      [4950,5420,'Bijelo More']
     ])g.fillText(name,wx*z,wy*z)
     g.shadowBlur=0
   }
@@ -1395,6 +1403,24 @@ function render(dt=0){
       const fy=camY+((j*127+Math.cos(now*1.1+j)*34+h)%h)
       glow(fx,fy,16+Math.sin(now*4+j)*4,'#7cffb555')
       box(fx,fy,2,2,'#d6ffe8')
+    }
+    c.restore()
+  }
+  const bmFog=inBijeloMore(player.x,player.y)
+  if(bmFog>.12){
+    c.save();c.globalAlpha=Math.min(.78,bmFog*1.05)
+    box(camX,camY,w,h,'#d6ece424')
+    for(let j=0;j<6;j++){
+      const wx=camX+((now*8+j*163)%(w+140))-70
+      const wy=camY+((j*109+Math.sin(now*.8+j)*24)%h)
+      glow(wx,wy,92,'#e6f8f030')
+    }
+    // Toxic caustic vapor bubbles drifting up from Bijelo More
+    for(let j=0;j<7;j++){
+      const bx=camX+((j*177+Math.sin(now*.7+j*2)*36+w)%w)
+      const by=camY+((h-(now*16+j*95)%h))
+      glow(bx,by,12,'#9affcc44')
+      oval(bx,by,2.5,2.5,'#e9fff4aa')
     }
     c.restore()
   }

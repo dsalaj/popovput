@@ -164,7 +164,7 @@ const lakeDefs=[
   [3420,3580,350,250,''],
   [5900,3650,420,360,'Zagorsko jezero'],
   [8150,1450,390,460,'Bistaračko jezero'],
-  [4950,5650,450,310,''],
+  [4950,5650,450,310,'Bijelo More'],
   [9580,5450,380,280,''],
   [2750,5850,290,210,'']
 ]
@@ -272,8 +272,7 @@ function vnoise(x,y,s){
 
 // Swamp zones: [cx, cy, radius, name]
 const swamps=[
-  [1060,3160,780,'Zlatna močvara'],
-  [4950,5580,820,'Tamna bara']
+  [1060,3160,780,'Zlatna močvara']
 ]
 function inSwamp(x,y){
   let s=0
@@ -282,6 +281,12 @@ function inSwamp(x,y){
     if(d<sr)s=Math.max(s,1-d/sr)
   }
   return s
+}
+// Bijelo More — toxic white alkaline soda-lime lake & bleached wasteland
+const bijeloMore={x:4950,y:5650,r:860}
+function inBijeloMore(x,y){
+  const d=Math.hypot(x-bijeloMore.x,y-bijeloMore.y)
+  return d<bijeloMore.r?1-d/bijeloMore.r:0
 }
 
 // Wildflower meadows: [cx, cy, radius]
@@ -295,7 +300,7 @@ const streams=[
   [[8100,1880],[7920,2240],[7640,2580],[7440,3020],[7280,3420],[6920,3640],[6580,3680],[6280,3670]],
   // Lužanski potočić: Crno jezero hills -> Zlatna močvara / Zlatno jezero
   [[620,1150],[660,1520],[740,1920],[720,2340],[790,2680],[820,2860]],
-  // Tamni potok: Tamna bara -> Tamna dolina -> Deathvetak lake
+  // Bijeli potok: Bijelo More -> Tamna dolina -> Deathvetak lake
   [[4540,5640],[4180,5540],[3820,5660],[3460,5740],[3160,5820],[2960,5840]],
   // Srebreni potok: Srebreno jezero -> Perunovi klanci -> Huskići
   [[3580,1040],[3820,1380],[4180,1680],[4520,2040],[4780,2480],[4940,2960],[5220,3340],[5540,3540]]
@@ -340,6 +345,9 @@ function biomeTint(wx,wy){
   // Swamp murky olive-teal bog tint
   const sw=inSwamp(wx,wy)
   if(sw>0){r-=sw*24;g-=sw*10;b+=sw*6}
+  // Bijelo More bleached chalky toxic lime-dust shore
+  const bm=inBijeloMore(wx,wy)
+  if(bm>0){r+=bm*96;g+=bm*94;b+=bm*106}
   // Deathvetak lush forest-mossy SW corner
   const dDev=Math.hypot(wx-1550,wy-5650)
   const dev=Math.max(0,1-dDev/920)
@@ -398,6 +406,7 @@ function getChunk(cx,cy){
   const nearGrave=7160+480>=left&&7160-480<=right&&4760+480>=top&&4760-480<=bottom
   const chunkSwamps=swamps.filter(([sx,sy,sr])=>sx+sr>=left&&sx-sr<=right&&sy+sr>=top&&sy-sr<=bottom)
   const hasSwamp=chunkSwamps.length>0
+  const nearBM=bijeloMore.x+bijeloMore.r>=left&&bijeloMore.x-bijeloMore.r<=right&&bijeloMore.y+bijeloMore.r>=top&&bijeloMore.y-bijeloMore.r<=bottom
   const chunkMeadows=meadows.filter(([mx,my,mr])=>mx+mr>=left&&mx-mr<=right&&my+mr>=top&&my-mr<=bottom)
   const hasMeadow=chunkMeadows.length>0
   const fastLake=(wx,wy)=>{
@@ -421,7 +430,13 @@ function getChunk(cx,cy){
       const i=(y*CHUNK_W+x)*4
       if(l<1){
         const wave=vnoise(wx*.15,wy,3.5)*18+rnd(6)+Math.pow(l,9)*38
-        if(hasSwamp){
+        if(nearBM&&Math.hypot(wx-bijeloMore.x,wy-bijeloMore.y)<560){
+          // Toxic chalk-white alkaline water of Bijelo More!
+          const rim=Math.pow(l,6)*24
+          p[i]=Math.min(255,204+wave*.62+rim)
+          p[i+1]=Math.min(255,222+wave*.58+rim*.9)
+          p[i+2]=Math.min(255,214+wave*.58+rim*.8)
+        }else if(hasSwamp){
           p[i]=18+wave*.4;p[i+1]=52+wave*.85;p[i+2]=42+wave*.55
         }else{
           p[i]=13+wave*.46;p[i+1]=47+wave;p[i+2]=57+wave
@@ -433,6 +448,13 @@ function getChunk(cx,cy){
           let sw=0
           for(const [sx,sy,sr] of chunkSwamps){const d=Math.hypot(wx-sx,wy-sy);if(d<sr)sw=Math.max(sw,1-d/sr)}
           if(sw>0){dr-=sw*24;dg-=sw*10;db+=sw*6}
+        }
+        if(nearBM){
+          const d=Math.hypot(wx-bijeloMore.x,wy-bijeloMore.y)
+          if(d<bijeloMore.r){
+            const bm=Math.pow(1-d/bijeloMore.r,.85)
+            dr+=bm*108;dg+=bm*106;db+=bm*118
+          }
         }
         if(nearSik||nearLukR){
           const d=Math.min(nearSik?Math.hypot(wx-6250,wy-1180):9999,nearLukR?Math.hypot(wx-9350,wy-2680):9999)
@@ -476,15 +498,35 @@ function getChunk(cx,cy){
       if(ripples.length<40)ripples.push([wx,wy])
     }
   }
+  // Toxic milky-white caustic puddles along the bleached shore of Bijelo More!
+  if(nearBM){
+    for(let j=0;j<24;j++){
+      const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly
+      if(hasLakes&&fastLake(wx,wy)<1.04)continue
+      if(onRoad(wx,wy))continue
+      const bm=inBijeloMore(wx,wy)
+      if(bm<.22)continue
+      const rw=10+rnd(22),rh=6+rnd(12)
+      oval(lx,ly,rw+3,rh+2,'#a4b0aa99')
+      oval(lx,ly,rw,rh,'#dceae5')
+      oval(lx-2,ly-1,rw*.7,rh*.55,'#f4fcf8')
+      if(rnd()<.45)oval(lx+rnd(rw)-rw/2,ly,2,2,'#9bf2c6aa')
+      if(ripples.length<40)ripples.push([wx,wy])
+    }
+  }
   // Grass tufts, wildflowers, rocks, water sheen
   for(let i=0;i<4500;i++){
     const lx=rnd(CHUNK_W),ly=rnd(CHUNK_H),wx=left+lx,wy=top+ly,l=hasLakes?fastLake(wx,wy):2
+    const isBM=nearBM&&Math.hypot(wx-bijeloMore.x,wy-bijeloMore.y)<bijeloMore.r*.85
     if(l<.99){
-      box(lx,ly,rnd(13),1,pick(hasSwamp?['#74a87d2e','#0b211938','#9bc28f1a']:['#a1decc29','#051e2933','#c6ddd811']))
+      box(lx,ly,rnd(13),1,pick(isBM?['#ffffff55','#b2f5cf44','#dcebe633']:hasSwamp?['#74a87d2e','#0b211938','#9bc28f1a']:['#a1decc29','#051e2933','#c6ddd811']))
       if(rnd()<.05&&ripples.length<40)ripples.push([wx,wy])
     }else if(l<1.035){
-      if(l<1.005)box(lx,ly,6,1,hasSwamp?'#789c6a88':'#bad1ad88')
+      if(l<1.005)box(lx,ly,6,1,isBM?'#f4faf7cc':hasSwamp?'#789c6a88':'#bad1ad88')
+      else if(isBM){oval(lx,ly,3+rnd(5),2+rnd(3),'#c6d1cc');oval(lx-1,ly-1,2+rnd(3),1+rnd(2),'#eef4f1')}
       else rock(lx,ly,2+rnd(6))
+    }else if(isBM){
+      if(rnd()<.35)box(lx,ly,1+rnd(3),1+rnd(2),pick(['#d6ded988','#a8b5af77','#eef3f066','#8ea19866']))
     }else{
       const col=pick(hasSwamp?['#14241a99','#233d28aa','#4d6b3b99','#375232','#6b7a4266']:['#151e1899','#222f1baa','#94903e99','#717c36','#cead4966'])
       for(let m=0;m<3;m++)box(lx+rnd(5),ly-rnd(3),1,1+rnd(3),col)
@@ -711,6 +753,7 @@ function forest(x,y,r,n,dark=false){
     if(u>6960&&u<7380&&v>4580&&v<4940)continue
     if(Math.hypot(u-6250,v-1180)<160||Math.hypot(u-9350,v-2680)<160)continue
     if(Math.hypot(u-3750,v-2350)<185)continue
+    if(inBijeloMore(u,v)>.28)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false
     for(let dx=-20;dx<=20;dx+=10)for(let dy=-20;dy<=20;dy+=10)if(onRoad(u+dx,v+dy))nearRoad=true
@@ -869,7 +912,7 @@ function landscape(){
     oval(0,-20,10,4,'#181a1d');oval(-3,-21,6,3,'#2f343a');box(2,-21,2,2,'#ff7b24')
     for(const wx of [-9,9]){oval(wx,-3,4,4,ink);oval(wx,-3,2,2,'#828c94')}
   })
-  // Cattail reeds & swamp willows in Zlatna močvara & Tamna bara
+  // Cattail reeds & swamp willows in Zlatna močvara
   for(const [sx,sy,sr] of swamps){
     forest(sx,sy,sr*.9,75,false)
     for(let i=0;i<70;i++){
@@ -877,6 +920,26 @@ function landscape(){
       if(lake(u,v)<1.01||onRoad(u,v))continue
       place(cattailsImg,u,v)
     }
+  }
+  // Bleached dead skeletal trees & shore bone piles around toxic Bijelo More!
+  const deadTreeImg=sprite(76,104,()=>{
+    for(const rx of [-12,-4,5,13])line(0,-4,rx,2,'#9aa6a1',3)
+    box(-4,-58,8,58,'#7c8782');box(-3,-58,3,58,'#d4ddd9')
+    for(const [dx,dy,tx,ty] of [[-3,-44,-26,-64],[3,-40,25,-58],[-2,-54,-18,-80],[2,-52,16,-78],[0,-58,3,-86]]){
+      line(dx,dy,tx,ty,'#6e7874',3);line(dx,dy,tx,ty,'#dce4e0',1)
+    }
+  })
+  const shoreBonesImg=sprite(34,20,()=>{
+    oval(0,-2,12,4,'#89999266')
+    line(-9,-2,8,-5,'#ebe9df',2);line(-7,-6,9,-1,'#d5d2c5',2)
+    oval(-8,-2,2,2,'#f7f5ed');oval(8,-5,2,2,'#f7f5ed')
+    oval(2,-6,4,4,'#dedbd0');oval(2,-7,3,3,'#f7f5ed')
+    box(0,-7,1,1,ink);box(3,-7,1,1,ink)
+  })
+  for(let i=0;i<34;i++){
+    const a=rnd(6.28),d=470+rnd(330),u=bijeloMore.x+Math.cos(a)*d,v=bijeloMore.y+Math.sin(a)*d*.72
+    if(lake(u,v)<1.05||onRoad(u,v))continue
+    place(i%2?deadTreeImg:shoreBonesImg,u,v,i%2?6:0,i%2?6:0)
   }
   // Cattails & river rocks along stream banks
   for(const st of streams)for(let i=1;i<st.length;i++){

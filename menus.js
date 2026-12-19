@@ -411,6 +411,7 @@ const wares={
   coalOre:{name:'Ugljena ruda',price:9,description:'Crni sjajni ugalj iz rudnika PK Šikulje.'},
   coalCore:{name:'Ugljeno jezgro',price:16,description:'Užareno srce kotla korlačanskog ložača.'},
   banditLoot:{name:'Razbojnički ćemer',price:12,description:'Teški kožni ćemer otet od razbojnika sa sjekirama iz Huskića.'},
+  krecnjakClaw:{name:'Krečnjačka kliješta',price:15,description:'Bijela, krečom okamenjena kliješta krabe iz otrovnog Bijelog Mora.'},
   juteRelic:{name:'Jutana relikvija',price:24,description:'Zlatom prošivena vreća Jutanog Boga.'}
 }
 function visitTrader(){

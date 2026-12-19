@@ -551,6 +551,55 @@ function makeWerewolves(){return [0,1,2,3].map(step=>sprite(66,70,()=>{
   glow(-1,-47,14,'#ff332255')
 }))}
 
+function makeKrecnjaks(){return [0,1,2,3].map(step=>sprite(74,56,()=>{
+  const sway=Math.sin(step*Math.PI/2)*3
+  const snap=Math.sin(step*Math.PI/2)*4
+  // 8 articulated spiky chalk-white crab legs scuttling on both sides
+  for(const s of [-1,1]){
+    for(let k=0;k<4;k++){
+      const phase=Math.sin(step*1.57+k*1.7+(s<0?0:Math.PI))*4
+      const lx=s*(11+k*2),ly=-16+k*3
+      const kx=s*(21+k*3),ky=-22+k*4+phase*.5
+      const fx=s*(25+k*3)+phase,fy=-3+k*1.2
+      line(lx,ly,kx,ky,ink,5);line(kx,ky,fx,fy,ink,4)
+      line(lx,ly,kx,ky,'#c9d6d1',3);line(kx,ky,fx,fy,'#eef5f2',2)
+      box(fx-1,fy-1,3,2,'#6b7f7b')
+    }
+  }
+  c.translate(0,Math.abs(sway)*.45)
+  // Heavy jagged calcified limestone crab carapace
+  oval(0,-20,21,13,ink)
+  oval(0,-21,19,11,'#b5c4bf')
+  oval(-2,-23,16,9,'#e5efeb')
+  oval(-4,-25,11,5,'#f7fcf9')
+  // Jagged limestone spikes & toxic caustic cracks along the white shell
+  for(const sx of [-12,-5,2,9]){
+    poly('#879c97',sx-3,-28,sx,-35+Math.abs(sx)*.15,sx+3,-28)
+    line(sx,-34+Math.abs(sx)*.15,sx-1,-28,'#ffffff',1)
+  }
+  line(-11,-20,-3,-16,'#68d9aa',2);line(4,-23,12,-18,'#68d9aa',1)
+  // Two massive serrated bone-white pincers snapping forward!
+  for(const s of [-1,1]){
+    const px=s*19,py=-11+s*snap*.3
+    line(s*13,-15,px,py,ink,6);line(s*13,-15,px,py,'#dce8e3',4)
+    // Upper & lower claw halves snapping open/closed
+    const gap=Math.abs(snap)*.55
+    poly(ink,px-s*2,py-2,px+s*14,py-9-gap,px+s*11,py+1-gap,px-s*2,py+2)
+    poly('#eef6f3',px-s*1,py-1,px+s*12,py-8-gap,px+s*10,py-gap,px-s*1,py+1)
+    poly(ink,px-s*2,py+1,px+s*12,py+4+gap,px+s*7,py+9+gap,px-s*2,py+4)
+    poly('#cad8d3',px-s*1,py+2,px+s*10,py+4+gap,px+s*6,py+8+gap,px-s*1,py+3)
+    // Caustic lime-green venom glint on claw tips
+    box(px+s*11,py-8-gap,2,2,'#9effb5')
+  }
+  // Eyestalks & glowing toxic lime eyes + foaming mandibles
+  for(const s of [-1,1]){
+    box(s*6-2,-29,4,6,ink);box(s*6-1,-28,2,4,'#d9e6e1')
+    box(s*6-2,-29,4,3,'#9bff70');box(s*6-1,-29,2,1,'#f2ffcf')
+  }
+  glow(0,-27,16,'#7bffa844')
+  for(let mx=-6;mx<=6;mx+=3)box(mx,-12,2,3,'#78e8b4')
+}))}
+
 function makeBandits(){return [0,1,2,3].map(step=>sprite(58,64,()=>{
   const sway=Math.sin(step*Math.PI/2)*3
   // Dark ragged highwayman cloak behind shoulders
@@ -705,6 +754,7 @@ const monsterTemplates={
   bauk:lazyTpl({name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},makeBauks),
   werewolf:lazyTpl({name:'Vukodlak',drop:'wereFang',special:'leap',warning:'Rastrganje!',color:'#ff7a6b',pitch:.8,baseHP:118,hpPerLv:22,baseAtk:15,atkPerLv:2.3,specBonus:13,tough:3,xp:48,coins:0,isHeavy:true},makeWerewolves),
   bandit:lazyTpl({name:'Razbojnik iz Huskića',drop:'banditLoot',special:'charge',warning:'Sjekira!',color:'#ff8357',pitch:.9,baseHP:76,hpPerLv:15,baseAtk:11,atkPerLv:1.8,specBonus:10,tough:3,xp:44,coins:6,isBandit:true},makeBandits),
+  krecnjak:lazyTpl({name:'Krečnjak',drop:'krecnjakClaw',special:'chill',warning:'Lužina!',color:'#a6ffcf',pitch:.7,baseHP:112,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:13,tough:5,xp:52,coins:4,isCrab:true,isHeavy:true},makeKrecnjaks),
   shellThief:lazyTpl({name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},makeShellThieves),
   korlacan:lazyTpl({name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,0))),
   stoker:lazyTpl({name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,1))),
@@ -893,6 +943,14 @@ function icon(name){
     }else if(name==='coalCore'){
       oval(0,0,11,11,'#24282e');oval(0,0,8,8,'#b33610')
       oval(0,0,5,5,'#ff8c24');oval(-1,-1,2,2,'#fff6b3');glow(0,0,14,'#ff6e1988')
+    }else if(name==='krecnjakClaw'){
+      // Bleached white serrated limestone crab pincer (Krečnjačka kliješta)
+      poly(ink,-12,11,-4,-3,10,-13,13,-4,2,5,-7,13)
+      poly('#c5d4cf',-10,10,-3,-2,9,-11,11,-4,1,4,-6,11)
+      poly('#f2faf7',-8,8,-2,-2,8,-10,7,-4,-1,2)
+      poly(ink,-3,3,12,2,10,11,-5,10)
+      poly('#dbe8e3',-2,4,10,3,9,9,-4,9)
+      line(3,-7,9,-11,'#9effbd',2);glow(4,-4,11,'#8affb844')
     }else if(name==='banditLoot'){
       // Studded leather outlaw coin-belt pouch (Razbojnički ćemer)
       oval(0,3,11,10,'#3b1c17');oval(0,3,9,8,'#783924')
@@ -943,5 +1001,5 @@ const icons=Object.fromEntries([
   'sword','steelSword','hunterAxe','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
   'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
-  'shell','coalOre','coalCore','banditLoot','juteRelic','power'
+  'shell','coalOre','coalCore','banditLoot','krecnjakClaw','juteRelic','power'
 ].map(n=>[n,icon(n)]))
