@@ -202,7 +202,7 @@ function renderTutorialCard(){
     $('tutTitle').textContent='Otključan: Snažan udar!'
     $('tutBody').innerHTML=`<p>Dostigao si <b>3. nivo</b> i savladao novu borbenu vještinu — <b>Snažan udar [4 / F]</b>!</p>
       <div class="tut-grid">
-        <div class="tut-box"><strong>Snažan udar (3 SP)</strong>Nanosi <b>1.65× štete</b> (sa KROCOM čak <b>1.8× i +6 zdravlja</b>) i u potpunosti <b>probija oklop</b> medvjeda, razbojnika, Korlačana i Krečnjaka.</div>
+        <div class="tut-box"><strong>Snažan udar (3 SP)</strong>Nanosi <b>1.65× štete</b> (sa KROCOM čak <b>1.8× i +6 zdravlja</b>) i u potpunosti <b>probija oklop</b> medvjeda, razbojnika, Korlaćana i Krečnjaka.</div>
         <div class="tut-box"><strong>Pazi na izdržljivost!</strong>Dijeli istu cijenu (<b>3 SP</b>) sa <b>Odbranom</b>. Provjeri prvo sprema li zvijer specijalan napad prije nego što potrošiš SP na Udar!</div>
       </div>`
     $('tutDots').innerHTML=''
@@ -249,8 +249,8 @@ const goals=['Razgovaraj sa starcem Milutinom.','Pronađi sivog predvodnika i nj
 const act2Goals=[
   'Sjedni u kola kod krčme u Donjem Lugu i otputuj u Lukavac.',
   'Javi se načelniku Dževadu Mujkiću u Opštini u Lukavcu.',
-  'Raspitaj se kod Hrnje u kafani „Lovac“ o Korlačanima i rudnicima.',
-  'Uđi u PK Šikulje sjeverozapadno od Lukavca i porazi korlačanskog ložača.',
+  'Raspitaj se kod Hrnje u kafani „Lovac“ o Korlaćanima i rudnicima.',
+  'Uđi u PK Šikulje sjeverozapadno od Lukavca i porazi korlaćanskog ložača.',
   'Siđi u duboki PK Lukavačka Rijeka i osvoji KROCU od Žreca Jutanog Boga.',
   'Sjenka nad Lukavcem je razbijena — KROCA je tvoja!'
 ]
@@ -467,7 +467,7 @@ function talk(){
       message('Kola za Lukavac čekaju kod krčme! Novi zadatak: Sjenka nad Lukavcem.')
     }]])
   }else{
-    const act2=player.quest===4&&act2Stage()<2?'<p class="recipe">„Nego, sinko… iz Lukavca stižu crne vijesti. Noću se nad rudnicima diže dim, a Korlačani silaze u dolinu. Sjedi u kola kod krčme i javi se načelniku Dževadu.“</p>':''
+    const act2=player.quest===4&&act2Stage()<2?'<p class="recipe">„Nego, sinko… iz Lukavca stižu crne vijesti. Noću se nad rudnicima diže dim, a Korlaćani silaze u dolinu. Sjedi u kola kod krčme i javi se načelniku Dževadu.“</p>':''
     dialog('DONJI LUG','Starac Milutin',`${speech(player.quest===4?'milutin-road':'milutin-trail')}${act2}<p>Novčići: ${player.coins}</p>`,[
       ['Odmori se',()=>{heal();player.sp=maxSP();closePanel();message('Odmorio si se kraj vatre.')}],
       ['Gdje je kovač?',()=>{closePanel();select(buildings.find(b=>b.kind==='smith'&&!b.role))}],
@@ -839,7 +839,7 @@ const dens=[
   // Sevap jezero & Perunovi klanci (Tier 3 — Bears, Lesniks, Spirits)
   [2920,420,'wolf',3],[3520,520,'vodonoj',3],[4250,480,'bear',3],[4880,760,'lesnik',3],
   [3180,1280,'bear',3],[4320,1360,'drekavac',3],[5120,1240,'bear',3],
-  // Gornja brda & approach to PK Šikulje (Tier 4 — Bears, Bauks, Korlačan scouts)
+  // Gornja brda & approach to PK Šikulje (Tier 4 — Bears, Bauks, Korlaćan scouts)
   [5750,1080,'korlacan',4],[6680,1320,'korlacan',4],[7020,920,'bear',4],[7480,1640,'vodonoj',4],
   // Huskići (roadside camp of 3 tough Lv.4+ axe bandits!) & Zagorska brda
   [2880,2100,'bear',3],[3700,2340,'bandit',4],[3755,2365,'bandit',4],[3810,2345,'bandit',4],[4680,2640,'boar',3],[5450,2780,'bear',4],
@@ -1314,7 +1314,7 @@ function tick(){
             message('Lužina Krečnjaka nagriza oklop (−3 odbrane na 2 poteza)!')
           }else if(m.kind==='vodonoj'||m.kind==='lesnik'){
             player.slowTurns=2
-            message(`${m.kind==='vodonoj'?'Val Vodonoja':'Korijen lesnika'} te usporio na 2 poteza!`)
+            message(`${m.kind==='vodonoj'?'Val Vodanoja':'Korijen lesnika'} te usporio na 2 poteza!`)
           }
         }
       }else{
@@ -1495,7 +1495,7 @@ const mapLegend=`<div class="map-legend">${[['#ffffed','Ti'],['#ffd250','Cilj'],
 function openMap(){
   if(activeDungeon){
     dialog('RUDNIČKA KARTA',activeDungeon.name,
-      `<canvas id="atlas" width="720" height="480"></canvas><p>Bijela tačka si ti, crvene su Korlačani, plava je izlaz na površinu, zlatna je Oltar Jutanog Boga.</p>`,
+      `<canvas id="atlas" width="720" height="480"></canvas><p>Bijela tačka si ti, crvene su Korlaćani, plava je izlaz na površinu, zlatna je Oltar Jutanog Boga.</p>`,
       [['Izađi iz rudnika',()=>{closePanel();exitDungeon()}],['Zatvori',closePanel]])
     const map=$('atlas')
     panel.classList.add('cartography')

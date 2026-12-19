@@ -31,7 +31,7 @@ const homeOf=role=>district.find(b=>b.role===role)
 const wagon={x:700,y:650,type:'site',name:'Kola · Donji Lug'}
 const returnWagon={x:8110,y:3960,type:'site',name:'Kola · Lukavac'}
 const deathvetakWagon={x:1645,y:5650,type:'site',name:'Kola · Deathvetak'}
-const spring={x:6480,y:3720,type:'site',name:'Vodonojev izvor'}
+const spring={x:6480,y:3720,type:'site',name:'Vodanojev izvor'}
 const stones={x:8080,y:5340,type:'site',name:'Vilino kolo'}
 const fortuneSite={x:8860,y:4340,type:'site',name:'Gatara Senija · Macan Marija'}
 const mineSikulje={x:6250,y:1180,type:'site',name:'PK Šikulje (Rudnik)',mine:'sikulje'}
@@ -124,7 +124,7 @@ const wagonBanters={
     '„Drži šešir! Krećemo iz Donjeg Luga prema Lukavcu!“',
     '„Vidiš Mrku šumu sjeverno? Kažu da sad lutaju i gorski medvjedi.“',
     '„Prolazimo kraj Huskića — drži se čvrsto, tamo na cesti logoruju razbojnici sa sjekirama!“',
-    '„Eno Zagorskog jezera! Čuvaj se Vodonoja na obali.“',
+    '„Eno Zagorskog jezera! Čuvaj se Vodanoja na obali.“',
     '„Dim iz lukavačkih krečana! Stižemo u Lukavac!“'
   ],
   'lukavac-lug':[
@@ -280,12 +280,12 @@ const contracts={
     title:'Dug pod vodom',role:'mill',coins:22,xp:48,
     goals:[
       'Potraži mlinara Iliju u Lukavcu.',
-      'Na istočnoj obali Zagorskog jezera ponudi smuđa ili izazovi Vodonoja.',
-      'Savladaj Vodonoja kod izvora.',
+      'Na istočnoj obali Zagorskog jezera ponudi smuđa ili izazovi Vodanoja.',
+      'Savladaj Vodanoja kod izvora.',
       'Javi Iliji da je izvor slobodan.',
       'Voda opet teče do sela.'
     ],
-    intro:'„Vjetra ima, a pšenica se suši. Moj je djed obećao Vodonoju prvog smuđa svake zime. Ja mu poslao sliku ribe. Sad mi šalje sliku vode.“',
+    intro:'„Vjetra ima, a pšenica se suši. Moj je djed obećao Vodanoju prvog smuđa svake zime. Ja mu poslao sliku ribe. Sad mi šalje sliku vode.“',
     ending:'„Čuješ potok? Proključao je usred njive! Od danas mu nosim ribu lično.“',
     boss:[spring.x+60,spring.y-10,'vodonoj',4]
   },
@@ -327,11 +327,11 @@ const contracts={
     title:'Kult Jutanog Boga',role:'kroca',coins:45,xp:120,
     goals:[
       'Raspitaj se kod Hrnje u kafani „Lovac“ ili kovača Vidana o rudnicima i Kroci.',
-      'Uđi u rudnik PK Šikulje (sjeverozapadno od Lukavca) i porazi korlačanskog ložača.',
+      'Uđi u rudnik PK Šikulje (sjeverozapadno od Lukavca) i porazi korlaćanskog ložača.',
       'Uđi u duboki rudnik PK Lukavačka Rijeka i savladaj Žreca Jutanog Boga da osvojiš KROCU!',
       'Savladala te nije ni čakija ni glad — majstor si KROCE!'
     ],
-    intro:'„Čuješ li za Korlačane? Pleme iz gornjih brda — pola ljudi, pola parna mehanizacija na crnu ugljenu prašinu! Žive u rudnicima PK Šikulje i PK Lukavačka Rijeka, štuju Jutanog Boga u ugljenim vrećama i nose KROCU. Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad!“',
+    intro:'„Čuješ li za Korlaćane? Pleme iz gornjih brda — pola ljudi, pola parna mehanizacija na crnu ugljenu prašinu! Žive u rudnicima PK Šikulje i PK Lukavačka Rijeka, štuju Jutanog Boga u ugljenim vrećama i nose KROCU. Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad!“',
     ending:'„KROCA je tvoja! Čelična ruka rudara i blagoslov teškog rada!“'
   },
   camdzeQuest:{
@@ -433,7 +433,7 @@ function spawnShellThieves(){
 
 const bossTitles={
   seal:'Drekavac s pečatom',
-  water:'Vodonoj sa izvora',
+  water:'Vodanoj sa izvora',
   deathvetakQuest:'Crni Bauk iz Deathvetka',
   vlahQuest:'Planinski medvjed kod Bjelana'
 }
@@ -504,7 +504,7 @@ function contractTalk(key){
   const reward=`${q.coins} novčića · ${q.xp} iskustva`
   let text=stage===0?q.intro:stage===done-1?q.ending:q.goals[stage]
   if(key==='seal'){
-    if(player.quest===4&&!player.metDzevad&&(player.krocaQuest||0)===0)text+='</p><p class="recipe">„I još nešto, putniče: nad Lukavcem se nadvila sjenka. Noću iz rudnika PK Šikulje sukne crni dim, a Korlačani silaze do krečana. Hrnja u kafani „Lovac“ zna o njima više od mene — idi do njega!“'
+    if(player.quest===4&&!player.metDzevad&&(player.krocaQuest||0)===0)text+='</p><p class="recipe">„I još nešto, putniče: nad Lukavcem se nadvila sjenka. Noću iz rudnika PK Šikulje sukne crni dim, a Korlaćani silaze do krečana. Hrnja u kafani „Lovac“ zna o njima više od mene — idi do njega!“'
     player.metDzevad=true;hud()
   }
   const actions=[]
@@ -720,10 +720,10 @@ function visitSite(o){
       }],['Igraj Kartanje sudbine',()=>openFateCardsPrompt('Gatara Senija','MACAN MARIJA · GATARA SENIJA')],['Kasnije',closePanel]])
     if(cost)article.querySelector('button').disabled=player.coins<cost
   }else if(o===spring){
-    if(player.water!==1)return message(!player.water?'Tragovi vode prema vjetrenjači u Lukavcu.':player.water===2?'Vodonoj je izašao iz dubine.':'Voda opet teče.')
+    if(player.water!==1)return message(!player.water?'Tragovi vode prema vjetrenjači u Lukavcu.':player.water===2?'Vodanoj je izašao iz dubine.':'Voda opet teče.')
     dialog('VODONOJ',o.name,'<p>„Jedna riba, jedna rijeka. Ili ćeš i ti da mi nacrtaš ručak?“</p><p>Smuđa možeš upecati ili kupiti kod Jele u Lukavcu.</p>',[
       ['Ponudi smuđa',()=>{player.fish--;if(!player.fish&&consume==='fish')consume=null;advanceContract('water',3)}],
-      ['Izazovi Vodonoja',()=>advanceContract('water',2)],['Vrati se kasnije',closePanel]])
+      ['Izazovi Vodanoja',()=>advanceContract('water',2)],['Vrati se kasnije',closePanel]])
     article.querySelector('button').disabled=!player.fish
   }else if(player.dance===1)stoneRiddle(0)
   else message(player.dance?'Kamenje tiho pjeva.':'U kamenu je urezano ime oca Teofila.')
@@ -1727,7 +1727,7 @@ function drawLukavac(visible){
       poly(i%2?'#a34338':'#c49643',x,y,x+side*11,y+3,x+side*6+Math.sin(now*3+i)*2,y+14)
     }
   }
-  // Vodonojev izvor & Vilino kolo standing stones
+  // Vodanojev izvor & Vilino kolo standing stones
   for(const site of [spring,stones]){
     const {x,y}=site
     if(!visible(x,y))continue

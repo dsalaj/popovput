@@ -634,7 +634,7 @@ function traveller(gear,step,brace=0){
       }
       if(gear.shield)c.drawImage(shieldIcon,-26+23*brace,-34-8*brace,26+9*brace,28+8*brace)
     }else if(wep==='kroca'){
-      // Legendary Korlačan KROCA (heavy coal-pickaxe halberd with glowing coal core)
+      // Legendary Korlaćan KROCA (heavy coal-pickaxe halberd with glowing coal core)
       line(10,-6,23,-38,ink,5);line(11,-6,24,-38,'#7c512c',3)
       line(15,-34,29,-30,ink,5);line(16,-34,29,-30,'#9aa7ae',3)
       line(22,-36,27,-43,'#d7e4e8',2);line(16,-35,10,-28,'#cfd8dc',2)
@@ -1001,7 +1001,7 @@ function lazyTpl(obj,make){
 }
 const monsterTemplates={
   drekavac:lazyTpl({name:'Drekavac',drop:'claw',special:'wail',warning:'Krik!',color:'#ffb473',pitch:1.54,baseHP:68,hpPerLv:17,baseAtk:10,atkPerLv:2.0,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},()=>spiritFrames(false)),
-  vodonoj:lazyTpl({name:'Vodonoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,baseHP:72,hpPerLv:17,baseAtk:10,atkPerLv:1.9,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},()=>spiritFrames(true)),
+  vodonoj:lazyTpl({name:'Vodanoj',drop:'scale',special:'chill',warning:'Val!',color:'#89ede8',pitch:.62,baseHP:72,hpPerLv:17,baseAtk:10,atkPerLv:1.9,specBonus:10,tough:2,xp:32,coins:0,isSpirit:true},()=>spiritFrames(true)),
   bear:lazyTpl({name:'Gorski medvjed',drop:'bearPelt',special:'charge',warning:'Zamah!',color:'#ffb86b',pitch:.65,baseHP:74,hpPerLv:16,baseAtk:10,atkPerLv:1.8,specBonus:9,tough:2,xp:28,coins:0,isHeavy:true},makeBears),
   lesnik:lazyTpl({name:'Šumski lesnik',drop:'woodHeart',special:'chill',warning:'Korijen!',color:'#82ff8e',pitch:.74,baseHP:88,hpPerLv:19,baseAtk:12,atkPerLv:2.0,specBonus:10,tough:3,xp:36,coins:0,isSpirit:true},makeLesniks),
   bauk:lazyTpl({name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},makeBauks),
@@ -1009,8 +1009,8 @@ const monsterTemplates={
   bandit:lazyTpl({name:'Razbojnik iz Huskića',drop:'banditLoot',special:'charge',warning:'Sjekira!',color:'#ff8357',pitch:.9,baseHP:76,hpPerLv:15,baseAtk:11,atkPerLv:1.8,specBonus:10,tough:3,xp:44,coins:6,isBandit:true},makeBandits),
   krecnjak:lazyTpl({name:'Krečnjak',drop:'krecnjakClaw',special:'chill',warning:'Lužina!',color:'#a6ffcf',pitch:.7,baseHP:112,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:13,tough:5,xp:52,coins:4,isCrab:true,isHeavy:true},makeKrecnjaks),
   shellThief:lazyTpl({name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},makeShellThieves),
-  korlacan:lazyTpl({name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,0))),
-  stoker:lazyTpl({name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,1))),
+  korlacan:lazyTpl({name:'Korlaćan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,0))),
+  stoker:lazyTpl({name:'Korlaćan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,1))),
   jutePriest:lazyTpl({name:'Žrec Jutanog Boga',drop:'juteRelic',special:'wail',warning:'Gnjev Jutanog!',color:'#ffd36e',pitch:.54,baseHP:195,hpPerLv:28,baseAtk:18,atkPerLv:2.5,specBonus:15,tough:5,xp:100,coins:12,isMine:true,isSpirit:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,2)))
 }
 const spirits={drekavac:monsterTemplates.drekavac,vodonoj:monsterTemplates.vodonoj}
@@ -1030,7 +1030,7 @@ function icon(name){
       line(-11,1,-1,10,gold,3);oval(-12,12,3,2,gold)
       line(8,-11,14,-11,'#fff');line(11,-14,11,-8,'#fff')
     }else if(name==='kroca'){
-      // Legendary Korlačan KROCA (coal-pickaxe halberd with glowing coal ember)
+      // Legendary Korlaćan KROCA (coal-pickaxe halberd with glowing coal ember)
       line(-12,12,10,-11,ink,5);line(-11,12,11,-11,'#7d522c',3)
       line(-2,-12,13,-2,ink,6);line(-1,-12,12,-2,'#b8c7ce',3)
       line(3,-10,14,-13,'#e8f2f5',2);line(-2,-12,-10,-5,'#d7e3e8',2)

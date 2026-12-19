@@ -217,7 +217,7 @@ const roads=[
   // Lukavac city grid
   [[7920,3950],[7920,3770],[8200,3780],[8480,3770],[8480,4130],[8200,4140],[7920,4130],[7920,3950]],
   [[8200,3780],[8200,3950],[8200,4140]],
-  // Lukavac -> Vodonojev izvor (East of Zagorsko jezero)
+  // Lukavac -> Vodanojev izvor (East of Zagorsko jezero)
   [[7920,3950],[7160,3840],[6480,3720]],
   // Lukavac -> Vilino kolo (South of Lukavac)
   [[8200,4140],[8140,4780],[8080,5340]],

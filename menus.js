@@ -383,7 +383,7 @@ const gear={
   ironShield:{name:'Okovani štit',slot:'shield',shop:'lukavac',cost:90,def:6,hp:8,atk:0,spd:0,counter:3,bonus:'+6 odbrane · +8 zdravlja · +3 protunapad'},
   steelSword:{name:'Lukavačka sablja',slot:'sword',shop:'lukavac',cost:95,def:0,hp:0,atk:9,spd:0,bonus:'+9 napada · Pravi čelični mač!'},
   plateArmor:{name:'Kovani oklop',slot:'armor',shop:'lukavac',cost:115,def:7,hp:20,atk:0,spd:0,bonus:'+7 odbrane · +20 zdravlja'},
-  // Legendary Korlačan universal weapon/tool from PK Lukavačka Rijeka
+  // Legendary Korlaćan universal weapon/tool from PK Lukavačka Rijeka
   kroca:     {name:'KROCA',slot:'sword',shop:null,cost:0,def:3,hp:12,atk:14,spd:0,leech:4,bonus:'+14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu'},
   sevenLeagueBoots:{name:'Čizme od sedam milja',slot:'boots',shop:null,cost:0,def:8,hp:25,atk:0,spd:145,bonus:'+145 brzine · +8 odbrane · +25 zdravlja · Krilate čizme za munjevito putovanje'}
 }
@@ -403,7 +403,7 @@ const gearBuyback={
   ironShield:45,         // 90
   steelSword:47,         // 95
   plateArmor:57,         // 115
-  kroca:'Legendarna KROCA Korlačana — nijedan kovač je ne smije otkupiti.',
+  kroca:'Legendarna KROCA Korlaćana — nijedan kovač je ne smije otkupiti.',
   sevenLeagueBoots:'Krilate čizme od sedam milja su neprocjenjive.'
 }
 function equippedKey(slot,p=player){
@@ -418,7 +418,7 @@ function equippedItem(slot,p=player){
 }
 
 const wares={
-  scale:{name:'Riječna krljušt',price:9,description:'Zelena krljušt s Vodonojevih leđa.'},
+  scale:{name:'Riječna krljušt',price:9,description:'Zelena krljušt s Vodanojevih leđa.'},
   claw:{name:'Kandža drekavca',price:10,description:'Urezana sitnim slovima, kao da je neko na njoj vodio knjige.'},
   pelt:{name:'Vučje krzno',price:3,description:'Gusto zimsko krzno iz Vučjeg gaja.'},
   fang:{name:'Vučji očnjak',price:2,description:'Sačuvaj jedan za vučju hamajliju.'},
@@ -435,7 +435,7 @@ const wares={
   baukHorn:{name:'Rog bauka',price:13,description:'Crni zavijeni rog iz Tamne doline.'},
   wereFang:{name:'Srebrni očnjak',price:15,description:'Oštar očnjak vukodlaka sa južnih brda.'},
   coalOre:{name:'Ugljena ruda',price:9,description:'Crni sjajni ugalj iz rudnika PK Šikulje.'},
-  coalCore:{name:'Ugljeno jezgro',price:16,description:'Užareno srce kotla korlačanskog ložača.'},
+  coalCore:{name:'Ugljeno jezgro',price:16,description:'Užareno srce kotla korlaćanskog ložača.'},
   banditLoot:{name:'Razbojnički ćemer',price:12,description:'Teški kožni ćemer otet od razbojnika sa sjekirama iz Huskića.'},
   krecnjakClaw:{name:'Krečnjačka kliješta',price:15,description:'Bijela, krečom okamenjena kliješta krabe iz otrovnog Bijelog Mora.'},
   juteRelic:{name:'Jutana relikvija',price:24,description:'Zlatom prošivena vreća Jutanog Boga.'}
@@ -613,7 +613,7 @@ function shop(bought=false,soldLine=''){
   if(isLukavac&&player.krocaQuest===0){
     const div=document.createElement('div')
     div.className='order'
-    div.innerHTML='<small>GLASINA IZ RUDNIKA</small><p>„Čuješ, ako hoćeš oružje jače od svega što ja iskujem, raspitaj se za <b>KROCU</b> Korlačana iz rudnika PK Šikulje i PK Lukavačka Rijeka.“</p>'
+    div.innerHTML='<small>GLASINA IZ RUDNIKA</small><p>„Čuješ, ako hoćeš oružje jače od svega što ja iskujem, raspitaj se za <b>KROCU</b> Korlaćana iz rudnika PK Šikulje i PK Lukavačka Rijeka.“</p>'
     const btn=document.createElement('button')
     btn.textContent='Prihvati zadatak: Kult Jutanog Boga'
     btn.onclick=()=>{advanceContract('krocaQuest',1)}
@@ -625,7 +625,7 @@ function shop(bought=false,soldLine=''){
 const recipes=[
   {id:'amulet',btn:'Napravi hamajliju',name:'Vučja hamajlija',icon:'stone',text:()=>'1 vučji očnjak i 2 napitka → jednom te vraća u život',unlock:'Starac Milutin te uči kad mu vratiš crkveno zvono.'},
   {id:'heartBrew',btn:'Skuhaj napitke (Srce šume)',name:'Napici iz Srca šume',icon:'woodHeart',text:()=>`1 Srce šume (${player.woodHeart||0}/1) → +2 napitka zdravlja`,unlock:'Travarsko znanje stiže na 5. nivou.'},
-  {id:'coalTonic',btn:'Žarni tonik (Ugljeno jezgro)',name:'Žarni tonik',icon:'coalCore',text:()=>`1 Ugljeno jezgro (${player.coalCore||0}/1) + 1 napitak → puno zdravlje i +4 napada / +2 odbrane (15 pot.)`,unlock:'Recept je u bilješkama korlačanskog ložača iz PK Šikulje.'}
+  {id:'coalTonic',btn:'Žarni tonik (Ugljeno jezgro)',name:'Žarni tonik',icon:'coalCore',text:()=>`1 Ugljeno jezgro (${player.coalCore||0}/1) + 1 napitak → puno zdravlje i +4 napada / +2 odbrane (15 pot.)`,unlock:'Recept je u bilješkama korlaćanskog ložača iz PK Šikulje.'}
 ]
 const knowsRecipe=id=>(player.recipes||[]).includes(id)
 function learnRecipe(id){

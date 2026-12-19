@@ -192,8 +192,8 @@ function enterMinePrompt(mineId){
   const def=dungeonDefs[mineId]
   const cleared=(player.clearedMines||[]).includes(mineId)
   const warn=mineId==='lukavacka'
-    ?'Duboki rudnik PK Lukavačka Rijeka — dom najjačih Korlačana i Žreca Jutanog Boga. Preporučena je čelična oprema iz Lukavca!'
-    :'Rudnik PK Šikulje — pun crne ugljene prašine i korlačanskih kopača. Ponesi dovoljno napitaka i dobru opremu!'
+    ?'Duboki rudnik PK Lukavačka Rijeka — dom najjačih Korlaćana i Žreca Jutanog Boga. Preporučena je čelična oprema iz Lukavca!'
+    :'Rudnik PK Šikulje — pun crne ugljene prašine i korlaćanskih kopača. Ponesi dovoljno napitaka i dobru opremu!'
   const status=cleared
     ?'<p style="color:#97ffae">Već si porazio vođu ovog rudnika! Možeš ući u mirni obilazak po rudu i sanduke ili zatražiti revanš.</p>'
     :'<p>Unutra možeš istraživati, kopati ugljene žile, otvarati sanduke i vratiti se na površinu kroz izlazni tunel.</p>'
@@ -218,13 +218,13 @@ function enterDungeon(mineId,peaceful=false){
   }
   player.x=def.spawn.x;player.y=def.spawn.y
   route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
-  // Spawn Korlačani inside the dungeon!
+  // Spawn Korlaćani inside the dungeon!
   for(const [x,y,kind,tier,isBoss] of def.spawns){
     if(peaceful&&isBoss)continue
     const m=spawn(x,y,kind,null,tier)
     if(isBoss){
       m.mineBoss=mineId
-      m.name=mineId==='sikulje'?'Nadzornik Šikulja (Korlačan)':'Žrec Jutanog Boga'
+      m.name=mineId==='sikulje'?'Nadzornik Šikulja (Korlaćan)':'Žrec Jutanog Boga'
       m.max=Math.round(m.max*1.35);m.hp=m.max
     }
   }
@@ -276,8 +276,8 @@ function exitDungeon(announce=true){
 
 function talkMineNpc(o){
   if(activeDungeon.id==='sikulje'){
-    dialog('PK ŠIKULJE · STARI RUDAR DRAGO','Tajna Korlačana',
-      '<p>„Pazi glavu, sinko! Ovo su Korlačani — pleme iz gornjih brda, pola ljudi a pola parna mehanizacija na crnu ugljenu prašinu! Štuju Jutanog Boga — one vreće u koje pakuju ugalj.“</p>'+
+    dialog('PK ŠIKULJE · STARI RUDAR DRAGO','Tajna Korlaćana',
+      '<p>„Pazi glavu, sinko! Ovo su Korlaćani — pleme iz gornjih brda, pola ljudi a pola parna mehanizacija na crnu ugljenu prašinu! Štuju Jutanog Boga — one vreće u koje pakuju ugalj.“</p>'+
       '<p>„Njihovo oružje se zove <b>KROCA</b> — liči na krampu, ali ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad bogami! Na kraju ovog kopa je Nadzornik Šikulja, a prava majstorska Kroca čeka u dubljem rudniku <b>PK Lukavačka Rijeka</b>!“</p>',
       [['Hvala, Drago',closePanel],['Izađi iz rudnika',()=>{closePanel();exitDungeon()}]])
   }else{
@@ -324,7 +324,7 @@ function claimKroca(){
   dress();sfxLevelUp();sfxCrit(true);hud();save()
   itemFanfare(icons.kroca,'KROCA')
   dialog('PK LUKAVAČKA RIJEKA · HRAM JUTANOG BOGA','Osvojio si KROCU!',
-    '<p>Iz žara ugljenog oltara podižeš legendarnu <b>KROCU</b> — univerzalni alat i oružje Korlačana!</p>'+
+    '<p>Iz žara ugljenog oltara podižeš legendarnu <b>KROCU</b> — univerzalni alat i oružje Korlaćana!</p>'+
     '<p><i>„Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad bogami!“</i></p>'+
     '<p><small>OPREMLJENO</small><br><b>KROCA</b> · +14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu<br>+45 novčića · +120 iskustva</p>',
     [['Slava rudarima!',closePanel],['Hronika pobjednika',()=>{closePanel();openVictoryChronicle()}]])
