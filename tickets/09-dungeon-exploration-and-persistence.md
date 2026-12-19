@@ -1,6 +1,6 @@
 # Ticket 09: Dungeon Exploration Objects & Persistence
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Coal mine dungeons (`PK Šikulje` and `PK Lukavačka Rijeka`) currently only contain enemies, an entrance NPC, and a shrine—side corridors have no interactive loot or rest points.

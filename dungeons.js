@@ -41,6 +41,12 @@ const dungeonDefs={
       [1035,300,'korlacan',5,false],
       [1040,660,'korlacan',5,false],
       [1185,480,'stoker',5,true] // Mine mini-boss: Nadzornik Šikulja
+    ],
+    objects:[
+      {id:'s-ore1',x:545,y:255,kind:'ore',name:'Ugljena žila'},
+      {id:'s-crate1',x:555,y:705,kind:'crate',name:'Rudarski sanduk'},
+      {id:'s-rest1',x:890,y:290,kind:'rest',name:'Rudarski žar (Odmor)'},
+      {id:'s-ore2',x:1265,y:245,kind:'ore',name:'Bogata ugljena žila'}
     ]
   },
   lukavacka:{
@@ -83,6 +89,13 @@ const dungeonDefs={
       [960,715,'stoker',6,false],
       [1080,480,'stoker',6,false],
       [1215,480,'jutePriest',6,true] // Deep Boss: Žrec Jutanog Boga!
+    ],
+    objects:[
+      {id:'l-ore1',x:515,y:205,kind:'ore',name:'Ugljena žila'},
+      {id:'l-crate1',x:515,y:745,kind:'crate',name:'Rudarski sanduk'},
+      {id:'l-rest1',x:800,y:480,kind:'rest',name:'Rudarski žar (Odmor)'},
+      {id:'l-crate2',x:1295,y:220,kind:'crate',name:'Sanduk ložača'},
+      {id:'l-ore2',x:1295,y:740,kind:'ore',name:'Bogata ugljena žila'}
     ]
   }
 }
@@ -177,16 +190,20 @@ function buildDungeon(def){
 
 function enterMinePrompt(mineId){
   const def=dungeonDefs[mineId]
+  const cleared=(player.clearedMines||[]).includes(mineId)
   const warn=mineId==='lukavacka'
     ?'Duboki rudnik PK Lukavačka Rijeka — dom najjačih Korlačana i Žreca Jutanog Boga. Preporučena je čelična oprema iz Lukavca!'
     :'Rudnik PK Šikulje — pun crne ugljene prašine i korlačanskih kopača. Ponesi dovoljno napitaka i dobru opremu!'
-  dialog('RUDNIČKA PEĆINA',def.name,`<p>${warn}</p><p>Unutra možeš istraživati, boriti se i vratiti se na površinu kroz izlazni tunel.</p>`,[
-    ['Uđi u rudnik',()=>{closePanel();enterDungeon(mineId)}],
-    ['Ostani napolju',closePanel]
-  ])
+  const status=cleared
+    ?'<p style="color:#97ffae">Već si porazio vođu ovog rudnika! Možeš ući u mirni obilazak po rudu i sanduke ili zatražiti revanš.</p>'
+    :'<p>Unutra možeš istraživati, kopati ugljene žile, otvarati sanduke i vratiti se na površinu kroz izlazni tunel.</p>'
+  const btns=cleared
+    ?[['Mirno istraživanje',()=>{closePanel();enterDungeon(mineId,true)}],['Revanš sa šefom',()=>{closePanel();enterDungeon(mineId,false)}],['Ostani napolju',closePanel]]
+    :[['Uđi u rudnik',()=>{closePanel();enterDungeon(mineId,false)}],['Ostani napolju',closePanel]]
+  dialog('RUDNIČKA PEĆINA',def.name,`<p>${warn}</p>${status}`,btns)
 }
 
-function enterDungeon(mineId){
+function enterDungeon(mineId,peaceful=false){
   const def=dungeonDefs[mineId]
   const built=buildDungeon(def)
   savedOverworld={
@@ -194,14 +211,16 @@ function enterDungeon(mineId){
     enemies:[...enemies],loot:[...loot]
   }
   enemies.length=0;loot.length=0
+  const objects=(def.objects||[]).map(o=>({...o,type:'mineObj',used:false}))
   activeDungeon={
-    ...def,...built,
-    actors:[def.exit,def.npc,def.shrine]
+    ...def,...built,objects,peaceful,
+    actors:[def.exit,def.npc,def.shrine,...objects]
   }
   player.x=def.spawn.x;player.y=def.spawn.y
-  route=[];target=hover=consume=null;guard=false;stopFishing()
+  route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
   // Spawn Korlačani inside the dungeon!
   for(const [x,y,kind,tier,isBoss] of def.spawns){
+    if(peaceful&&isBoss)continue
     const m=spawn(x,y,kind,null,tier)
     if(isBoss){
       m.mineBoss=mineId
@@ -212,6 +231,30 @@ function enterDungeon(mineId){
   sfxSteam(.1)
   chime(146,.9,.08)
   message('Ušao si u '+def.name)
+  hud();save()
+}
+
+function interactMineObj(o){
+  if(o.used){message('Ovo mjesto je već iskorišteno.');return}
+  o.used=true
+  if(o.kind==='ore'){
+    player.coalOre=(player.coalOre||0)+1
+    player.coins+=5
+    sfxCrit(false);sfxCoin()
+    message('Iskopao si Ugljenu rudu i 5 novčića!')
+  }else if(o.kind==='crate'){
+    player.coins+=8
+    if(o.id==='l-crate2'){
+      player.rakija=(player.rakija||0)+1
+      sfxCoin();message('U sanduku si našao 8 novčića i Ljutu šljivovicu!')
+    }else{
+      player.potions++
+      sfxCoin();message('U sanduku si našao 8 novčića i Napitak zdravlja!')
+    }
+  }else if(o.kind==='rest'){
+    heal();player.sp=maxSP()
+    sfxMagic();message('Ugrijao si se kraj rudarskog žara — zdravlje i snaga obnovljeni!')
+  }
   hud();save()
 }
 
@@ -246,21 +289,24 @@ function talkMineNpc(o){
 }
 
 function visitShrine(){
-  if(activeDungeon.id==='lukavacka'&&!player.owned.includes('kroca')&&!enemies.some(m=>m.mineBoss==='lukavacka')){
+  const bossAlive=enemies.some(m=>m.mineBoss===activeDungeon.id)
+  if(activeDungeon.id==='lukavacka'&&!player.owned.includes('kroca')&&!bossAlive){
     claimKroca()
     return
   }
+  const btns=[['Dalje',closePanel]]
+  if(!bossAlive)btns.unshift(['Povratak na površinu',()=>{closePanel();exitDungeon()}])
   if(activeDungeon.id==='sikulje'){
     dialog('PK ŠIKULJE','Oltar Jutanog Boga',
       '<p>Pred tobom stoje zlatom prošivene jutane vreće pune crnog sjajnog uglja. Iz njih dopire topao, ritmičan šum parnih klipova.</p>'+
-      (player.krocaQuest>=2?'<p>Put te dalje vodi u duboki rudnik <b>PK Lukavačka Rijeka</b> istočno od Lukavca!</p>':'<p>Porazi Nadzornika Šikulja da otkriješ put do Hrama Jutanog Boga!</p>'),
-      [['Dalje',closePanel]])
+      (player.krocaQuest>=2||!bossAlive?'<p>Put te dalje vodi u duboki rudnik <b>PK Lukavačka Rijeka</b> istočno od Lukavca!</p>':'<p>Porazi Nadzornika Šikulja da otkriješ put do Hrama Jutanog Boga!</p>'),
+      btns)
   }else{
     dialog('PK LUKAVAČKA RIJEKA','Hram Jutanog Boga',
-      player.owned.includes('kroca')
+      player.owned.includes('kroca')||!bossAlive
         ?'<p>Jutani Bog ćuti u poštovanju. KROCA mirno tinja u tvojoj ruci — ni čakija ni glad ti ne mogu ništa.</p>'
         :'<p>Oltar je okružen gustom ugljenom parom. Moraš prvo poraziti Žreca Jutanog Boga!</p>',
-      [['Dalje',closePanel]])
+      btns)
   }
 }
 
@@ -299,6 +345,27 @@ function drawDungeon(){
   for(let i=0;i<44;i++){
     const px=(i*97+now*14)%DUN_W,py=(i*131+Math.sin(now+i)*18+DUN_H)%DUN_H
     box(px,py,2,2,i%4===0?'#ff984277':'#14161b99')
+  }
+  // Interactive mine objects (coal veins, supply crates, warming campfires)
+  for(const o of (d.objects||[])){
+    if(o.kind==='ore'){
+      oval(o.x,o.y,14,9,'#14171c');oval(o.x-1,o.y-2,11,7,o.used?'#23262b':'#2f343d')
+      if(!o.used){
+        box(o.x-4,o.y-5,3,3,'#ff8324');box(o.x+3,o.y-2,2,2,gold)
+        glow(o.x,o.y-3,18,'#ff882844')
+      }
+    }else if(o.kind==='crate'){
+      box(o.x-12,o.y-14,24,15,ink);box(o.x-10,o.y-12,20,11,o.used?'#3a2a1e':'#7c4f2a')
+      box(o.x-11,o.y-9,22,2,'#343a40');if(!o.used){box(o.x-2,o.y-9,4,3,gold);glow(o.x,o.y-7,16,'#ffd86b38')}
+    }else if(o.kind==='rest'){
+      oval(o.x,o.y,14,8,'#2b2723')
+      if(!o.used){
+        glow(o.x,o.y-4,34+Math.sin(now*6)*4,'#6eff9c44')
+        for(let i=-4;i<=4;i+=2)line(o.x+i,o.y-1,o.x+i,o.y-8-Math.sin(now*10+i)*3,'#ff942e',2)
+        box(o.x-2,o.y-4,4,3,'#fff4a6')
+      }else oval(o.x,o.y-1,7,3,'#3c3c40')
+    }
+    if(!o.used)label(o.x,o.y-20,o.name,o.kind==='rest'?'#9effb6':'#ffe09e',8)
   }
   // Mine NPC
   const n=d.npc

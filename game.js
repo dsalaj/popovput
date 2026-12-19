@@ -10,7 +10,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
   buffTurns:0,buffAtk:0,buffDef:0,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,
-  farm:0,timber:false,straw:false,trackFarm:false,cleared:[],fish:0,
+  farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,mapVersion:2}
 const saveKey='popovput-v1'
@@ -476,6 +476,7 @@ function move(dt){
         else if(obj.type==='site')visitSite(obj)
         else if(obj.type==='dungeonExit')exitDungeon()
         else if(obj.type==='mineNpc')talkMineNpc(obj)
+        else if(obj.type==='mineObj')interactMineObj(obj)
         else if(obj.type==='shrine')visitShrine()
         else gather(obj)
       }else face=Math.sign(target.x-player.x)||face
@@ -791,15 +792,18 @@ function handleEnemyDeath(foe){
   if(equippedKey('sword')==='kroca')player.sp=Math.min(maxSP(),player.sp+1)
   gain(foe.xp||15)
   if(foe.mineBoss==='sikulje'){
+    player.clearedMines=[...new Set([...(player.clearedMines||[]),'sikulje'])]
     if((player.krocaQuest||0)<2){
       player.krocaQuest=2;player.story='krocaQuest'
     }
+    hud();save()
     message('Porazio si Nadzornika Šikulja! Sad idi u duboki rudnik PK Lukavačka Rijeka po KROCU!')
     return
   }
   if(foe.mineBoss==='lukavacka'){
+    player.clearedMines=[...new Set([...(player.clearedMines||[]),'lukavacka'])]
     if(!player.owned.includes('kroca'))claimKroca()
-    else message('Žrec Jutanog Boga je poražen!')
+    else{hud();save();message('Žrec Jutanog Boga je poražen!')}
     return
   }
   if(foe.contract==='seal'||(player.seal===2&&foe.kind==='drekavac'&&distance(foe,graveyard)<550)){
@@ -971,6 +975,7 @@ function paintMap(canvas,full){
     mark(activeDungeon.exit,full?7:4,'#84e4ff')
     mark(activeDungeon.shrine,full?7:4,'#ffd250')
     mark(activeDungeon.npc,full?5:3,'#e0c49a')
+    for(const o of (activeDungeon.objects||[]))if(!o.used)mark(o,full?4.5:2.8,o.kind==='rest'?'#7effa1':'#f5c06b')
     for(const m of enemies)mark(m,full?6:3.5,'#e45a39')
     for(const item of loot)mark(item,3,'#bdf0e8')
     mark(player,full?8:4.5,'#ffffed')
@@ -1440,7 +1445,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'
