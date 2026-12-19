@@ -1146,8 +1146,8 @@ function drawBijeloMore(visible){
 // Lady by Sevap jezero throwing whole white loaves of bread + Bego swimming to collect them!
 const sevapLady={x:3225,y:1020,name:'Nana kod Sevap jezera',type:'sevapLady'}
 const begoRoadPoints=[
-  [800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],[3750,2350],
-  [4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+  [800,600],[875,561],[1064,588],[1270,621],[1450,603],[1670,640],[1940,600],[1840,840],[1650,1100],
+  [1810,1500],[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
 ]
 const begoSoloLines=[
   '„Tražim hljeba… treba mi još bijelog hljeba!“',
@@ -1163,9 +1163,9 @@ const begoAskLines=[
 let bego=null
 function resetBego(){
   bego={
-    x:1650,y:1100,name:'Bego',type:'bego',
-    idx:2,dir:1,left:false,mode:'road',swimming:false,
-    sayText:'',sayUntil:0,nextSolo:4,askedAt:-99,loavesCollected:0,lastGrabThrow:-1
+    x:2260,y:1540,name:'Bego',type:'bego',
+    idx:11,dir:1,left:false,mode:'road',swimming:false,
+    sayText:'',sayUntil:0,nextSolo:3,askedAt:-99,loavesCollected:0,lastGrabThrow:-1
   }
 }
 function sevapState(){

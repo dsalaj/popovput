@@ -1295,7 +1295,16 @@ function paintMap(canvas,full){
   for(const b of buildings)mark(b,full?5:2.8,'#e0c49a')
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
-  if(bego)mark(bego,full?5:3,'#fff3cc')
+  if(bego){
+    mark(bego,full?7:4,'#ffe27a')
+    if(full){
+      const bx=x+bego.x*z,by=y+bego.y*z+18
+      g.fillStyle='#14120ccc';g.fillRect(bx-22,by-12,44,16)
+      g.strokeStyle='#ffd866';g.lineWidth=1;g.strokeRect(bx-22,by-12,44,16)
+      g.textAlign='center';g.font='bold 13px Georgia';g.fillStyle='#fff2b3'
+      g.fillText('Bego',bx,by)
+    }
+  }
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
   for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
   if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
@@ -1328,7 +1337,7 @@ function openMap(){
   map.onclick=e=>{
     const r=map.getBoundingClientRect()
     const p={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}
-    closePanel();select([...buildings,...availableSites()].find(b=>distance(b,p)<85)||p)
+    closePanel();select([...buildings,...availableSites(),bego,dida,vlahElder,sevapLady].filter(Boolean).find(b=>distance(b,p)<85)||p)
   }
 }
 
