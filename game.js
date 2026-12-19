@@ -132,6 +132,16 @@ function hud(){
   $('guard').classList.toggle('selected',guard)
   $('attack').classList.toggle('selected',target?.type==='enemy'&&!guard&&!consume)
   $('potion').classList.toggle('selected',consume==='potion')
+  const bb=$('buffBadge')
+  if(bb){
+    const active=(player.buffTurns||0)>0
+    bb.hidden=!active
+    if(active){
+      const parts=[player.buffAtk?`+${player.buffAtk} nap.`:'',player.buffDef?`+${player.buffDef} odb.`:''].filter(Boolean).join(' · ')
+      bb.textContent=`★ ${parts} (${player.buffTurns} pot.)`
+      bb.title=`Aktivno pojačanje (${player.buffTurns} poteza): ${parts}`
+    }
+  }
 }
 function dialog(label,title,text,buttons=[]){
   stopSounds()
@@ -1327,6 +1337,7 @@ function start(){
   for(const button of document.querySelectorAll('[data-icon]')){
     const a=surface(36,36);a.getContext('2d').drawImage(icons[button.dataset.icon],0,0);button.prepend(a)
   }
+  updateActionIcons()
   for(const [id,fn] of Object.entries({map:openMap,radar:openMap,quest:journal,journal,bag:inventory,hero:inventory,clock:pause,
     cast:fishAction,attack:()=>queue('attack'),guard:()=>queue('guard'),potion:()=>queue('potion')}))$(id).onclick=()=>fn()
   world.onclick=e=>{if(room)roomClick(e);else if(!wagonRide)select(underMouse(e));$('tip').textContent=''}

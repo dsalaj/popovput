@@ -401,7 +401,8 @@ function inventory(selected=null){
     $(parent).append(el)
   }
   for(const s of ['helm','armor','boots','stone','sword','shield'])slot('wear',s,true)
-  for(let i=0;i<24;i++)slot('slots',bag[i])
+  const totalSlots=Math.max(24,Math.ceil(bag.length/6)*6)
+  for(let i=0;i<totalSlots;i++)slot('slots',bag[i])
   const chosen=article.querySelector('.chosen')||firstChoice
   if(chosen)chosen.click()
   $('craft').disabled=!!player.stone||!player.fang||player.potions<2

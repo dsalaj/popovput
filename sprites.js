@@ -302,11 +302,23 @@ function traveller(gear,step,brace=0){
   })
 }
 let heroes=[],guardPoses=[]
+function updateActionIcons(){
+  const setIcon=(id,key)=>{
+    const cv=document.getElementById(id)?.querySelector('canvas')
+    if(!cv||!icons[key])return
+    const g=cv.getContext('2d')
+    g.clearRect(0,0,cv.width,cv.height)
+    g.drawImage(icons[key],0,0)
+  }
+  setIcon('attack',equippedKey('sword')||'sword')
+  setIcon('guard',equippedKey('shield')||'shield')
+}
 function dress(){
   heroes=[0,1,2,3].map(i=>traveller(player,i))
   guardPoses=Array.from({length:7},(_,i)=>traveller(player,0,i/6))
   const g=$('portrait').getContext('2d')
   g.clearRect(0,0,32,32);g.drawImage(heroes[0],-13,-3)
+  updateActionIcons()
 }
 const wolves=[false,true].map(b=>[0,1,2,3].map(i=>wolf(i,b)))
 const boars=[0,1,2,3].map(step=>sprite(68,52,()=>{

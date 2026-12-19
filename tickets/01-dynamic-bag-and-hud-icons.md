@@ -1,6 +1,6 @@
 # Ticket 01: Dynamic Bag Grid, Equipped HUD Icons & Active Buff Badge
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - The inventory bag grid in `menus.js` hardcodes 24 slots (`for(let i=0;i<24;i++)`), even though late-game players can hold more than 24 distinct items (unequipped gear + consumables + quest items + 15 trade wares).
