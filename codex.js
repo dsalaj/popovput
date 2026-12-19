@@ -170,3 +170,59 @@ function openCodex(tab='bestiary'){
     }
   }
 }
+
+function startNewGamePlus(){
+  if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
+  if(room)leaveRoom()
+  const nextNg=(player.ngPlus||0)+1
+  player={
+    ...player,
+    x:X,y:Y,turn:1,ngPlus:nextNg,
+    quest:0,farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],
+    story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
+    camdzeQuest:0,vlahQuest:0,goatsHerded:0,bijeloQuest:0,shells:0,peltsSold:0,
+    helpedTraveler:false,corrodeTurns:0,slowTurns:0,buffTurns:0,buffAtk:0,buffDef:0
+  }
+  player.hp=maxHP();player.sp=maxSP()
+  enemies.length=loot.length=effects.length=events.length=0
+  route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
+  populate();dress();hud();save();closePanel()
+  sfxLevelUp()
+  message(`Nova igra+ ${nextNg} započeta! Zvijeri su snažnije (+${nextNg*35}% HP, +${nextNg*25}% napada)!`)
+}
+
+function openVictoryChronicle(){
+  const kills=Object.values(player.bestiary||{}).reduce((s,n)=>s+n,0)
+  const bFound=bestiaryEntries.filter(e=>(player.bestiary?.[e.key]||0)>0).length
+  const fishTotal=Object.values(player.fishLog||{}).reduce((s,r)=>s+(r.count||0),0)
+  const fFound=fishLogEntries.filter(f=>(player.fishLog?.[f.key]?.count||0)>0).length
+  const sFound=(player.stecciFound||[]).length
+  const questsDone=[
+    player.quest===4,player.farm===3,player.seal===4,player.water===4,player.dance===3,
+    player.didaQuest===3,player.deathvetakQuest===3,player.krocaQuest===3,
+    player.camdzeQuest===3,player.vlahQuest===4,player.bijeloQuest===3
+  ].filter(Boolean).length
+  const ng=player.ngPlus||0
+  const canNg=player.owned.includes('kroca')||ng>0
+  const btns=[['Otvori Hroniku (Bestijarij)',()=>openCodex('bestiary')]]
+  if(canNg){
+    btns.push([`Započni Novu igru+ ${ng+1}`,()=>{
+      dialog('NOVA IGRA+','Teži izazov Bosnaee',`
+        <p>U <b>Novoj igri+ ${ng+1}</b> zadržavaš svog lika, nivo, osobine, svu opremu (uključujući <b>KROCU</b>), novčiće i <b>Hroniku</b>.</p>
+        <p>Svi zadaci i rudnici se obnavljaju, a zvijeri postaju <b>+${(ng+1)*35}%</b> izdržljivije i <b>+${(ng+1)*25}%</b> jače (uz +${(ng+1)*35}% više iskustva)!</p>`,[
+        ['Potvrdi Novu igru+',startNewGamePlus],
+        ['Nazad',openVictoryChronicle]
+      ])
+    }])
+  }
+  btns.push(['Zatvori',closePanel])
+  dialog(`HRONIKA POBJEDNIKA${ng?` · NG+${ng}`:''}`,`${player.name} · Nivo ${player.level}`,`
+    <p>Sačuvani trag tvojih podviga širom Donjeg Luga, Lukavca, Deathvetka, Doložaja, Bijelog Mora i dubokih rudnika.</p>
+    <div class="codex-grid">
+      <div class="codex-card"><div><strong>Opšti napredak</strong><p>Potezi: <b>${player.turn}</b><br>Novčići: <b>${player.coins}</b><br>Završeni zadaci: <b>${questsDone}/11</b></p></div></div>
+      <div class="codex-card"><div><strong>Borba i Bestijarij</strong><p>Poraženo zvijeri: <b>${kills}</b><br>Bestijarij: <b>${bFound}/${bestiaryEntries.length}</b></p></div></div>
+      <div class="codex-card"><div><strong>Ribolov</strong><p>Ulovljeno riba: <b>${fishTotal}</b><br>Vrste riba: <b>${fFound}/${fishLogEntries.length}</b></p></div></div>
+      <div class="codex-card"><div><strong>Istraživanje</strong><p>Otkriveni stećci: <b>${sFound}/${stecciList.length}</b><br>Nova igra+: <b>${ng||'Osnovna'}</b></p></div></div>
+    </div>`,btns)
+  panel.classList.add('inventory')
+}

@@ -13,7 +13,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   vlahQuest:0,goatsHerded:0,goatCheese:0,whiteBread:0,gospojaLastTurn:-99,
-  bijeloQuest:0,zoraCharm:false,hasDog:false,travelCharm:false,helpedTraveler:false,bestiary:{},fishLog:{},stecciFound:[],
+  bijeloQuest:0,zoraCharm:false,hasDog:false,travelCharm:false,helpedTraveler:false,bestiary:{},fishLog:{},stecciFound:[],zoomMul:1,ngPlus:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -523,6 +523,7 @@ function journal(selectedId=null){
 function pause(){
   const musicOn=document.getElementById('music').getAttribute('aria-pressed')!=='false'
   const btns=[['Nastavi',closePanel],['Uputstvo za borbu',()=>{closePanel();showIntroTutorial(0)}]]
+  if(player.owned.includes('kroca')||(player.ngPlus||0)>0)btns.push(['Hronika pobjednika',()=>{closePanel();openVictoryChronicle()}])
   if(activeDungeon)btns.push(['Izađi iz rudnika',()=>{closePanel();exitDungeon()}])
   btns.push(['Slotovi / Nova igra',()=>{closePanel();landing(true)}])
   dialog('POPOV PUT','Igra je zaustavljena',`
@@ -731,6 +732,14 @@ function spawn(x,y,kind,contract=null,tier=1){
     hp=32+(lv-1)*11;atk=6+Math.floor((lv-1)*1.5);specAtk=atk+5;xp=18+(lv-1)*4;coinDrop=0;tough=lv>=4?1:0;name='Utvara'
   }else{
     hp=22+(lv-1)*10;atk=5+Math.floor((lv-1)*1.35);specAtk=atk+4;xp=15+(lv-1)*3;coinDrop=0;tough=lv>=5?1:0;name='Šumski vuk'
+  }
+  const ng=player.ngPlus||0
+  if(ng>0){
+    hp=Math.round(hp*(1+.35*ng))
+    atk=Math.round(atk*(1+.25*ng))
+    specAtk=Math.round(specAtk*(1+.25*ng))
+    xp=Math.round(xp*(1+.35*ng))
+    if(coinDrop)coinDrop=Math.round(coinDrop*(1+.35*ng))
   }
   const m={
     x,y,home:{x,y},type:'enemy',kind,tier,lv,name,contract,spirit,tpl,
@@ -1392,9 +1401,18 @@ function openMap(){
 }
 
 function resize(){
-  scale=Math.max(1.15,Math.min(3,innerWidth/355,Math.max(innerWidth/670,innerHeight/430)))
+  const base=Math.max(1.15,Math.min(3,innerWidth/355,Math.max(innerWidth/670,innerHeight/430)))
+  scale=Math.max(.85,Math.min(3.6,base*(player.zoomMul||1)))
   world.width=Math.round(innerWidth/scale);world.height=Math.round(innerHeight/scale)
   ctx.imageSmoothingEnabled=false
+}
+function adjustZoom(delta){
+  const levels=[.75,1,1.25]
+  const cur=player.zoomMul||1
+  const idx=Math.max(0,Math.min(levels.length-1,(levels.indexOf(cur)===-1?1:levels.indexOf(cur))+delta))
+  player.zoomMul=levels[idx]
+  sfxClick();resize();render();save()
+  if($('zoomVal'))$('zoomVal').textContent=Math.round(player.zoomMul*100)+'%'
 }
 function blit(img,x,y,flip=false){
   c.save();c.translate(Math.round(x),Math.round(y));if(flip)c.scale(-1,1)
@@ -1855,6 +1873,9 @@ function start(){
   for(const [id,fn] of Object.entries({map:openMap,radar:openMap,quest:journal,journal,bag:inventory,hero:inventory,clock:pause,
     cast:fishAction,attack:()=>queue('attack'),power:()=>queue('power'),guard:()=>queue('guard'),potion:()=>queue('potion'),consumable:useQuickConsumable}))$(id).onclick=()=>fn()
   $('consumable').oncontextmenu=e=>{e.preventDefault();cycleQuickConsumable()}
+  if($('zoomOut'))$('zoomOut').onclick=()=>adjustZoom(-1)
+  if($('zoomIn'))$('zoomIn').onclick=()=>adjustZoom(1)
+  if($('zoomVal'))$('zoomVal').textContent=Math.round((player.zoomMul||1)*100)+'%'
   $('tutSkip').onclick=()=>{sfxClick();closeTutorial()}
   $('tutPrev').onclick=()=>{sfxClick();if(tutorialStep>0){tutorialStep--;renderTutorialCard()}}
   $('tutNext').onclick=()=>{
@@ -1912,6 +1933,8 @@ function start(){
     else if(k==='i'||k==='b'){e.preventDefault();inventory()}
     else if(k==='j'){e.preventDefault();journal()}
     else if(k==='c'){e.preventDefault();openCodex('bestiary')}
+    else if(k==='-'||k==='['){e.preventDefault();adjustZoom(-1)}
+    else if(k==='='||k==='+'||k===']'){e.preventDefault();adjustZoom(1)}
     else if(k==='m'){e.preventDefault();openMap()}
     else if((k==='e'||k==='enter')&&canFish()){e.preventDefault();fishAction()}
   })

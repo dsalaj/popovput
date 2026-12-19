@@ -296,6 +296,7 @@ function visitShrine(){
   }
   const btns=[['Dalje',closePanel]]
   if(!bossAlive)btns.unshift(['Povratak na površinu',()=>{closePanel();exitDungeon()}])
+  if(activeDungeon.id==='lukavacka'&&player.owned.includes('kroca'))btns.push(['Hronika pobjednika',()=>{closePanel();openVictoryChronicle()}])
   if(activeDungeon.id==='sikulje'){
     dialog('PK ŠIKULJE','Oltar Jutanog Boga',
       '<p>Pred tobom stoje zlatom prošivene jutane vreće pune crnog sjajnog uglja. Iz njih dopire topao, ritmičan šum parnih klipova.</p>'+
@@ -325,7 +326,7 @@ function claimKroca(){
     '<p>Iz žara ugljenog oltara podižeš legendarnu <b>KROCU</b> — univerzalni alat i oružje Korlačana!</p>'+
     '<p><i>„Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad bogami!“</i></p>'+
     '<p><small>OPREMLJENO</small><br><b>KROCA</b> · +14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu<br>+45 novčića · +120 iskustva</p>',
-    [['Slava rudarima!',closePanel]])
+    [['Slava rudarima!',closePanel],['Hronika pobjednika',()=>{closePanel();openVictoryChronicle()}]])
 }
 
 function drawDungeon(){

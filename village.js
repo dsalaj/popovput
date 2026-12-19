@@ -269,6 +269,7 @@ function drawForestBirds(visible){
 
 function resident(kind,role){
   if(role==='deathvetak')return apeFolk[2][0]
+  if(role==='vlahHut')return vlahFolk[0][0]
   return sprite(48,60,()=>{
     const lady=(kind==='farm'&&role!=='mill')||kind==='healer',priest=kind==='church'
     const cloth={hall:'#245836',archive:'#2d3e52',fish:'#244d5e',mill:'#90714d',market:'#673c24',rest:'#2d472e',camdze:'#225066'}[role]||
@@ -589,9 +590,20 @@ function interior(kind,role){
       for(const x of [47,290]){
         oval(x,167,33,17,wood);oval(x,161,33,16,'#926137')
         if(role==='fish')blit(icons.fish,x,162)
+        else if(role==='vlahHut')blit(icons.goatCheese,x,162)
         else if(role==='archive')blit(icons.book,x,162)
         else if(kind==='farm')blit(icons.straw,x,162)
         else blit(icons[kind==='healer'?'potion':'map'],x,162)
+      }
+      if(role==='vlahHut'){
+        // Cozy Doložaj mountain cheese racks lined with goat cheese wheels!
+        for(const x of [19,264])for(let y=34;y<92;y+=22){
+          box(x,y,76,4,wood);box(x,y,76,1,'#a87b4a')
+          for(let i=8;i<70;i+=20){
+            oval(x+i,y-4,8,4,'#ded3a8');oval(x+i,y-6,8,3,'#f7f0cf')
+          }
+        }
+        blit(icons.shepherdStaff,180,58)
       }
       if(role==='archive')for(const x of [19,264])for(let y=30;y<94;y+=19){
         box(x,y,76,18,wood)

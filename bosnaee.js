@@ -21,7 +21,9 @@ const district=[
   [1550,5540,'lodge','Mjesna zajednica Deathvetak','Starješina Banan','deathvetak'],
   [1390,5740,'healer','Šumska koliba','Travarka Mima','devRest'],
   // Restoran Čamdže on the shore of huge Modračko jezero (SE corner)
-  [9015,5190,'inn','Restoran Čamdže','Gazda Čamdže','camdze']
+  [9015,5190,'inn','Restoran Čamdže','Gazda Čamdže','camdze'],
+  // Enterable Doložaj mountain shepherd hut (Vlahova sirana)
+  [8855,505,'farm','Vlahova sirana','Vlah Rade','vlahHut']
 ].map(([x,y,kind,name,npc,role])=>({x,y,kind,name,npc,role,type:'door'}))
 buildings.push(...district)
 const homeOf=role=>district.find(b=>b.role===role)
@@ -528,6 +530,7 @@ function lukavacTalk(){
   if(role==='mill')return contractTalk('water')
   if(role==='chapel')return contractTalk('dance')
   if(role==='deathvetak')return contractTalk('deathvetakQuest')
+  if(role==='vlahHut')return talkVlah()
   if(role==='forge')return shop()
   if(role==='market')return market('','',true)
   const say=(text,actions=[])=>dialog(name,npc,`<p>„${text}“</p><p>Novčići: ${player.coins}</p>`,[...actions,['Zbogom',closePanel]])
@@ -891,8 +894,8 @@ function lukavacLandscape(){
     for(let i=-32;i<=32;i+=8)line(0,-68,i,-34,'#7a7368',2)
     box(-8,-20,16,20,ink);box(-6,-18,12,18,'#6b4426');box(3,-10,2,2,gold)
   })
-  place(katunImg,8855,505,36,30);place(katunImg,9135,525,36,30)
-  smoke.push([8872,430],[9152,450])
+  place(katunImg,9135,525,36,30)
+  smoke.push([9152,450])
   torch(8822,510);torch(9102,530)
   // Wooden & stone goat pen (tor) on the Doložaj slope
   fence(8890,695,8);fence(8890,625,3);fence(9016,625,3)
