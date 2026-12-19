@@ -1,6 +1,6 @@
 # Ticket 04: Shop Stat-Comparison Tooltips
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - In blacksmith shops (`shop()` in `menus.js`), items list their raw stats, but players have to remember or manually check what they currently wear in that slot to see whether an item is an upgrade.

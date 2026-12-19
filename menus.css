@@ -54,6 +54,8 @@ h1{font:small-caps 500 clamp(60px,8vw,154px)/1.1 Georgia;letter-spacing:-.04em;m
 #detail strong{display:block;margin:5px 0}
 #detail button{display:block;padding:6px 10px;margin:8px 0 0}
 .sale canvas{width:48px}
+.compare{font:12px/1.35 Georgia;color:#bdb59d;margin-top:3px}
+.delta-pos{color:#97ffae}.delta-neg{color:#ff8c73}
 .market{width:min(510px,94vw)}
 .market h2{margin-bottom:10px}
 .order{background:linear-gradient(110deg,#382d1d,#1a1b15);border-left:2px solid #c09c54;padding:10px 13px;line-height:1.45;font-size:15px;margin:12px 0}

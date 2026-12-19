@@ -268,6 +268,20 @@ function market(receipt='',line=player.peltsSold===2?'hasan-shop':'hasan-order',
     log(text);save();hud();sfxCoin();market(text,sale.bonus?'hasan-bonus':'hasan-sold',lukavacMarket)
   }
 }
+function gearCompareHtml(key,item){
+  const curKey=equippedKey(item.slot)
+  if(curKey===key)return '<div class="compare">Trenutno opremljeno</div>'
+  const cur=curKey?gear[curKey]:null
+  const stats=[['atk','napada'],['def','odbrane'],['hp','zdravlja'],['spd','brzine'],['counter','protunapad'],['leech','zdravlja/udarac']]
+  const parts=[]
+  for(const [prop,label] of stats){
+    const diff=(item[prop]||0)-(cur?.[prop]||0)
+    if(!diff)continue
+    parts.push(`<span class="${diff>0?'delta-pos':'delta-neg'}">${diff>0?'+':'−'}${Math.abs(diff)} ${label}</span>`)
+  }
+  if(!parts.length)return `<div class="compare">Isti bonusi kao ${cur?cur.name:'trenutna oprema'}</div>`
+  return `<div class="compare">${parts.join(' · ')} ${cur?`u odnosu na ${cur.name}`:`(prazan slot: ${slotNames[item.slot]})`}</div>`
+}
 function shop(bought=false){
   const isLukavac=room.role==='forge'
   const shopTag=isLukavac?'lukavac':'lug'
@@ -280,7 +294,7 @@ function shop(bought=false){
     const owned=player.owned.includes(key)
     const div=document.createElement('div')
     div.className='sale'
-    div.innerHTML=`<span><strong>${item.name}</strong><br>${item.bonus}</span><button>${owned?'Kupljeno':item.cost+' novčića'}</button>`
+    div.innerHTML=`<span><strong>${item.name}</strong><br>${item.bonus}${owned?'':gearCompareHtml(key,item)}</span><button>${owned?'Kupljeno':item.cost+' novčića'}</button>`
     div.prepend(icons[key])
     const button=div.querySelector('button')
     button.disabled=owned||player.coins<item.cost
