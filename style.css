@@ -32,6 +32,8 @@ small{font:bold 11px/1.5 Georgia;letter-spacing:2px;color:var(--gold)}
 #radar{width:146px;height:146px;position:relative;margin:6px 4px;border:3px double var(--gold)}
 #mini{border-radius:50%;width:100%;box-shadow:inset 0 0 12px #000}
 #radar b{position:absolute;left:50%;top:-15px;transform:translateX(-50%);color:#ffe0a4;background:#181814;border:1px solid #bb925a;width:23px;border-radius:50%;line-height:21px;font-size:14px}
+#compass{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap;padding:1px 8px;border-radius:10px;background:#141712f2;border:1px solid #c99c52;color:#ffe292;font:bold 11px/16px Georgia;box-shadow:0 2px 6px #000a}
+#compass[hidden]{display:none}
 #quest{position:fixed;top:201px;right:22px;text-align:right;padding:11px 14px 14px 36px;background:linear-gradient(90deg,transparent,#0b100edb 28%,#0a100ee8);border-right:2px solid var(--gold);max-width:258px}
 #quest strong,#quest span{display:block}
 #quest strong{margin:5px 0;color:#ffe4a9}

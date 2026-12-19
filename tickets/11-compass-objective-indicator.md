@@ -1,6 +1,6 @@
 # Ticket 11: Minimap Compass & Off-Screen Objective Indicator
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - On the 4× expanded world map (`10400 × 6720`), the active quest objective is often far outside the minimap's zoom radius, forcing players to open the full world map repeatedly just to see which direction to walk.

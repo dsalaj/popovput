@@ -960,6 +960,26 @@ function bakeMap(){
   }
 }
 
+function drawCompassArrow(g,obj,z){
+  const el=$('compass')
+  if(!obj){if(el)el.hidden=true;return}
+  const dx=obj.x-player.x,dy=obj.y-player.y
+  const ang=Math.atan2(dy,dx)
+  const dist=Math.hypot(dx,dy)
+  if(el){
+    const dirs=['→','↘','↓','↙','←','↖','↑','↗']
+    const arrow=dirs[(Math.round(ang/(Math.PI/4))+8)%8]
+    el.hidden=false
+    el.textContent=`${arrow} ${Math.max(1,Math.round(dist/10))}m`
+  }
+  if(dist*z>58){
+    const r=60,ax=72+Math.cos(ang)*r,ay=72+Math.sin(ang)*r
+    g.save();g.translate(ax,ay);g.rotate(ang)
+    g.beginPath();g.moveTo(8,0);g.lineTo(-5,-5);g.lineTo(-2,0);g.lineTo(-5,5);g.closePath()
+    g.fillStyle='#ffd862';g.fill();g.strokeStyle='#140e07';g.lineWidth=1.5;g.stroke()
+    g.restore()
+  }
+}
 function paintMap(canvas,full){
   const g=canvas.getContext('2d')
   if(activeDungeon){
@@ -979,6 +999,7 @@ function paintMap(canvas,full){
     for(const m of enemies)mark(m,full?6:3.5,'#e45a39')
     for(const item of loot)mark(item,3,'#bdf0e8')
     mark(player,full?8:4.5,'#ffffed')
+    if(!full)drawCompassArrow(g,enemies.find(m=>m.mineBoss)||activeDungeon.shrine,z)
     return
   }
   bakeMap()
@@ -1008,8 +1029,10 @@ function paintMap(canvas,full){
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
   for(const item of loot)mark(item,3,'#bdf0e8')
-  if(objective())mark(objective(),full?8.5:5,'#ffd250')
+  const obj=objective()
+  if(obj)mark(obj,full?8.5:5,'#ffd250')
   mark(player,full?7.5:4.5,'#ffffed')
+  if(!full)drawCompassArrow(g,obj,z)
 }
 function openMap(){
   if(activeDungeon){
