@@ -836,7 +836,7 @@ function collect(item){
 
 const pier={x:570,y:650},fishHealing=10
 const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22,goatCheese:18,whiteBread:10}
-const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu',goatCheese:'planinski kozji sir',whiteBread:'bijeli hljeb'}
+const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu',goatCheese:'planinski kozji sir',whiteBread:'hljeb'}
 const modracFish=[
   {key:'fish',name:'Smuđ',weight:24},
   {key:'carp',name:'Šaran',weight:26},
@@ -1295,16 +1295,7 @@ function paintMap(canvas,full){
   for(const b of buildings)mark(b,full?5:2.8,'#e0c49a')
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
-  if(bego){
-    mark(bego,full?7:4,'#ffe27a')
-    if(full){
-      const bx=x+bego.x*z,by=y+bego.y*z+18
-      g.fillStyle='#14120ccc';g.fillRect(bx-22,by-12,44,16)
-      g.strokeStyle='#ffd866';g.lineWidth=1;g.strokeRect(bx-22,by-12,44,16)
-      g.textAlign='center';g.font='bold 13px Georgia';g.fillStyle='#fff2b3'
-      g.fillText('Bego',bx,by)
-    }
-  }
+  if(bego)mark(bego,full?5:3,'#ffe27a')
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
   for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
   if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')

@@ -1150,14 +1150,14 @@ const begoRoadPoints=[
   [1810,1500],[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
 ]
 const begoSoloLines=[
-  '„Tražim hljeba… treba mi još bijelog hljeba!“',
+  '„Tražim hljeba… treba mi još hljeba!“',
   '„Gdje ima još svježeg hljeba uz ovaj put?“',
   '„Pun mi ruksak, a opet fali još koji hljeb!“',
-  '„Miriše li to negdje bijeli hljeb?“'
+  '„Miriše li to negdje svjež hljeb?“'
 ]
 const begoAskLines=[
   '„Ej, putniče! Imaš li hljeba za mene?“',
-  '„Prijatelju, imaš li koji bijeli hljeb za Begu?“',
+  '„Prijatelju, imaš li koji hljeb za Begu?“',
   '„Imaš li hljeba za mene? Treba mi još hljeba!“'
 ]
 let bego=null
@@ -1193,7 +1193,7 @@ function updateBego(dt){
       if(f>=.92&&bego.lastGrabThrow!==throwIdx){
         bego.lastGrabThrow=throwIdx
         bego.loavesCollected++
-        bego.sayText='„Uhvatih ga! Moj bijeli hljeb!“'
+        bego.sayText='„Uhvatih ga! Moj hljeb!“'
         bego.sayUntil=now+2.6
         chime(587,.4,.05)
       }else if(f>.2&&f<.55){
@@ -1274,22 +1274,22 @@ function talkBego(){
   const hasBread=(player.whiteBread||0)>0
   const actions=[]
   if(hasBread){
-    actions.push(['Pokloni Begi bijeli hljeb (+10 novčića · +15 iskustva)',()=>{
+    actions.push(['Pokloni Begi hljeb (+10 novčića · +15 iskustva)',()=>{
       player.whiteBread--
       player.coins+=10;bego.loavesCollected++
       gain(15);sfxCoin();sfxMagic();hud();save();closePanel()
-      message('Bego je presretan! Stavio je tvoj bijeli hljeb u ruksak (+10 novčića, +15 iskustva).')
+      message('Bego je presretan! Stavio je tvoj hljeb u ruksak (+10 novčića, +15 iskustva).')
     }])
   }
   actions.push(['Zbogom, Bego',closePanel])
-  dialog('PUT DONJI LUG – LUKAVAC · BEGO','Čovjek s ruksakom punim bijelog hljeba',`
-    <p>„Imaš li hljeba za mene, putniče? Tražim bijeli hljeb od Donjeg Luga do Lukavca! Pogledaj ovaj ruksak — pun ko oko, ali Begi nikad dosta hljeba!“</p>
-    <p class="recipe">${hasBread?`Imaš <b>${player.whiteBread}× Bijeli hljeb</b> u torbi — Bego gleda pravo u tvoju torbu!`:'Glasina: Gospoja na obali Sevap jezera svaki dan baca cijele bijele hljebove ribama u vodu!'}</p>`,actions)
+  dialog('PUT DONJI LUG – LUKAVAC · BEGO','Čovjek s ruksakom punim hljeba',`
+    <p>„Imaš li hljeba za mene, putniče? Tražim hljeb od Donjeg Luga do Lukavca! Pogledaj ovaj ruksak — pun ko oko, ali Begi nikad dosta hljeba!“</p>
+    <p class="recipe">${hasBread?`Imaš <b>${player.whiteBread}× Hljeb</b> u torbi — Bego gleda pravo u tvoju torbu!`:'Glasina: Gospoja na obali Sevap jezera svaki dan baca cijele hljebove ribama u vodu!'}</p>`,actions)
 }
 function drawBreadLoaf(x,y,scale=1){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)
-  oval(0,0,8.5,4.8,ink);oval(0,0,7.5,3.8,'#d4a962');oval(-1,-1,6,2.4,'#f7f3e2')
-  for(const sx of [-3,0,3])line(sx,-2.5,sx+1,1.2,'#a67535',1)
+  oval(0,0,8.5,4.8,ink);oval(0,0,7.5,3.8,'#c98c2c');oval(-1,-1,6,2.4,'#f5ce62')
+  for(const sx of [-3,0,3])line(sx,-2.5,sx+1,1.2,'#8f5a16',1)
   c.restore()
 }
 function drawSevapLake(visible){
@@ -1345,15 +1345,15 @@ function talkSevapLady(){
   const wait=Math.max(0,5-(player.turn-last))
   const ready=wait===0
   const body=ready
-    ?'<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih bijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„Samo onaj Bego vazda uskoči u vodu pa ga odnese prije riba! Evo i tebi jedan komad bijelog hljeba — ali samo jedan svakih 5 poteza, ostalo je za ribe!“</p>'
+    ?'<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„Samo onaj Bego vazda uskoči u vodu pa ga odnese prije riba! Evo i tebi jedan komad hljeba — ali samo jedan svakih 5 poteza, ostalo je za ribe!“</p>'
     :`<p>„Polako, sinko, tek si uzeo hljeba! Ostalo mora ribama u jezero — <b>sevap je nahranit ribe hljebom!</b>“</p><p>„Navrati opet za <b>${wait} ${wait===1?'potez':'poteza'}</b> pa će biti još jedan komad.“</p>`
   dialog('SEVAP JEZERO','Gospoja sa korpom hljeba',body,[
-    [ready?'Uzmi komad bijelog hljeba (+10 zdravlja ili za Begu)':`Pričekaj još ${wait} ${wait===1?'potez':'poteza'}`,()=>{
+    [ready?'Uzmi komad hljeba (+10 zdravlja ili za Begu)':`Pričekaj još ${wait} ${wait===1?'potez':'poteza'}`,()=>{
       if(!ready)return
       player.gospojaLastTurn=player.turn
       player.whiteBread=(player.whiteBread||0)+1
       sfxMagic();save();hud();closePanel()
-      message('Gospoja ti je dala komad bijelog hljeba! Sljedeći možeš uzeti za 5 poteza.')
+      message('Gospoja ti je dala komad hljeba! Sljedeći možeš uzeti za 5 poteza.')
     }],
     ['Zbogom, gospojo',closePanel]
   ])

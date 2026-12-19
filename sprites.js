@@ -307,9 +307,9 @@ function begoSprite(step){
     // Oversized bulging backpack overflowing with bright white loaves of bread behind his back!
     box(-17,-36,15,21,ink);box(-16,-35,13,19,'#6e4726');box(-15,-34,11,16,'#8c5c32')
     box(-16,-25,13,2,'#452b16');box(-11,-26,3,4,gold)
-    // Stack of bright white crusty loaves sticking high out of his backpack!
+    // Stack of golden-yellow wheat bread loaves sticking out of his backpack!
     for(const [lx,ly] of [[-12,-38],[-6,-41],[-15,-35],[-8,-36]]){
-      oval(lx,ly,5.5,3.5,ink);oval(lx,ly,4.5,2.5,'#f7f3e4');oval(lx-.5,ly-.5,3,1.2,'#e3c486')
+      oval(lx,ly,5.5,3.5,ink);oval(lx,ly,4.5,2.5,'#e3b242');oval(lx-.5,ly-.5,3,1.2,'#fae08a')
     }
     // Walking legs
     for(const side of [-1,1]){
@@ -346,7 +346,7 @@ function begoSwimSprite(step){
     // Bread backpack bobbing behind him above the waterline!
     oval(-11,-15,9,6,ink);oval(-11,-15,8,5,'#7c502b')
     for(const [lx,ly] of [[-13,-20],[-8,-22],[-15,-18]]){
-      oval(lx,ly,4.8,3,ink);oval(lx,ly,3.8,2,'#f7f3e4');oval(lx-.5,ly-.5,2.5,1,'#e3c486')
+      oval(lx,ly,4.8,3,ink);oval(lx,ly,3.8,2,'#e3b242');oval(lx-.5,ly-.5,2.5,1,'#fae08a')
     }
     // Shoulders & swimming breaststroke arms!
     oval(1,-10,11,5,'#4c6348')
@@ -1227,9 +1227,10 @@ function icon(name){
       poly('#b8a472',0,0,12,0,10,6,0,6);poly('#fffbe6',-9,-2,0,-4,8,-1,0,2)
       oval(-4,-1,1.5,1,'#cfc192');oval(3,2,1.5,1,'#b5a370')
     }else if(name==='whiteBread'){
-      // Fresh whole white loaf of bread (Bijeli hljeb)
-      oval(0,2,14,8,ink);oval(0,1,13,7,'#c49552');oval(-1,-1,11,5,'#f7f2e0')
-      for(const sx of [-5,0,5])line(sx,-4,sx+2,2,'#b57f3d',2)
+      // Fresh golden-yellow wheat loaf of bread (Hljeb)
+      oval(0,2,14,8,ink);oval(0,1,13,7,'#bf8426');oval(-1,-1,11,5,'#f2c95c')
+      oval(-2,-2,7,2.5,'#fce494')
+      for(const sx of [-5,0,5])line(sx,-4,sx+2,2,'#9c6419',2)
     }else if(name==='hunterAxe'){
       // Hunter's bearded axe (Šumska sjekira)
       line(-11,11,9,-10,ink,5);line(-10,10,9,-10,'#7b4f2a',3);line(-9,9,8,-9,'#b27f4d',1)

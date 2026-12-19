@@ -584,7 +584,7 @@ function inventory(selected=null){
     rakija:['Ljuta šljivovica','Piće iz „Lovca“','Daje +3 napada i +1 odbrane na 12 poteza.'],
     friedFish:['Pržena riba','Specijalitet Restorana Čamdže','Hrskava pržena riba · Vraća 22 zdravlja u sljedećem potezu.'],
     goatCheese:['Planinski kozji sir','Hrana sa Doložaja','Vraća 18 zdravlja i +2 izdržljivosti (SP) u sljedećem potezu.'],
-    whiteBread:['Bijeli hljeb','Svježi hljeb sa Sevap jezera','Vraća 10 zdravlja — ili ga pokloni Begi na putu Donji Lug – Lukavac!'],
+    whiteBread:['Hljeb','Svježi pšenični hljeb sa Sevap jezera','Vraća 10 zdravlja — ili ga pokloni Begi na putu Donji Lug – Lukavac!'],
     rod:['Štap za pecanje','Ribarski štap','Pecaj na molu Crnog jezera ili duž obale velikog Modračkog jezera.'],
     fish:['Smuđ','Riba · Hrana',`Vraća ${fishHealing} zdravlja u sljedećem potezu.`],
     carp:['Šaran','Riba · Hrana','Krupni jezerski šaran · Vraća 12 zdravlja u sljedećem potezu.'],
