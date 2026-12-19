@@ -197,7 +197,7 @@ const roads=[
   // Northern highway -> Perunovi klanci -> PK Šikulje -> Bistaračko -> Lukavac
   [[2360,310],[3100,380],[4100,450],[4950,820],[5600,1040],[6250,1180]],
   [[6250,1180],[6950,1520],[7450,2180],[7760,2950],[8200,3780]],
-  // Central Caravan / Wagon Road: Donji Lug -> Kneževa visoravan -> Lukavac
+  // Central Caravan / Wagon Road: Donji Lug -> Huskići -> Lukavac
   [[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8200,3950],[8480,3950]],
   // Cross connectors in central highlands
   [[4100,450],[4350,1380],[4600,2680]],
@@ -205,7 +205,7 @@ const roads=[
   // Western highway: Donji Lug -> Zlatni rit -> Deathvetak (SW corner)
   [[400,1360],[360,2150],[1460,2750],[1520,3850],[1550,4850],[1550,5650]],
   [[1150,1200],[1460,2050],[1460,2750]],
-  // Diagonal from Kneževa visoravan to Deathvetak
+  // Diagonal from Huskići approach to Deathvetak
   [[2950,1920],[2560,3200],[2280,4450],[1950,5350],[1550,5650]],
   // Deathvetak internal loop
   [[1350,5520],[1750,5520],[1750,5780],[1350,5780],[1350,5520]],
@@ -297,7 +297,7 @@ const streams=[
   [[620,1150],[660,1520],[740,1920],[720,2340],[790,2680],[820,2860]],
   // Tamni potok: Tamna bara -> Tamna dolina -> Deathvetak lake
   [[4540,5640],[4180,5540],[3820,5660],[3460,5740],[3160,5820],[2960,5840]],
-  // Srebreni potok: Srebreno jezero -> Perunovi klanci -> Kneževa visoravan
+  // Srebreni potok: Srebreno jezero -> Perunovi klanci -> Huskići
   [[3580,1040],[3820,1380],[4180,1680],[4520,2040],[4780,2480],[4940,2960],[5220,3340],[5540,3540]]
 ]
 const streamSurface=new Uint8Array(COLS*ROWS)
@@ -555,6 +555,7 @@ function getChunk(cx,cy){
   for(const [px,py,rx,ry,col] of [
     [X,Y,64,34,'#7a634388'],[8200,3950,90,46,'#7a654988'],
     [1550,5650,95,52,'#6c593888'],[8860,4350,82,48,'#6d563c88'],
+    [3750,2350,112,62,'#4d3b2799'],
     [6250,1200,72,38,'#26242699'],[9350,2700,76,40,'#242125aa']
   ]){
     if(px+rx<left||px-rx>left+CHUNK_W||py+ry<top||py-ry>top+CHUNK_H)continue
@@ -709,6 +710,7 @@ function forest(x,y,r,n,dark=false){
     if(u>8660&&u<9080&&v>4180&&v<4520)continue
     if(u>6960&&u<7380&&v>4580&&v<4940)continue
     if(Math.hypot(u-6250,v-1180)<160||Math.hypot(u-9350,v-2680)<160)continue
+    if(Math.hypot(u-3750,v-2350)<185)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false
     for(let dx=-20;dx<=20;dx+=10)for(let dy=-20;dy<=20;dy+=10)if(onRoad(u+dx,v+dy))nearRoad=true
@@ -809,7 +811,7 @@ function landscape(){
   })
   for(const [x,y] of [
     [2310,270],[1790,995],[610,1350],[2340,1120],[2180,650],[7160,4680],
-    [4850,740],[3750,2240],[2450,3500],[4650,4680],[6150,4620],[8080,5260],[2950,5100]
+    [4850,740],[2450,3500],[4650,4680],[6150,4620],[8080,5260],[2950,5100]
   ]){
     for(let i=0;i<6;i++)place(pick(ruinPool),x+(i-3)*32,y+Math.abs(i-3)*6,10,8)
     torch(x-21,y+12)

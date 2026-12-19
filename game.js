@@ -6,7 +6,7 @@ const den={x:2180,y:700}
 const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   helm:false,sword:'sword',armor:false,shield:false,boots:false,owned:['sword'],
   pelt:0,fang:0,silverPelt:0,brooch:0,tusk:0,peltsSold:0,metHasan:false,
-  bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,juteRelic:0,
+  bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,banditLoot:0,juteRelic:0,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
   buffTurns:0,buffAtk:0,buffDef:0,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
@@ -162,9 +162,10 @@ function region(){
   if(distance(player,zagorsko)<580)return zagorsko.name
   if(distance(player,stones)<220)return 'Vilino kolo'
   if(distance(player,graveyard)<280)return 'Staro groblje'
+  if(distance(player,huskici)<380)return 'Huskići'
   if(inSwamp(player.x,player.y)>.22)return player.x<2800?'Zlatna močvara':'Tamna bara'
   if(player.y>=4300)return player.x<2800?'Šuma Deathvetka':player.x<6200?'Tamna dolina':'Južna lukavačka polja'
-  if(player.y>=1900)return player.x<1750?'Zlatni rit':player.x<4600?'Kneževa visoravan':player.x<7100?'Zagorska brda':'Lukavačka ravnica'
+  if(player.y>=1900)return player.x<1750?'Zlatni rit':player.x<4600?'Huskići':player.x<7100?'Zagorska brda':'Lukavačka ravnica'
   if(player.x>=2600)return player.x<4100?'Srebreno jezero':player.x<5600?'Perunovi klanci':'Gornja brda'
   if(distance(player,fieldPost)<145)return 'Marino polje'
   if(player.x>1700&&player.y>1100)return 'Jezero tišine'
@@ -616,8 +617,8 @@ const dens=[
   [3180,1280,'bear',3],[4320,1360,'drekavac',3],[5120,1240,'bear',3],
   // Gornja brda & approach to PK Šikulje (Tier 4 — Bears, Bauks, Korlačan scouts)
   [5750,1080,'korlacan',4],[6680,1320,'korlacan',4],[7020,920,'bear',4],[7480,1640,'vodonoj',4],
-  // Kneževa visoravan & Zagorska brda (Tier 3-4)
-  [2880,2100,'bear',3],[3820,2320,'lesnik',3],[4680,2640,'boar',3],[5450,2780,'bear',4],
+  // Huskići (roadside camp of 3 tough Lv.4+ axe bandits!) & Zagorska brda
+  [2880,2100,'bear',3],[3700,2340,'bandit',4],[3755,2365,'bandit',4],[3810,2345,'bandit',4],[4680,2640,'boar',3],[5450,2780,'bear',4],
   [6550,3100,'lesnik',4],[5320,3550,'vodonoj',4],[6420,3420,'drekavac',4],
   // Lukavac outskirts, Bistaračko & PK Lukavačka Rijeka approach (Tier 4-5)
   [7450,2650,'lesnik',4],[8850,1920,'bear',4],[9020,2950,'korlacan',5],[9150,3450,'bauk',5],
@@ -1031,7 +1032,7 @@ function bakeMap(){
   for(const [sx,sy,rad,col] of [
     [X,Y,22,'#ffe19c33'],[lukavac.x,lukavac.y,36,'#ffe19c33'],
     [deathvetak.x,deathvetak.y,30,'#8ef07a33'],[macanMarija.x,macanMarija.y,18,'#ff9b6a33'],
-    [graveyard.x,graveyard.y,20,'#a8a2d433'],[mineSikulje.x,mineSikulje.y,18,'#ff8c4233'],
+    [graveyard.x,graveyard.y,20,'#a8a2d433'],[huskici.x,huskici.y,26,'#e44e3440'],[mineSikulje.x,mineSikulje.y,18,'#ff8c4233'],
     [mineLukavacka.x,mineLukavacka.y,20,'#ff662233']
   ]){
     g.beginPath();g.arc(sx/ATLAS_SCALE,sy/ATLAS_SCALE,rad,0,Math.PI*2)
@@ -1092,7 +1093,7 @@ function paintMap(canvas,full){
       [800,450,'Donji Lug'],[370,560,'Crno jezero'],[1420,280,'Gornje Polje'],
       [1300,720,'Vučji gaj'],[2150,580,'Mrka šuma'],[3450,820,'Srebreno jezero'],
       [4850,740,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],
-      [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3450,2650,'Kneževa visoravan'],
+      [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[8940,4520,'Macan Marija'],
       [7160,4960,'Staro groblje'],[8080,5540,'Vilino kolo'],[1550,5400,'Deathvetak'],
       [4950,5420,'Tamna bara']
@@ -1416,7 +1417,7 @@ function render(dt=0){
     }
   }
   for(const [x,y] of fires)if(visible(x,y)){
-    const big=x===867||x===8860
+    const big=x===867||x===8860||x===3752
     glow(x,y,big?65:39,'#ff812975')
     glow(x,y,13+Math.sin(now*8+x)*2,'#ffad3599')
     if(big){

@@ -2,6 +2,7 @@ const lukavac={x:8200,y:3950}
 const deathvetak={x:1550,y:5650}
 const macanMarija={x:8860,y:4350}
 const graveyard={x:7160,y:4760}
+const huskici={x:3750,y:2350}
 const bistaracko={x:8150,y:1450,name:'Bistaračko jezero'}
 const zagorsko={x:5900,y:3650,name:'Zagorsko jezero'}
 const district=[
@@ -115,14 +116,14 @@ const wagonBanters={
   'lug-lukavac':[
     '„Drži šešir! Krećemo iz Donjeg Luga prema Lukavcu!“',
     '„Vidiš Mrku šumu sjeverno? Kažu da sad lutaju i gorski medvjedi.“',
-    '„Prelazimo Kneževu visoravan — ovdje su putevi najbrži.“',
+    '„Prolazimo kraj Huskića — drži se čvrsto, tamo na cesti logoruju razbojnici sa sjekirama!“',
     '„Eno Zagorskog jezera! Čuvaj se Vodonoja na obali.“',
     '„Dim iz lukavačkih krečana! Stižemo u Lukavac!“'
   ],
   'lukavac-lug':[
     '„Nazad u Donji Lug! Konji jedva čekaju svježu zob.“',
     '„Prolazimo kraj Zagorskih brda — drži se čvrsto!“',
-    '„Kneževa visoravan je iza nas, još malo do Vučjeg gaja.“',
+    '„Huskići su iza nas — srećom konji jure brže od razbojničkih sjekira!“',
     '„Eno mirisa vatre Starca Milutina — stigli smo u Donji Lug!“'
   ],
   'deathvetak':[
@@ -689,6 +690,35 @@ function lukavacLandscape(){
   }),1550,5650,10,10)
   torch(1515,5645);torch(1585,5645)
   fence(1320,5810,9);fence(1600,5810,9)
+
+  // Huskići — roadside axe-bandit camp (3750, 2350)
+  const banditTent=sprite(80,68,()=>{
+    poly(ink,-34,0,-2,-52,34,0)
+    poly('#4a201c',-31,-2,-2,-48,31,-2)
+    poly('#2b2523',-10,-2,-2,-48,14,-2)
+    poly('#120d0c',-9,-2,0,-24,9,-2)
+    line(-30,-2,-2,-48,'#7c3a2d',2);box(-3,-54,4,6,'#5c3c22')
+  })
+  for(const [tx,ty] of [[3665,2275],[3835,2285]])place(banditTent,tx,ty,26,16)
+  // Sharpened roadside stakes & bandit supply barrels
+  const stakeImg=sprite(34,36,()=>{
+    for(const sx of [-10,0,10]){
+      line(sx,0,sx+(sx<0?-4:sx>0?4:0),-22,ink,5)
+      line(sx,0,sx+(sx<0?-4:sx>0?4:0),-22,'#5e3b22',3)
+      box(sx+(sx<0?-5:sx>0?3:-1),-24,3,4,'#b89364')
+    }
+    box(-13,-8,26,3,wood)
+  })
+  for(const [sx,sy] of [[3655,2395],[3845,2395],[3750,2248]])place(stakeImg,sx,sy,13,6)
+  const banditLootPile=sprite(36,28,()=>{
+    box(-14,-14,16,14,ink);box(-13,-13,14,12,'#6b4223');box(-13,-9,14,2,'#2c3035')
+    oval(7,-6,7,8,wood);box(2,-10,10,2,ink);box(2,-4,10,2,ink)
+    line(-4,-16,12,-24,'#7a512b',2);poly('#9aaab2',8,-25,15,-23,14,-16,8,-19)
+  })
+  place(banditLootPile,3705,2288,12,8);place(banditLootPile,3798,2296,12,8)
+  // Campfire ring right beside the road in Huskići
+  fires.push([3752,2316]);smoke.push([3752,2308])
+  torch(3690,2312);torch(3815,2318)
 
   // Wheat fields scattered across fertile valleys (pooled wheat tuft sprite!)
   const wheatImg=sprite(18,18,()=>{

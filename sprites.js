@@ -551,6 +551,45 @@ function makeWerewolves(){return [0,1,2,3].map(step=>sprite(66,70,()=>{
   glow(-1,-47,14,'#ff332255')
 }))}
 
+function makeBandits(){return [0,1,2,3].map(step=>sprite(58,64,()=>{
+  const sway=Math.sin(step*Math.PI/2)*3
+  // Dark ragged highwayman cloak behind shoulders
+  poly(ink,-11,-36,9,-36,13,-9,-15+sway,-7)
+  poly('#3a1b19',-9,-34,7,-34,10,-11,-13+sway,-9)
+  // Heavy boots & dark trousers
+  for(const s of [-1,1]){
+    const x=s*5,y=s*sway
+    box(x-3,-16,6,15+y,ink);box(x-2,-15,4,9+y,'#2d2a2b')
+    box(x-3,-5+y,7,4,'#3c2416');box(x-2,-5+y,5,1,'#7d512e')
+  }
+  c.translate(0,-Math.abs(sway)*.45)
+  // Studded leather brigandine torso + crimson bandit sash
+  poly(ink,-11,-34,11,-34,9,-14,-9,-14)
+  poly('#472e21',-9,-32,9,-32,7,-15,-7,-15)
+  line(-8,-31,7,-16,'#8c2c24',3);box(-9,-17,18,3,wood);box(-2,-17,4,3,'#c99c4e')
+  // Off-hand arm & iron-studded shoulder guard
+  line(-9,-30,-14,-16+sway,ink,6);line(-9,-30,-14,-16+sway,'#593827',4)
+  oval(-10,-31,5,4,'#3b4248');box(-13,-33,5,2,'#8d98a0')
+  // Axe arm wielding a heavy bearded battle axe!
+  const ax=12,ay=-18-sway
+  line(9,-30,ax,ay,ink,6);line(9,-30,ax,ay,'#593827',4)
+  oval(10,-31,5,4,'#3b4248');box(8,-33,5,2,'#8d98a0')
+  // Heavy two-handed/bearded bandit battle axe
+  line(ax-2,ay+12,ax+11,ay-22,ink,5);line(ax-1,ay+12,ax+12,ay-22,'#754b28',3)
+  poly(ink,ax+5,ay-23,ax+21,ay-25,ax+19,ay-8,ax+6,ay-12)
+  poly('#8d9ca6',ax+6,ay-22,ax+20,ay-24,ax+18,ay-9,ax+7,ay-13)
+  line(ax+19,ay-23,ax+17,ay-10,'#edf5f8',2)
+  line(ax+5,ay-21,ax+1,ay-16,'#7a8790',2)
+  // Hooded head with crimson bandana mask & fierce eyes
+  oval(0,-42,8,8,ink);oval(0,-42,7,7,'#3f1e1c')
+  poly('#261716',-7,-41,7,-41,6,-35,-6,-35)
+  box(-5,-43,10,4,'#b57449');box(-5,-43,10,2,ink)
+  box(-3,-42,2,1,'#ffb84d');box(2,-42,2,1,'#ffb84d')
+  // Crimson outlaw bandana over mouth/chin
+  poly('#8c2620',-6,-39,6,-39,5,-34,-5,-34);line(-5,-38,5,-38,'#c9493b',1)
+  line(-7,-45,0,-50,'#6e322a',2)
+}))}
+
 function makeShellThieves(){return [0,1,2,3].map(step=>sprite(54,56,()=>{
   const sway=Math.sin(step*Math.PI/2)*3
   for(const s of [-1,1]){
@@ -665,6 +704,7 @@ const monsterTemplates={
   lesnik:lazyTpl({name:'Šumski lesnik',drop:'woodHeart',special:'chill',warning:'Korijen!',color:'#82ff8e',pitch:.74,baseHP:88,hpPerLv:19,baseAtk:12,atkPerLv:2.0,specBonus:10,tough:3,xp:36,coins:0,isSpirit:true},makeLesniks),
   bauk:lazyTpl({name:'Bauk',drop:'baukHorn',special:'leap',warning:'Urlike!',color:'#ff6e9c',pitch:.58,baseHP:104,hpPerLv:21,baseAtk:14,atkPerLv:2.2,specBonus:12,tough:3,xp:42,coins:0,isHeavy:true},makeBauks),
   werewolf:lazyTpl({name:'Vukodlak',drop:'wereFang',special:'leap',warning:'Rastrganje!',color:'#ff7a6b',pitch:.8,baseHP:118,hpPerLv:22,baseAtk:15,atkPerLv:2.3,specBonus:13,tough:3,xp:48,coins:0,isHeavy:true},makeWerewolves),
+  bandit:lazyTpl({name:'Razbojnik iz Huskića',drop:'banditLoot',special:'charge',warning:'Sjekira!',color:'#ff8357',pitch:.9,baseHP:76,hpPerLv:15,baseAtk:11,atkPerLv:1.8,specBonus:10,tough:3,xp:44,coins:6,isBandit:true},makeBandits),
   shellThief:lazyTpl({name:'Školjkokradica',drop:'shell',special:'leap',warning:'Skok!',color:'#9cf5ea',pitch:1.3,baseHP:58,hpPerLv:14,baseAtk:9,atkPerLv:1.6,specBonus:7,tough:1,xp:24,coins:2},makeShellThieves),
   korlacan:lazyTpl({name:'Korlačan kopač',drop:'coalOre',special:'charge',warning:'Zamah krocom!',color:'#ff9c47',pitch:.82,baseHP:96,hpPerLv:20,baseAtk:13,atkPerLv:2.1,specBonus:11,tough:3,xp:42,coins:3,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,0))),
   stoker:lazyTpl({name:'Korlačan ložač',drop:'coalCore',special:'wail',warning:'Parni udar!',color:'#ff6e2e',pitch:.64,baseHP:126,hpPerLv:23,baseAtk:16,atkPerLv:2.3,specBonus:13,tough:4,xp:56,coins:5,isMine:true},()=>[0,1,2,3].map(i=>korlacanSprite(i,1))),
@@ -853,6 +893,13 @@ function icon(name){
     }else if(name==='coalCore'){
       oval(0,0,11,11,'#24282e');oval(0,0,8,8,'#b33610')
       oval(0,0,5,5,'#ff8c24');oval(-1,-1,2,2,'#fff6b3');glow(0,0,14,'#ff6e1988')
+    }else if(name==='banditLoot'){
+      // Studded leather outlaw coin-belt pouch (Razbojnički ćemer)
+      oval(0,3,11,10,'#3b1c17');oval(0,3,9,8,'#783924')
+      box(-9,-6,18,5,'#4a2319');box(-10,-5,20,2,'#b88b48')
+      box(-4,-11,8,5,'#5e2b1d');oval(-3,-10,2,2,gold);oval(3,-10,2,2,'#e2ebf0')
+      for(const sx of [-6,0,6])box(sx-1,3,2,2,'#d4a652')
+      box(-3,-2,6,4,gold);box(-2,-1,4,2,'#5e2b1d')
     }else if(name==='juteRelic'){
       // Sacred Jute Sack of the Jute God!
       oval(0,3,11,11,'#6d522f');oval(0,3,9,9,'#b89358')
@@ -896,5 +943,5 @@ const icons=Object.fromEntries([
   'sword','steelSword','hunterAxe','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
   'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
-  'shell','coalOre','coalCore','juteRelic','power'
+  'shell','coalOre','coalCore','banditLoot','juteRelic','power'
 ].map(n=>[n,icon(n)]))
