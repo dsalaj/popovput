@@ -12,6 +12,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
+  vlahQuest:0,goatsHerded:0,goatCheese:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -315,6 +316,7 @@ function hud(){
     const qOpts=[
       ['rakija','Rakija','Ljuta šljivovica [5] · +3 napada, +1 odbrane (12 poteza) · Desni klik / [R] za zamjenu'],
       ['friedFish','Prž. riba','Pržena riba [5] · +22 zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu'],
+      ['goatCheese','Kozji sir','Planinski kozji sir [5] · +18 zdravlja i +2 SP u sljedećem potezu · Desni klik / [R] za zamjenu'],
       ['fish','Smuđ',`Smuđ [5] · +${fishHealing} zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu`]
     ]
     if(!(player[quickConsumable]>0)){
@@ -661,6 +663,9 @@ function move(dt){
         const obj=target;target=null
         if(obj===elder)talk()
         else if(obj===dida)talkDida()
+        else if(obj===vlahElder)talkVlah()
+        else if(obj.type==='strayGoat')penStrayGoat(obj,'uhvatio')
+        else if(obj.type==='bjelan')rescueBjelan()
         else if(obj.type==='door')enterRoom(obj)
         else if(obj.type==='loot')collect(obj)
         else if(obj.type==='site')visitSite(obj)
@@ -757,6 +762,7 @@ function populate(){
   raisedAt=blockedAt=-1
   resetMilka()
   resetDida()
+  initDolozajQuest()
   initForestBirds()
   for(const [key,q] of Object.entries(contracts)){
     if(q.boss&&((key==='deathvetakQuest'&&player[key]===1)||(key!=='deathvetakQuest'&&player[key]===2))){
@@ -826,8 +832,8 @@ function collect(item){
 }
 
 const pier={x:570,y:650},fishHealing=10
-const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22}
-const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu'}
+const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22,goatCheese:18}
+const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu',goatCheese:'planinski kozji sir'}
 const modracFish=[
   {key:'fish',name:'Smuđ',weight:24},
   {key:'carp',name:'Šaran',weight:26},
@@ -950,21 +956,22 @@ function drawFishing(){
 }
 function useQuickConsumable(){
   if(wagonRide)return
-  if(quickConsumable==='friedFish'||quickConsumable==='fish'){queue(quickConsumable);return}
+  if(quickConsumable==='friedFish'||quickConsumable==='goatCheese'||quickConsumable==='fish'){queue(quickConsumable);return}
   if(!(player.rakija>0)){
     if(player.friedFish>0){quickConsumable='friedFish';queue('friedFish');return}
+    if(player.goatCheese>0){quickConsumable='goatCheese';queue('goatCheese');return}
     if(player.fish>0){quickConsumable='fish';queue('fish');return}
-    message('Nemaš ljute šljivovice, pržene ribe ni smuđa.');return
+    message('Nemaš ljute šljivovice, pržene ribe, kozjeg sira ni smuđa.');return
   }
   player.rakija--;player.buffTurns=12;player.buffAtk=3;player.buffDef=1
   sfxDrink();message('Popio si ljutu šljivovicu! +3 napada, +1 odbrane (12 poteza).')
   save();hud()
 }
 function cycleQuickConsumable(){
-  const order=['rakija','friedFish','fish']
+  const order=['rakija','friedFish','goatCheese','fish']
   quickConsumable=order[(order.indexOf(quickConsumable)+1)%order.length]
   sfxClick();hud()
-  const names={rakija:'Ljuta šljivovica',friedFish:'Pržena riba',fish:'Smuđ'}
+  const names={rakija:'Ljuta šljivovica',friedFish:'Pržena riba',goatCheese:'Planinski kozji sir',fish:'Smuđ'}
   message('Brzi predmet: '+names[quickConsumable])
 }
 function queue(action){
@@ -1060,6 +1067,10 @@ function handleEnemyDeath(foe){
     player.deathvetakQuest=2;player.story='deathvetakQuest'
     sfxQuestDone()
     message(contracts.deathvetakQuest.goals[2])
+  }else if(foe.contract==='vlahQuest'){
+    if(bjelanNpc)bjelanNpc.bearDead=true
+    sfxQuestDone()
+    message('Medvjed je poražen! Priđi Bijelom jarcu Bjelanu da ga vratiš na Doložaj!')
   }else if(foe.contract==='didaQuest'){
     message(`Pokupi zvučnu školjku iz plijena!${foe.coinDrop?` (+${foe.coinDrop} novč.)`:''}`)
   }else message(`Porazio si ${foe.name}!${foe.coinDrop?` +${foe.coinDrop} novčića ·`:''} Klikni na plijen.`)
@@ -1075,6 +1086,7 @@ function tick(){
   if(consume&&player.hp<maxHP()){
     if(edibleHeal[consume]){
       heal(edibleHeal[consume])
+      if(consume==='goatCheese')player.sp=Math.min(maxSP(),player.sp+2)
       player[consume]=Math.max(0,(player[consume]||0)-1)
       log(`Pojeo si ${edibleNames[consume]||consume}.`)
     }else{
@@ -1088,7 +1100,8 @@ function tick(){
   const wepKey=equippedKey('sword')
   const isKroca=wepKey==='kroca'
   const canPower=powerStrike&&!guard&&!consume&&player.sp>=3&&foe&&distance(player,foe)<=38
-  player.sp=(guard||canPower)?player.sp-3:Math.min(maxSP(),player.sp+(player.shellCharm?2:1))
+  const spGain=1+(player.shellCharm?1:0)+(wep?.spRegen||0)
+  player.sp=(guard||canPower)?player.sp-3:Math.min(maxSP(),player.sp+spGain)
   if(foe&&distance(player,foe)<=38&&!consume){
     lastHit=now
     if(canPower){
@@ -1279,6 +1292,9 @@ function paintMap(canvas,full){
   for(const b of buildings)mark(b,full?5:2.8,'#e0c49a')
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
+  if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
+  for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
+  if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
   for(const item of loot)mark(item,3,'#bdf0e8')
   const obj=objective()
   if(obj)mark(obj,full?8.5:5,'#ffd250')
@@ -1672,7 +1688,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,vlahElder,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
@@ -1703,7 +1719,7 @@ function frame(time){
     }
     move(dt)
     if(!panel.open&&!room){
-      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateForestBirds()}
+      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateDolozajQuest(dt);updateForestBirds()}
       pursue(dt)
       wildlife()
       remaining-=dt
@@ -1745,7 +1761,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',vlah:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'

@@ -128,7 +128,7 @@ function sfxMagic(){
 
 function sfxEquip(key){
   if(key==='steelSword'||key==='kroca'||key==='hunterAxe')uiSound('sword-draw',.44,key==='kroca'?.82:key==='hunterAxe'?.92:1)
-  else if(key==='sword')uiSound('wood-hit',.36,1.1)
+  else if(key==='sword'||key==='shepherdStaff'){uiSound('wood-hit',.36,key==='shepherdStaff'?.95:1.1);if(key==='shepherdStaff')chime(660,.35,.05)}
   else if(['plateArmor','steelHelm','hornHelm','ironShield','mineBoots'].includes(key))uiSound('equip-armor',.44)
   else uiSound('equip-leather',.44)
 }
@@ -178,6 +178,23 @@ function sfxDida(){
     g.gain.exponentialRampToValueAtTime(.0001,t+d+.11)
     o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.12)
   }
+}
+
+function sfxGoatBleat(at){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  const vol=.055/(1+(distance(player,at)/240)**2)
+  if(vol<.005)return
+  const t=audio.currentTime
+  const o=audio.createOscillator(),lfo=audio.createOscillator(),lfoG=audio.createGain(),g=audio.createGain()
+  o.type='sawtooth';o.frequency.setValueAtTime(340+Math.random()*60,t)
+  o.frequency.linearRampToValueAtTime(295,t+.34)
+  lfo.frequency.value=26;lfoG.gain.value=18
+  lfo.connect(lfoG).connect(o.frequency)
+  const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=920;f.Q.value=2.2
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.03)
+  g.gain.exponentialRampToValueAtTime(.0001,t+.36)
+  o.connect(f).connect(g).connect(audio.destination)
+  o.start(t);lfo.start(t);o.stop(t+.38);lfo.stop(t+.38)
 }
 
 function sfxBirdFlush(at){

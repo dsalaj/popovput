@@ -268,6 +268,29 @@ function goatSprite(step,variant=0){
   })
 }
 const goatSprites=[0,1,2].map(v=>[0,1,2,3].map(i=>goatSprite(i,v)))
+// Bijeli jarac Bjelan — gleaming snow-white lead billy goat with golden horns & brass Medenica bell!
+const bjelanSprites=[0,1,2,3].map(step=>sprite(46,40,()=>{
+  const y=step%2
+  for(let j=0;j<4;j++){
+    const x=[-9,-4,5,10][j],u=x+Math.sin(step*1.57+j*2.6)*3
+    line(x,-12,u,-2,ink,3);line(x,-11,u,-3,'#ffffff',1);box(u-1,-2,3,2,ink)
+  }
+  c.translate(0,y)
+  glow(0,-16,18,'#ffe58a44')
+  line(11,-16,15,-22,ink,3);line(11,-16,14,-21,'#ffffff',1)
+  oval(1,-15,12,7,ink);oval(1,-15,11,6,'#f7f8f4');oval(0,-17,9,3,'#ffffff')
+  line(-8,-16,-13,-24,ink,6);line(-8,-16,-13,-24,'#ffffff',4)
+  oval(-14,-24,5,4,ink);oval(-14,-24,4,3,'#ffffff')
+  box(-18,-23,4,2,'#d4cec0');box(-15,-25,1,1,ink)
+  // Proud billy-goat beard!
+  box(-17,-20,3,5,'#e6e1d3')
+  // Sweeping golden horns!
+  line(-12,-27,-6,-34,'#9e6e1e',3);line(-12,-27,-6,-34,gold,1)
+  line(-6,-34,-1,-32,gold,2)
+  // Sacred brass Medenica bell hanging from crimson collar!
+  line(-11,-20,-7,-15,'#a82820',2)
+  oval(-9,-14,3,3,ink);oval(-9,-14,2,2,gold);box(-10,-12,2,2,'#fff2a6')
+}))
 
 const appearanceOptions={
   skin:[
@@ -446,6 +469,9 @@ function traveller(gear,step,brace=0){
           line(hand+1,h,tip+1,top,'#7c512c',2)
           poly('#b0bec4',tip-2,top+1,tip+8,top-2,tip+6,top+8,tip-2,top+6)
           line(tip+7,top-1,tip+6,top+7,'#eef5f7',1)
+        }else if(wep==='shepherdStaff'){
+          line(hand+1,h,tip+1,top,'#9e6b3b',2)
+          line(tip,top,tip+6,top-2,gold,2);line(tip+6,top-2,tip+7,top+4,'#c9964e',2)
         }else if(!isStick){
           line(hand+2,h,tip+2,top,'#fff6dc')
           line(hand-4,h-2,hand+6,h-6,gold,2)
@@ -468,6 +494,11 @@ function traveller(gear,step,brace=0){
       poly(ink,18,-34,29,-35,28,-24,18,-27)
       poly('#9aaab2',19,-33,28,-34,27,-25,19,-28)
       line(27,-34,26,-25,'#edf5f7',2)
+    }else if(wep==='shepherdStaff'){
+      // Vlah's mountain shepherd crook with brass bell (Čobanski štap)
+      line(11,-5,21,-38,ink,4);line(11,-5,21,-38,'#915f32',2);line(12,-6,21,-37,'#c48e54',1)
+      line(21,-38,27,-41,gold,2);line(27,-41,28,-34,'#c48e54',2)
+      oval(23,-34,2,2,gold)
     }else if(wep){
       // Humble starter wooden stick (Drveni štap)
       line(13,-14,19,-28,ink,4);line(13,-14,19,-28,'#855830',2)
@@ -1077,6 +1108,17 @@ function icon(name){
       box(-6,-10,12,6,'#9b7740');box(-7,-5,14,2,gold)
       line(-5,0,5,6,'#7c5b2d');line(5,0,-5,6,'#7c5b2d')
       oval(0,3,3,3,gold);glow(0,0,12,'#ffd46b77')
+    }else if(name==='shepherdStaff'){
+      // Mountain shepherd's curved crook with brass Medenica bell (Čobanski štap)
+      line(-11,12,6,-10,ink,5);line(-10,12,6,-10,'#8c5c30',3);line(-9,11,6,-10,'#c99357',1)
+      line(6,-10,12,-13,ink,5);line(12,-13,13,-4,ink,5)
+      line(6,-10,12,-13,gold,2);line(12,-13,13,-4,'#c99357',2)
+      oval(9,-5,3,3,ink);oval(9,-5,2,2,gold);glow(9,-5,8,'#ffd86b55')
+    }else if(name==='goatCheese'){
+      // Wheel of Doložaj mountain goat cheese (Planinski kozji sir)
+      oval(0,4,12,7,'#5c4a2e');oval(0,2,12,7,'#ded3a8');oval(0,0,12,6,'#f7f0cf')
+      poly('#b8a472',0,0,12,0,10,6,0,6);poly('#fffbe6',-9,-2,0,-4,8,-1,0,2)
+      oval(-4,-1,1.5,1,'#cfc192');oval(3,2,1.5,1,'#b5a370')
     }else if(name==='hunterAxe'){
       // Hunter's bearded axe (Šumska sjekira)
       line(-11,11,9,-10,ink,5);line(-10,10,9,-10,'#7b4f2a',3);line(-9,9,8,-9,'#b27f4d',1)
@@ -1111,7 +1153,7 @@ function icon(name){
   })
 }
 const icons=Object.fromEntries([
-  'sword','steelSword','hunterAxe','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
+  'sword','steelSword','hunterAxe','shepherdStaff','kroca','shield','ironShield','bag','potion','rakija','goatCheese','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
   'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','carp','pike','catfish','goldenCarp','friedFish','scale','claw',
   'shell','coalOre','coalCore','banditLoot','krecnjakClaw','juteRelic','power'
