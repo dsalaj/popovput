@@ -205,7 +205,9 @@ function traveller(gear,step,brace=0){
   return sprite(58,62,()=>{
     const skin='#be7548',shade='#743f2b',light='#eda86a',hair='#33221b'
     const hasSteelHelm=gear.helm==='steelHelm'
+    const hasHornHelm=gear.helm==='hornHelm'
     const hasPlate=gear.armor==='plateArmor'
+    const hasBearArmor=gear.armor==='bearArmor'
     const hasMineBoots=gear.boots==='mineBoots'
     const hasIronShield=gear.shield==='ironShield'
     const wep=gear.sword
@@ -236,6 +238,12 @@ function traveller(gear,step,brace=0){
       for(let j=0;j<4;j++)box(-8,-32+4*j,17,3,j%2?'#8c989e':'#626d74')
       line(-7,-32,6,-17,gold,2)
       for(const j of [-1,1]){oval(j*10,-32,6,4,'#4e575f');box(j*10-3,-34,6,2,'#c7d4da')}
+    }else if(hasBearArmor){
+      poly('#2b170e',-13,-35,0,-32,13,-35,9,-14,-9,-14)
+      poly('#5c3620',-11,-34,0,-31,11,-34,8,-15,-8,-15)
+      for(let j=0;j<4;j++)box(-7,-31+4*j,15,3,j%2?'#78492c':'#4a2a18')
+      for(const j of [-1,1]){oval(j*10,-32,6,4,'#3c2214');oval(j*10,-33,4,2,'#855638')}
+      oval(0,-27,3,3,'#3c6b32');box(-1,-28,2,2,'#9dff80')
     }else if(gear.armor){
       poly('#47271a',-11,-34,0,-31,11,-34,7,-16,-7,-16)
       for(let j=0;j<4;j++)box(-7,-31+4*j,15,3,j%2?'#935331':'#784126')
@@ -255,6 +263,13 @@ function traveller(gear,step,brace=0){
       oval(0,-45,9,7,'#3d454c');oval(-2,-46,6,5,'#98a6ad')
       box(-9,-44,19,2,gold);box(1,-53,3,13,'#d7dfe2')
       box(-8,-44,4,10,'#5d6870');poly('#a43528',-2,-52,4,-56,7,-51,1,-50)
+    }else if(hasHornHelm){
+      // Horned helm crafted from bauk horn & bear fur (Rogati šljem)
+      oval(0,-45,8,6,'#362129');oval(-2,-46,6,4,'#61434d')
+      box(-8,-44,17,2,'#c49558')
+      for(const s of [-1,1]){
+        line(s*7,-46,s*12,-53,'#3d2430',3);line(s*11,-52,s*9,-56,'#e8d5b7',2)
+      }
     }else if(gear.helm){
       // Brown leather peasant cap (Kožna kapa)
       oval(0,-46,8,5,'#3d2112');oval(-1,-46,7,4,'#7c4423')
@@ -276,6 +291,10 @@ function traveller(gear,step,brace=0){
         if(wep==='kroca'){
           line(tip-7,top+3,tip+9,top+8,ink,5);line(tip-6,top+3,tip+8,top+8,'#aebbc2',3)
           oval(tip+1,top+5,3,3,'#ff7722');glow(tip+1,top+5,8,'#ff772266')
+        }else if(wep==='hunterAxe'){
+          line(hand+1,h,tip+1,top,'#7c512c',2)
+          poly('#b0bec4',tip-2,top+1,tip+8,top-2,tip+6,top+8,tip-2,top+6)
+          line(tip+7,top-1,tip+6,top+7,'#eef5f7',1)
         }else if(!isStick){
           line(hand+2,h,tip+2,top,'#fff6dc')
           line(hand-4,h-2,hand+6,h-6,gold,2)
@@ -292,6 +311,12 @@ function traveller(gear,step,brace=0){
     }else if(wep==='steelSword'){
       line(13,-15,24,-37,ink,4);line(14,-15,25,-37,'#b9cad2',2)
       line(15,-16,26,-38,'#ffffff');line(9,-19,20,-15,gold,2)
+    }else if(wep==='hunterAxe'){
+      // Mid-tier hunter axe (Šumska sjekira)
+      line(12,-12,22,-34,ink,4);line(12,-12,22,-34,'#7a4f2b',2)
+      poly(ink,18,-34,29,-35,28,-24,18,-27)
+      poly('#9aaab2',19,-33,28,-34,27,-25,19,-28)
+      line(27,-34,26,-25,'#edf5f7',2)
     }else if(wep){
       // Humble starter wooden stick (Drveni štap)
       line(13,-14,19,-28,ink,4);line(13,-14,19,-28,'#855830',2)
@@ -751,6 +776,29 @@ function icon(name){
       box(-6,-10,12,6,'#9b7740');box(-7,-5,14,2,gold)
       line(-5,0,5,6,'#7c5b2d');line(5,0,-5,6,'#7c5b2d')
       oval(0,3,3,3,gold);glow(0,0,12,'#ffd46b77')
+    }else if(name==='hunterAxe'){
+      // Hunter's bearded axe (Šumska sjekira)
+      line(-11,11,9,-10,ink,5);line(-10,10,9,-10,'#7b4f2a',3);line(-9,9,8,-9,'#b27f4d',1)
+      poly(ink,1,-12,14,-10,13,3,1,-1)
+      poly('#8f9fa8',2,-11,13,-9,12,2,2,-2)
+      line(12,-9,11,2,'#eef6f8',2)
+      oval(-11,11,3,2,'#ead298');box(0,-7,4,3,'#d9ad68')
+    }else if(name==='bearArmor'){
+      // Heavy bear-fur mantle with forest-heart clasp (Medvjeđi ogrtač)
+      poly('#26150d',-15,-5,-10,-14,-4,-14,0,-8,5,-14,10,-14,15,-4,10,1,9,14,-9,14,-10,1)
+      poly('#5b351e',-13,-5,-9,-12,-4,-12,0,-7,4,-12,9,-12,13,-4,8,0,7,12,-7,12,-8,0)
+      for(let i=-5;i<10;i+=4)line(-8,i,8,i,'#3a2011',2)
+      for(const s of [-1,1]){oval(s*9,-9,4,3,'#7e4f30');box(s*9-2,-11,4,1,'#a87148')}
+      oval(0,-4,3,3,'#3c6b32');box(-1,-5,2,2,'#9dff80');box(-8,7,17,3,wood);box(-2,6,4,4,gold)
+    }else if(name==='hornHelm'){
+      // Horned helm from bauk horn & bear fur (Rogati šljem)
+      for(const s of [-1,1]){
+        poly('#321926',s*9,-2,s*15,-12,s*12,-14,s*7,-5)
+        line(s*10,-5,s*13,-12,'#e8d5b7',2)
+      }
+      oval(0,1,11,10,'#301c24');oval(-2,-1,8,7,'#5c3e49')
+      box(-10,1,20,10,'#24161b');box(-8,3,16,4,ink)
+      box(-11,-1,22,3,'#c49558');box(-1,-9,2,14,'#d9b478')
     }else if(name==='power'){
       // Blazing power-strike cleave icon
       glow(0,0,14,'#ff772277')
@@ -762,8 +810,8 @@ function icon(name){
   })
 }
 const icons=Object.fromEntries([
-  'sword','steelSword','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
+  'sword','steelSword','hunterAxe','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
-  'helm','steelHelm','armor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
+  'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
   'shell','coalOre','coalCore','juteRelic','power'
 ].map(n=>[n,icon(n)]))

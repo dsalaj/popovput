@@ -160,6 +160,10 @@ const gear={
   armor:     {name:'Kožni oklop',slot:'armor',shop:'lug',cost:15,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},
   shield:    {name:'Glogov štit',slot:'shield',shop:null,cost:0,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},
   boots:     {name:'Lisičarske čizme',slot:'boots',shop:'lug',cost:9,def:0,hp:0,atk:0,spd:5,bonus:'+5 brzine'},
+  // Mid-tier craftable wilderness gear (bridging Donji Lug & Lukavac steel!)
+  hunterAxe: {name:'Šumska sjekira',slot:'sword',shop:null,cost:0,def:0,hp:0,atk:5,spd:0,bonus:'+5 napada · Lovačka sjekira iz trofeja'},
+  bearArmor: {name:'Medvjeđi ogrtač',slot:'armor',shop:null,cost:0,def:4,hp:10,atk:0,spd:0,bonus:'+4 odbrane · +10 zdravlja'},
+  hornHelm:  {name:'Rogati šljem',slot:'helm',shop:null,cost:0,def:3,hp:6,atk:0,spd:0,bonus:'+3 odbrane · +6 zdravlja'},
   // Lukavac (Kovač Vidan) — expensive, hard-earned steel gear & your FIRST real sword!
   mineBoots: {name:'Rudarske čizme',slot:'boots',shop:'lukavac',cost:65,def:2,hp:0,atk:0,spd:12,bonus:'+12 brzine · +2 odbrane'},
   steelHelm: {name:'Čelični šljem',slot:'helm',shop:'lukavac',cost:75,def:4,hp:12,atk:0,spd:0,bonus:'+4 odbrane · +12 zdravlja'},
@@ -282,6 +286,20 @@ function gearCompareHtml(key,item){
   if(!parts.length)return `<div class="compare">Isti bonusi kao ${cur?cur.name:'trenutna oprema'}</div>`
   return `<div class="compare">${parts.join(' · ')} ${cur?`u odnosu na ${cur.name}`:`(prazan slot: ${slotNames[item.slot]})`}</div>`
 }
+const craftRecipes=[
+  {key:'hunterAxe',coins:20,mats:{tusk:2,coalOre:1}},
+  {key:'bearArmor',coins:18,mats:{bearPelt:2,woodHeart:1}},
+  {key:'hornHelm',coins:22,mats:{baukHorn:1,bearPelt:1}}
+]
+function canCraftRecipe(r){
+  if(player.owned.includes(r.key)||player.coins<r.coins)return false
+  return Object.entries(r.mats).every(([k,n])=>(player[k]||0)>=n)
+}
+function recipeCostText(r){
+  const parts=Object.entries(r.mats).map(([k,n])=>`${n}× ${wares[k].name} (${player[k]||0}/${n})`)
+  parts.push(`${r.coins} novč.`)
+  return parts.join(' · ')
+}
 function shop(bought=false){
   const isLukavac=room.role==='forge'
   const shopTag=isLukavac?'lukavac':'lug'
@@ -302,6 +320,28 @@ function shop(bought=false){
       player.owned.push(key);player.coins-=item.cost;player[item.slot]=key
       player.hp=Math.min(maxHP(),player.hp+item.hp)
       sfxCoin();sfxEquip(key);dress();save();shop(true)
+    }
+    article.append(div)
+  }
+  // Trophy crafting workshop at both blacksmiths!
+  const craftHeading=document.createElement('div')
+  craftHeading.className='order'
+  craftHeading.innerHTML='<small>RADIONICA · IZRADA IZ TROFEJA</small><p style="margin:4px 0 0">Donesi lovačke trofeje i rudu da ti iskujem jaču opremu između Donjeg Luga i lukavačkog čelika.</p>'
+  article.append(craftHeading)
+  for(const r of craftRecipes){
+    const item=gear[r.key],owned=player.owned.includes(r.key)
+    const div=document.createElement('div')
+    div.className='sale'
+    div.innerHTML=`<span><strong>${item.name}</strong><br>${item.bonus}<div class="recipe">${recipeCostText(r)}</div>${owned?'':gearCompareHtml(r.key,item)}</span><button>${owned?'Izrađeno':'Izradi'}</button>`
+    div.prepend(icons[r.key])
+    const btn=div.querySelector('button')
+    btn.disabled=owned||!canCraftRecipe(r)
+    btn.onclick=()=>{
+      player.coins-=r.coins
+      for(const [k,n] of Object.entries(r.mats))player[k]-=n
+      player.owned.push(r.key);player[item.slot]=r.key
+      player.hp=Math.min(maxHP(),player.hp+item.hp)
+      sfxCoin();sfxEquip(r.key);dress();save();shop(true)
     }
     article.append(div)
   }
@@ -361,6 +401,10 @@ function inventory(selected=null){
         <div id="detail"></div>
         <button id="craft">Napravi hamajliju</button>
         <div class="recipe">Vučja hamajlija · 1 vučji očnjak i 2 napitka</div>
+        <button id="brewHeart">Skuhaj napitke (Srce šume)</button>
+        <div class="recipe">1 Srce šume (${player.woodHeart||0}/1) → +2 napitka zdravlja</div>
+        <button id="brewCoal">Žarni tonik (Ugljeno jezgro)</button>
+        <div class="recipe">1 Ugljeno jezgro (${player.coalCore||0}/1) + 1 napitak → puno zdravlje i +4 napada / +2 odbrane (15 pot.)</div>
       </div>
     </div>`)
   panel.classList.add('inventory')
@@ -438,5 +482,19 @@ function inventory(selected=null){
     player.potions-=2;player.fang--;player.stone=true
     if(!player.potions&&consume==='potion')consume=null
     dress();save();inventory('stone')
+  }
+  $('brewHeart').disabled=!(player.woodHeart>0)
+  $('brewHeart').onclick=()=>{
+    player.woodHeart--;player.potions+=2
+    sfxMagic();log('Skuhala su se 2 napitka zdravlja iz Srca šume!')
+    save();hud();inventory('potion')
+  }
+  $('brewCoal').disabled=!(player.coalCore>0)||player.potions<1
+  $('brewCoal').onclick=()=>{
+    player.coalCore--;player.potions--
+    if(!player.potions&&consume==='potion')consume=null
+    heal();player.sp=maxSP();player.buffTurns=15;player.buffAtk=4;player.buffDef=2
+    sfxMagic();sfxDrink();log('Popio si žarni tonik! Zdravlje obnovljeno, +4 napada i +2 odbrane (15 poteza).')
+    save();hud();inventory()
   }
 }

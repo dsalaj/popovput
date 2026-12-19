@@ -127,9 +127,9 @@ function sfxMagic(){
 }
 
 function sfxEquip(key){
-  if(key==='steelSword'||key==='kroca')uiSound('sword-draw',.44,key==='kroca'?.82:1)
+  if(key==='steelSword'||key==='kroca'||key==='hunterAxe')uiSound('sword-draw',.44,key==='kroca'?.82:key==='hunterAxe'?.92:1)
   else if(key==='sword')uiSound('wood-hit',.36,1.1)
-  else if(['plateArmor','steelHelm','ironShield','mineBoots'].includes(key))uiSound('equip-armor',.44)
+  else if(['plateArmor','steelHelm','hornHelm','ironShield','mineBoots'].includes(key))uiSound('equip-armor',.44)
   else uiSound('equip-leather',.44)
 }
 
@@ -143,9 +143,9 @@ function sfxWeaponHit(wepKey,foe,crit=false){
     sound('swing-heavy',foe,.48,.85)
     sound('metal-ring',foe,crit?.52:.34,.82,.07)
     if(crit)uiSound('metal-ring',.42,1.18,.04)
-  }else if(wepKey==='steelSword'){
-    sound('swing',foe,.42,1.05)
-    sound('slash',foe,.44,1.08,.04)
+  }else if(wepKey==='steelSword'||wepKey==='hunterAxe'){
+    sound('swing',foe,.42,wepKey==='hunterAxe'?.92:1.05)
+    sound('slash',foe,.44,wepKey==='hunterAxe'?.94:1.08,.04)
     if(crit)uiSound('metal-ring',.38,1.28,.05)
   }else{
     // Starter wooden stick (Drveni štap)

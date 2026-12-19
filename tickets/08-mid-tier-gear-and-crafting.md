@@ -1,6 +1,6 @@
 # Ticket 08: Mid-Tier Gear & Monster-Drop Crafting
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - There is a steep equipment gap between Donji Lug starter gear (9–15 coins) and Lukavac steel gear (65–115 coins).
