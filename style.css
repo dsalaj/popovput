@@ -83,10 +83,11 @@ nav button.tut-focus canvas,nav button.tut-focus#clock span{border-color:#ffe48f
 #hint{bottom:145px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;color:#ffdfa0}
 #tip:empty,#hint:empty{display:none}
 #buffBadge{position:fixed;z-index:2;left:142px;top:135px;padding:6px 11px;border:1px solid #c99444;color:#ffe294;background:linear-gradient(135deg,#2a2114eb,#13120eeb);box-shadow:0 2px 10px #000a;font:13px/1.2 Georgia;pointer-events:auto}
-#buffBadge[hidden]{display:none}
-.inside #buffBadge,.creating #buffBadge{display:none}
-@media(max-width:970px){#buffBadge{left:128px;top:108px}}
-@media(max-width:790px){#buffBadge{left:64px;top:111px;font-size:12px}}
+#buffBadge[hidden],#debuffBadge[hidden]{display:none}
+#debuffBadge{position:fixed;z-index:2;left:26px;top:174px;padding:5px 10px;border:1px solid #d4523b;color:#ffb4a2;background:linear-gradient(135deg,#331512eb,#160d0ceb);box-shadow:0 2px 10px #000a;font:12.5px/1.2 Georgia;pointer-events:auto}
+.inside #buffBadge,.creating #buffBadge,.inside #debuffBadge,.creating #debuffBadge{display:none}
+@media(max-width:970px){#buffBadge{left:128px;top:108px}#debuffBadge{left:15px;top:145px}}
+@media(max-width:790px){#buffBadge{left:64px;top:111px;font-size:12px}#debuffBadge{left:15px;top:148px;font-size:11px}}
 #feed{position:fixed;bottom:28px;left:22px;width:min(265px,calc(50vw - 330px));pointer-events:none;text-shadow:0 1px 3px #000,1px 1px 4px #000;font-size:15px;line-height:1.5}
 #feed div{padding:3px 8px;background:linear-gradient(90deg,#0b110ec9,transparent)}
 #feed div:first-child{color:var(--gold)}

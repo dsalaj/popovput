@@ -354,6 +354,17 @@ const contracts={
     intro:'„Pomaže Bog, putniče! Ja sam Vlah Rade. Jutros nam je planinski medvjed prepao stado! Moj predvodnik — Bijeli jarac Bjelan — pobjegao je na istočnu liticu s našom mjedenom medenicom, a bez zvona razbježale su mi se još tri koze po brdu! Potjeraj te tri odbjegle koze nazad u naš tor (priđi im sa suprotne strane da potrče prema toru, ili ih uhvati izbliza), pa onda spasi Bjelana!“',
     ending:'„Čuješ li tu medenicu?! E, to je zvuk Doložaja! Stado je opet na okupu! Uzmi moj najbolji Čobanski štap, tri koluta planinskog kozjeg sira i kesu novčića — i svrati kad god ogladniš za svjež sir!“',
     boss:[9610,435,'bear',4]
+  },
+  bijeloQuest:{
+    title:'Otrov Bijelog Mora',role:'herbs',coins:42,xp:110,
+    goals:[
+      'Posjeti travarku Zoru u Biljnoj apoteci u Lukavcu.',
+      'Idi do otrovnog Bijelog Mora na jugu i sakupi 3 Krečnjačka kliješta od bijelih rakova Krečnjaka.',
+      'Donesi 3 Krečnjačka kliješta travarki Zori u Lukavac.',
+      'Travarka Zora je skuhala protivotrov za Bijelo More i nagradila te svojom hamajlijom!'
+    ],
+    intro:'„Vjetar s juga nosi bijelu prašinu sa otrovnog Bijelog Mora! Oko tih bijelih obala namnožili su se okamenjeni rakovi — Krečnjaci — čija lužina topi i čelični oklop. Donesi mi 3 Krečnjačka kliješta da skuham protivotrov, a zauzvrat ću ti napraviti svoju protivotrovnu hamajliju!“',
+    ending:'„Sjajno! Iz ovih bijelih kliješta izvući ću čist neutralizator! Uzmi moju Protivotrovnu hamajliju — od danas ti daje +15 zdravlja i štiti te od otrovne lužine i usporavanja!“'
   }
 }
 
@@ -398,6 +409,11 @@ function contractTarget(key){
     if(stage===0||stage===3)return vlahElder
     if(stage===1)return strayGoats.find(g=>!g.penned)||vlahElder
     if(stage===2)return enemies.find(m=>m.contract==='vlahQuest')||bjelanNpc||{x:9655,y:410,name:'Bijeli jarac Bjelan'}
+    return null
+  }
+  if(key==='bijeloQuest'){
+    if(stage===1)return enemies.find(m=>m.kind==='krecnjak')||{x:4740,y:5260,name:'Obala Bijelog Mora'}
+    if(stage===0||stage===2)return homeOf('herbs')
     return null
   }
   return null
@@ -607,6 +623,46 @@ function lukavacTalk(){
     dialog('RESTORAN ČAMDŽE · OBALA MODRAČKOG JEZERA','Gazda Čamdže',`<p>„${greeting}“</p>${extra}<p>Novčići: ${player.coins} · Pržena riba u torbi: ${player.friedFish||0}</p>`,[...actions,['Zbogom',closePanel]])
     const firstBtn=article.querySelector('button')
     if(firstBtn)firstBtn.disabled=player.coins<7
+    return
+  }
+  if(role==='herbs'){
+    // Travarka Zora — Potions + "Otrov Bijelog Mora" quest!
+    const q=contracts.bijeloQuest,stage=player.bijeloQuest||0
+    const claws=player.krecnjakClaw||0
+    const actions=[
+      ['Kupi napitak · 4 novčića',()=>{
+        if(player.coins<4)return
+        player.coins-=4;player.potions++;sfxCoin();closePanel();chime(510,.5)
+      }]
+    ]
+    let extra=''
+    if(stage===0){
+      actions.push(['Zadatak: Otrov Bijelog Mora',()=>{
+        dialog('BILJNA APOTEKA · TRAVARKA ZORA',q.title,`<p>${q.intro}</p><small>NAGRADA · ${q.coins} novčića · ${q.xp} iskustva · 3× Napitak · Zorina protivotrovna hamajlija (+15 zdravlja i otpornost na efekte)</small><p></p>`,[
+          ['Prihvati zadatak',()=>advanceContract('bijeloQuest',1)],
+          ['Kasnije',lukavacTalk]
+        ])
+      }])
+    }else if(stage===1||stage===2){
+      extra=`<div class="order"><small>OTROV BIJELOG MORA</small><p style="margin:4px 0 0">Krečnjačka kliješta: <b>${Math.min(3,claws)}/3</b></p></div>`
+      if(claws>=3){
+        actions.push(['Predaj 3 Krečnjačka kliješta',()=>{
+          player.krecnjakClaw=Math.max(0,claws-3)
+          player.bijeloQuest=3;player.zoraCharm=true;player.story=null
+          player.coins+=q.coins;player.potions+=3
+          player.hp=Math.min(maxHP(),player.hp+15)
+          gain(q.xp);sfxCoin();sfxMagic();sfxQuestDone();hud();save()
+          dialog('BILJNA APOTEKA · TRAVARKA ZORA','Protivotrov gotov!',`<p>${q.ending}</p><small>NAGRADA · +${q.coins} novčića · +${q.xp} iskustva · +3 Napitka · Zorina protivotrovna hamajlija</small>`,[['Hvala, Zora!',closePanel]])
+        }])
+      }else{
+        actions.push(['Prati zadatak',()=>{player.story='bijeloQuest';closePanel();leaveRoom()}])
+      }
+    }
+    const line=stage===3
+      ?'Moj protivotrov radi čuda! Od ove trave i mrtav bi ustao — a tvoja hamajlija čuva te i od lužine i od uroka.'
+      :'Od ove trave i mrtav bi ustao. Mada, na starom groblju već imamo takvih.'
+    dialog('BILJNA APOTEKA · TRAVARKA ZORA','Travarka Zora',`<p>„${line}“</p>${extra}<p>Novčići: ${player.coins}</p>`,[...actions,['Zbogom',closePanel]])
+    article.querySelector('button').disabled=player.coins<4
     return
   }
   const fish=role==='fish',price=fish?5:4

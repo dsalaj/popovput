@@ -8,11 +8,12 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   pelt:0,fang:0,silverPelt:0,brooch:0,tusk:0,peltsSold:0,metHasan:false,
   bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,banditLoot:0,krecnjakClaw:0,juteRelic:0,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
-  buffTurns:0,buffAtk:0,buffDef:0,
+  buffTurns:0,buffAtk:0,buffDef:0,corrodeTurns:0,slowTurns:0,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   vlahQuest:0,goatsHerded:0,goatCheese:0,whiteBread:0,gospojaLastTurn:-99,
+  bijeloQuest:0,zoraCharm:false,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -229,13 +230,13 @@ function showPowerUnlockPopup(){
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const slotBonus=(prop,p=player)=>['helm','sword','armor','shield','boots'].reduce((s,sl)=>s+(equippedItem(sl,p)?.[prop]||0),0)
-const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)
+const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)+(p.zoraCharm?15:0)
 const maxSP=(p=player)=>3+p.agility+(p.shellCharm?2:0)
 const healing=(p=player)=>6+3*(p.wisdom+(p.shellCharm?2:0)+(p.camdzeBlessing?1:0))
 const roadBonus=1.35
-const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)
+const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)*((p.slowTurns||0)>0?.65:1)
 const damage=(p=player)=>1+p.strength+p.level+slotBonus('atk',p)+((p.buffTurns||0)>0?(p.buffAtk||0):0)
-const defense=(p=player)=>slotBonus('def',p)+((p.buffTurns||0)>0?(p.buffDef||0):0)
+const defense=(p=player)=>Math.max(0,slotBonus('def',p)+((p.buffTurns||0)>0?(p.buffDef||0):0)-((p.corrodeTurns||0)>0?3:0))
 
 const goals=['Razgovaraj sa starcem Milutinom.','Pronađi sivog predvodnika u Mrkoj šumi na istoku.','Uzmi zvono iz plijena.','Vrati zvono Milutinu.','Zvono je vraćeno u selo.']
 function region(){
@@ -342,6 +343,17 @@ function hud(){
       const parts=[player.buffAtk?`+${player.buffAtk} nap.`:'',player.buffDef?`+${player.buffDef} odb.`:''].filter(Boolean).join(' · ')
       bb.textContent=`★ ${parts} (${player.buffTurns} pot.)`
       bb.title=`Aktivno pojačanje (${player.buffTurns} poteza): ${parts}`
+    }
+  }
+  const db=$('debuffBadge')
+  if(db){
+    const parts=[]
+    if((player.corrodeTurns||0)>0)parts.push(`Lužina −3 odb. (${player.corrodeTurns})`)
+    if((player.slowTurns||0)>0)parts.push(`Usporen (${player.slowTurns})`)
+    db.hidden=!parts.length
+    if(parts.length){
+      db.textContent='⚠ '+parts.join(' · ')
+      db.title='Negativni efekat — popij Napitak zdravlja ili pojedi Kozji sir za čišćenje!'
     }
   }
 }
@@ -826,7 +838,13 @@ function collect(item){
         player.didaQuest=2;player.story='didaQuest'
         message('Sakupio si sve 3 zvučne školjke! Vrati ih Didi u Lukavcu.')
       }else message(`Zvučna školjka (${player.shells}/3) je u torbi!`)
-    }else player[key]=(player[key]||0)+1
+    }else{
+      player[key]=(player[key]||0)+1
+      if(key==='krecnjakClaw'&&player.bijeloQuest===1&&player.krecnjakClaw>=3){
+        player.bijeloQuest=2;player.story='bijeloQuest'
+        sfxQuestDone();message('Sakupio si 3 Krečnjačka kliješta! Vrati ih travarki Zori u Lukavac.')
+      }
+    }
   }
   const names=item.goods.map(k=>k==='shell'?'Školjka šuma':wares[k]?.name||k).join(' · ')
   if(item.bell){player.quest=3;log('U torbi: '+names);message('Zvono je u torbi. Vrati se Milutinu.')}
@@ -1025,6 +1043,16 @@ function hit(obj,n,crit=false,labelOverride=null){
   obj.hp=Math.max(0,obj.hp-n);obj.hit=now+(obj===player?impactTime:0)
   effects.push({x:obj.x,y:obj.y-35,t:obj.hit,text:labelOverride||(crit?`−${n}!`:'−'+n),color:obj===player?'#ff8566':crit?'#ffe55c':'#ffdc98',big:crit})
   if(crit||obj===player&&n>=8)shake=Math.max(shake,crit?4.5:3.5)
+  // Boss Mid-Fight Enrage Telegraph at <= 50% HP!
+  if(obj!==player&&obj.hp>0&&!obj.enraged&&(obj.chief||obj.contract||obj.mineBoss)&&obj.hp<=obj.max*.5){
+    obj.enraged=true
+    obj.atk=Math.round((obj.atk||8)*1.22)
+    obj.specAtk=Math.round((obj.specAtk||14)*1.2)
+    shake=Math.max(shake,6)
+    monsterAggroSound(obj)
+    effects.push({x:obj.x,y:obj.y-58,t:now,text:'BIJES!',color:'#ff5a36',big:true})
+    message(`${obj.name} je razjaren! Udarci su mu sada snažniji!`)
+  }
 }
 function nextSpecial(m){
   if(m.tpl&&m.attacks%3===2)return m.tpl.special
@@ -1086,15 +1114,21 @@ function tick(){
     player.buffTurns--
     if(player.buffTurns===0){player.buffAtk=0;player.buffDef=0;log('Pojačanje je isteklo.')}
   }
+  if((player.corrodeTurns||0)>0)player.corrodeTurns--
+  if((player.slowTurns||0)>0)player.slowTurns--
   if(consume&&player.hp<maxHP()){
     if(edibleHeal[consume]){
       heal(edibleHeal[consume])
-      if(consume==='goatCheese')player.sp=Math.min(maxSP(),player.sp+2)
+      if(consume==='goatCheese'){
+        player.sp=Math.min(maxSP(),player.sp+2)
+        if(player.corrodeTurns||player.slowTurns){player.corrodeTurns=player.slowTurns=0;log('Kozji sir je očistio negativne efekte!')}
+      }
       player[consume]=Math.max(0,(player[consume]||0)-1)
       log(`Pojeo si ${edibleNames[consume]||consume}.`)
     }else{
       heal(healing())
       player.potions--;sfxDrink()
+      if(player.corrodeTurns||player.slowTurns){player.corrodeTurns=player.slowTurns=0;log('Napitak zdravlja je očistio negativne efekte!')}
       log('Popio si napitak zdravlja.')
     }
   }
@@ -1140,8 +1174,19 @@ function tick(){
       m.warning=nextSpecial(m)
       monsterAttack(m)
       const power=special?(m.specAtk||12):(m.atk||5)
-      if(!guard)hit(player,Math.max(1,power+Math.floor(rnd(3))-defense()))
-      else{
+      if(!guard){
+        hit(player,Math.max(1,power+Math.floor(rnd(3))-defense()))
+        // Light Status Effects on unblocked regional special attacks!
+        if(special&&!player.zoraCharm){
+          if(m.kind==='krecnjak'){
+            player.corrodeTurns=2
+            message('Lužina Krečnjaka nagriza oklop (−3 odbrane na 2 poteza)!')
+          }else if(m.kind==='vodonoj'||m.kind==='lesnik'){
+            player.slowTurns=2
+            message(`${m.kind==='vodonoj'?'Val Vodonoja':'Korijen lesnika'} te usporio na 2 poteza!`)
+          }
+        }
+      }else{
         blockedAt=now;face=-m.strike.dir
         const shieldItem=equippedItem('shield')
         const counterDmg=Math.max(1,Math.round(damage()*.45)+(shieldItem?.counter||0)-(m.tough||0))
@@ -1522,6 +1567,7 @@ function renderActor(o){
     blit(icons[o.bell?'bell':o.goods[0]],x,y+3+Math.sin(now*3)*3)
   }else if(o.type==='enemy'){
     oval(x,y,19,6,'#070706aa')
+    if(o.enraged){glow(x,y-22,36+Math.sin(now*10)*5,'#ff3c1a55');ring(x,y,29+Math.sin(now*8)*2,'#ff6633')}
     if(o.contract||o.mineBoss)ring(x,y,26,'#ffd86b')
     if(o===target||o===hover)ring(x,y,24,'#ee6434')
     c.save();c.globalAlpha=Math.min(1,(now-o.born)*1.6)
