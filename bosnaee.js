@@ -1147,8 +1147,9 @@ function drawBijeloMore(visible){
 const sevapLady={x:3225,y:1020,name:'Gospoja',type:'sevapLady'}
 const begoRoadPoints=[
   [800,600],[875,561],[1064,588],[1270,621],[1450,603],[1670,640],[1940,600],[1840,840],[1650,1100],
-  [1810,1500],[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+  [1810,1500],[2260,1540],[2780,1310],[3195,1020],[3560,1660],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
 ]
+const begoSevapIdx=12
 const begoSoloLines=[
   '„Tražim hljeba… treba mi još hljeba!“',
   '„Gdje ima još svježeg hljeba uz ovaj put?“',
@@ -1165,7 +1166,8 @@ function resetBego(){
   bego={
     x:2260,y:1540,name:'Bego',type:'bego',
     idx:11,dir:1,left:false,mode:'road',swimming:false,
-    sayText:'',sayUntil:0,nextSolo:3,askedAt:-99,loavesCollected:0,lastGrabThrow:-1
+    sayText:'',sayUntil:0,nextSolo:3,askedAt:-99,loavesCollected:0,
+    lastGrabThrow:-1,sevapGrabsThisVisit:0,leftSevapAt:-99
   }
 }
 function sevapState(){
@@ -1178,21 +1180,25 @@ function sevapState(){
 }
 function updateBego(dt){
   if(!bego||activeDungeon)return
-  const nearSevap=distance(player,sevapLady)<540
-  if(nearSevap){
-    bego.mode='sevap'
+  const nearSevapPlayer=distance(player,sevapLady)<440
+  // If player visits Sevap jezero directly while Bego is far away on the road, bring Bego onto the lakeside path!
+  if(nearSevapPlayer&&bego.mode==='road'&&distance(bego,sevapLady)>380&&now-bego.leftSevapAt>25){
+    bego.x=3125;bego.y=1065;bego.idx=begoSevapIdx;bego.dir=1
+  }
+  if(bego.mode==='sevap'){
     const {cycle,throwIdx,lx,ly}=sevapState()
     const shoreX=sevapLady.x-28,shoreY=sevapLady.y-42
-    if(cycle>=1.4&&cycle<4.5){
+    if(cycle>=1.4&&cycle<4.5&&bego.lastGrabThrow!==throwIdx){
       // Swim straight out into Sevap jezero to collect the floating loaf!
       const f=Math.min(1,(cycle-1.4)/2.7)
       bego.x=shoreX+(lx-shoreX)*f
       bego.y=shoreY+(ly-shoreY)*f
       bego.swimming=f>.14
       bego.left=lx<shoreX
-      if(f>=.92&&bego.lastGrabThrow!==throwIdx){
+      if(f>=.92){
         bego.lastGrabThrow=throwIdx
         bego.loavesCollected++
+        bego.sevapGrabsThisVisit++
         bego.sayText='„Uhvatih ga! Moj hljeb!“'
         bego.sayUntil=now+2.6
         chime(587,.4,.05)
@@ -1200,7 +1206,7 @@ function updateBego(dt){
         bego.sayText='„Eno hljeba! Plivam po njega!“'
         bego.sayUntil=now+1.8
       }
-    }else if(cycle>=4.5&&cycle<7.6){
+    }else if(cycle>=4.5&&cycle<7.6&&bego.lastGrabThrow===throwIdx){
       // Swim happily back to shore with the bread safely in his backpack!
       const f=Math.min(1,(cycle-4.5)/2.9)
       bego.x=lx+(shoreX-lx)*f
@@ -1208,30 +1214,34 @@ function updateBego(dt){
       bego.swimming=f<.84
       bego.left=shoreX<lx
     }else{
-      // Waiting eagerly on the shore beside Sevap jezero for Gospoja's next throw!
       bego.x=shoreX;bego.y=shoreY;bego.swimming=false;bego.left=false
-      if(cycle<.5){
+      // After fetching at least 1 loaf at Sevap jezero, continue along the road toward Lukavac / Donji Lug!
+      if(bego.sevapGrabsThisVisit>=1&&cycle>=7.6){
+        bego.mode='road';bego.swimming=false;bego.leftSevapAt=now
+        bego.sevapGrabsThisVisit=0
+        bego.idx=begoSevapIdx+bego.dir
+        bego.sayText='„Dobar ulov hljeba! Idem dalje putem!“'
+        bego.sayUntil=now+3.0
+        return
+      }
+      if(cycle<.6){
         bego.sayText='„Još jedan hljeb, gospojo!“'
         bego.sayUntil=now+1.4
       }
     }
     return
   }
-  // Return to patrolling the road between Donji Lug and Lukavac!
-  if(bego.mode==='sevap'){
-    bego.mode='road';bego.swimming=false
-    // Snap cleanly to the nearest road waypoint on Donji Lug <-> Lukavac road
-    let best=0,bestD=Infinity
-    for(let i=0;i<begoRoadPoints.length;i++){
-      const d=Math.hypot(begoRoadPoints[i][0]-player.x,begoRoadPoints[i][1]-player.y)
-      if(d<bestD){bestD=d;best=i}
-    }
-    bego.idx=best;bego.x=begoRoadPoints[best][0];bego.y=begoRoadPoints[best][1]
-  }
   const [tx,ty]=begoRoadPoints[bego.idx]
-  const d=Math.hypot(tx-bego.x,ty-bego.y),step=dt*42
+  const d=Math.hypot(tx-bego.x,ty-bego.y),step=dt*48
   if(d<=step){
     bego.x=tx;bego.y=ty
+    // Pause at Sevap jezero shore to wait for Gospoja's loaf and swim out for it!
+    if(bego.idx===begoSevapIdx&&now-bego.leftSevapAt>20){
+      bego.mode='sevap';bego.sevapGrabsThisVisit=0
+      bego.sayText='„Miriše hljeb na Sevap jezeru!“'
+      bego.sayUntil=now+2.2
+      return
+    }
     bego.idx+=bego.dir
     if(bego.idx>=begoRoadPoints.length){bego.dir=-1;bego.idx=begoRoadPoints.length-2}
     else if(bego.idx<0){bego.dir=1;bego.idx=1}
