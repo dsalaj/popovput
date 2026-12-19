@@ -1583,10 +1583,12 @@ function intentLabel(m){
   if(m.warning==='charge')return 'Juriš!'
   return m.warning&&m.tpl?m.tpl.warning:''
 }
+const engageRange=110
 let targetBarKey=''
 function updateTargetBar(){
   const el=$('targetBar')
-  const m=room||wagonRide?null:[hover,target].find(o=>o?.type==='enemy'&&enemies.includes(o))
+  // Only once you're close enough to engage, not when a far-off quest target is selected
+  const m=room||wagonRide?null:[hover,target].find(o=>o?.type==='enemy'&&enemies.includes(o)&&distance(o,player)<engageRange)
   if(!m){if(!el.hidden){el.hidden=true;targetBarKey=''}return}
   const warn=intentLabel(m)
   const key=[m.name,m.lv,m.hp,m.max,m.tough,m.atk,warn,m.enraged].join('|')
