@@ -1143,8 +1143,8 @@ function drawBijeloMore(visible){
   }
 }
 
-// Lady by Sevap jezero throwing whole white loaves of bread + Bego swimming to collect them!
-const sevapLady={x:3225,y:1020,name:'Nana kod Sevap jezera',type:'sevapLady'}
+// Gospoja by Sevap jezero throwing whole white loaves of bread + Bego swimming to collect them!
+const sevapLady={x:3225,y:1020,name:'Gospoja',type:'sevapLady'}
 const begoRoadPoints=[
   [800,600],[875,561],[1064,588],[1270,621],[1450,603],[1670,640],[1940,600],[1840,840],[1650,1100],
   [1810,1500],[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
@@ -1208,10 +1208,10 @@ function updateBego(dt){
       bego.swimming=f<.84
       bego.left=shoreX<lx
     }else{
-      // Waiting eagerly on the shore beside Sevap jezero for Nana's next throw!
+      // Waiting eagerly on the shore beside Sevap jezero for Gospoja's next throw!
       bego.x=shoreX;bego.y=shoreY;bego.swimming=false;bego.left=false
       if(cycle<.5){
-        bego.sayText='„Još jedan hljeb, nano!“'
+        bego.sayText='„Još jedan hljeb, gospojo!“'
         bego.sayUntil=now+1.4
       }
     }
@@ -1284,7 +1284,7 @@ function talkBego(){
   actions.push(['Zbogom, Bego',closePanel])
   dialog('PUT DONJI LUG – LUKAVAC · BEGO','Čovjek s ruksakom punim bijelog hljeba',`
     <p>„Imaš li hljeba za mene, putniče? Tražim bijeli hljeb od Donjeg Luga do Lukavca! Pogledaj ovaj ruksak — pun ko oko, ali Begi nikad dosta hljeba!“</p>
-    <p class="recipe">${hasBread?`Imaš <b>${player.whiteBread}× Bijeli hljeb</b> u torbi — Bego gleda pravo u tvoju torbu!`:'Glasina: Nana na obali Sevap jezera svaki dan baca cijele bijele hljebove ribama u vodu!'}</p>`,actions)
+    <p class="recipe">${hasBread?`Imaš <b>${player.whiteBread}× Bijeli hljeb</b> u torbi — Bego gleda pravo u tvoju torbu!`:'Glasina: Gospoja na obali Sevap jezera svaki dan baca cijele bijele hljebove ribama u vodu!'}</p>`,actions)
 }
 function drawBreadLoaf(x,y,scale=1){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)
@@ -1337,19 +1337,28 @@ function drawSevapLake(visible){
   if(speaking){
     label(x+8,y-56,'„Sevap je nahranit ribe hljebom!“','#fff2b8',9)
   }else{
-    label(x,y-49,'Nana','#efe2bd',8)
+    label(x,y-49,'Gospoja','#efe2bd',8)
   }
 }
 function talkSevapLady(){
-  dialog('SEVAP JEZERO','Nana sa korpom hljeba',
-    '<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih bijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„Samo onaj Bego vazda uskoči u vodu pa ga odnese prije riba! Evo i tebi jedan bijeli hljeb u torbu ako ga sretneš uz put.“</p>',[
-    ['Uzmi cijeli bijeli hljeb (za Begu ili +10 zdravlja)',()=>{
+  const last=player.gospojaLastTurn??-99
+  const wait=Math.max(0,5-(player.turn-last))
+  const ready=wait===0
+  const body=ready
+    ?'<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih bijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„Samo onaj Bego vazda uskoči u vodu pa ga odnese prije riba! Evo i tebi jedan komad bijelog hljeba — ali samo jedan svakih 5 poteza, ostalo je za ribe!“</p>'
+    :`<p>„Polako, sinko, tek si uzeo hljeba! Ostalo mora ribama u jezero — <b>sevap je nahranit ribe hljebom!</b>“</p><p>„Navrati opet za <b>${wait} ${wait===1?'potez':'poteza'}</b> pa će biti još jedan komad.“</p>`
+  dialog('SEVAP JEZERO','Gospoja sa korpom hljeba',body,[
+    [ready?'Uzmi komad bijelog hljeba (+10 zdravlja ili za Begu)':`Pričekaj još ${wait} ${wait===1?'potez':'poteza'}`,()=>{
+      if(!ready)return
+      player.gospojaLastTurn=player.turn
       player.whiteBread=(player.whiteBread||0)+1
       sfxMagic();save();hud();closePanel()
-      message('Nana ti je dala cijeli bijeli hljeb! Možeš ga pojesti ili pokloniti Begi.')
+      message('Gospoja ti je dala komad bijelog hljeba! Sljedeći možeš uzeti za 5 poteza.')
     }],
-    ['Zbogom, nano',closePanel]
+    ['Zbogom, gospojo',closePanel]
   ])
+  const btn=article.querySelector('button')
+  if(btn&&!ready)btn.disabled=true
 }
 
 function drawLukavac(visible){
