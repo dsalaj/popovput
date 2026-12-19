@@ -387,6 +387,25 @@ const gear={
   kroca:     {name:'KROCA',slot:'sword',shop:null,cost:0,def:3,hp:12,atk:14,spd:0,leech:4,bonus:'+14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu'},
   sevenLeagueBoots:{name:'Čizme od sedam milja',slot:'boots',shop:null,cost:0,def:8,hp:25,atk:0,spd:145,bonus:'+145 brzine · +8 odbrane · +25 zdravlja · Krilate čizme za munjevito putovanje'}
 }
+// Blacksmith buy-back, decided per item: a coin price, or the reason it can't be sold
+const gearBuyback={
+  helm:5,                // Kožna kapa · bought for 10
+  sword:'Kovač ga ne bi uzeo ni za ogrjev — to je tvoj prvi štap.',
+  armor:7,               // Kožni oklop · 15
+  shield:'Milutinov dar iz crkve sv. Ilije — ne prodaje se.',
+  boots:4,               // Lisičarske čizme · 9
+  hunterAxe:18,          // crafted: 20 novč. + 2 kljove + ugljena ruda
+  shepherdStaff:24,      // Vlah Rade · 48
+  bearArmor:22,          // crafted: 18 novč. + 2 medvjeđa krzna + srce šume
+  hornHelm:20,           // crafted: 22 novč. + rog bauka + medvjeđe krzno
+  mineBoots:32,          // 65
+  steelHelm:37,          // 75
+  ironShield:45,         // 90
+  steelSword:47,         // 95
+  plateArmor:57,         // 115
+  kroca:'Legendarna KROCA Korlačana — nijedan kovač je ne smije otkupiti.',
+  sevenLeagueBoots:'Krilate čizme od sedam milja su neprocjenjive.'
+}
 function equippedKey(slot,p=player){
   const v=p[slot]
   if(!v)return null
@@ -520,12 +539,12 @@ function recipeCostText(r){
   parts.push(`${r.coins} novč.`)
   return parts.join(' · ')
 }
-function shop(bought=false){
+function shop(bought=false,soldLine=''){
   const isLukavac=room.role==='forge'
   const shopTag=isLukavac?'lukavac':'lug'
-  const line=bought
+  const line=soldLine||(bought
     ?(isLukavac?'Težak čelik za teška vremena! Sad više nisi putnik sa štapom nego pravi ratnik.':'Nosi u zdravlju. Za vukove će poslužiti, ali za Lukavac će ti trebati pravi čelik.')
-    :(isLukavac?'S tim drvenim štapom i kožom iz Donjeg Luga zvijeri oko Lukavca i u rudnicima pojest će te za doručak! Sablja i čelik su skupi, ali svaka para vrijedi života!':'Priđi vatri, putniče. Imam samo laku kožnu opremu — pravog čelika i sablji ima tek kod kovača u Lukavcu.')
+    :(isLukavac?'S tim drvenim štapom i kožom iz Donjeg Luga zvijeri oko Lukavca i u rudnicima pojest će te za doručak! Sablja i čelik su skupi, ali svaka para vrijedi života!':'Priđi vatri, putniče. Imam samo laku kožnu opremu — pravog čelika i sablji ima tek kod kovača u Lukavcu.'))
   dialog(`${room.name} · ${room.npc}`.toUpperCase(),isLukavac?'Lukavačka čelična oprema':'Oprema',`<p>„${line}“</p><p>Novčići: ${player.coins} · Kupljenu opremu odmah oblačiš.</p>`)
   for(const [key,item] of Object.entries(gear)){
     if(item.shop!==shopTag)continue
@@ -564,6 +583,32 @@ function shop(bought=false){
       sfxCoin();sfxEquip(r.key);dress();save();shop(true)
     }
     article.append(div)
+  }
+  // Buy-back of owned gear: every item shows its price (or why it can't be sold); equipped gear must be taken off first
+  const ownedGear=player.owned.filter(k=>gear[k])
+  if(ownedGear.length){
+    const head=document.createElement('div')
+    head.className='order'
+    head.innerHTML='<small>OTKUP OPREME</small><p style="margin:4px 0 0">Staru opremu otkupljujem po cijeni ispod. Opremljene stvari prvo skini u Torbi. Prodaja je trajna.</p>'
+    article.append(head)
+    for(const key of ownedGear){
+      const item=gear[key],price=gearBuyback[key],worn=equippedKey(item.slot)===key
+      const div=document.createElement('div')
+      div.className='sale'
+      const note=typeof price==='number'?(worn?'Opremljeno — skini u Torbi da prodaš.':`Otkup: <b>${price} novčića</b>`):price
+      div.innerHTML=`<span><strong>${item.name}</strong><br><div class="recipe">${note}</div></span><button>${typeof price==='number'?`Prodaj · ${price}`:'Ne prodaje se'}</button>`
+      const ic=surface(36,36);ic.getContext('2d').drawImage(icons[key],0,0);div.prepend(ic)
+      const btn=div.querySelector('button')
+      btn.disabled=typeof price!=='number'||worn
+      btn.onclick=()=>{
+        if(!btn.dataset.confirm){btn.dataset.confirm=1;btn.textContent=`Potvrdi · +${price} novč.`;return}
+        player.owned=player.owned.filter(k=>k!==key);player.coins+=price
+        player.hp=Math.min(maxHP(),player.hp)
+        sfxCoin();log(`Prodao si ${item.name} za ${price} novčića.`);save();hud()
+        shop(false,`${item.name} za ${price} novčića — pošteno. Ako zatreba, uvijek ga možeš ponovo kupiti ili iskovati.`)
+      }
+      article.append(div)
+    }
   }
   if(isLukavac&&player.krocaQuest===0){
     const div=document.createElement('div')
@@ -681,6 +726,8 @@ function inventory(selected=null){
         $('detail').innerHTML=`<small>${kind}</small><strong>${name}</strong>${bonus}`
         const action=document.createElement('button')
         if(gear[key]){
+          const price=gearBuyback[key]
+          $('detail').insertAdjacentHTML('beforeend',`<div class="recipe">${typeof price==='number'?`Otkup kod kovača: <b>${price} novčića</b>`:price}</div>`)
           action.textContent=equipped?'Skini':'Opremi'
           action.onclick=()=>{
             const g=gear[key]
