@@ -1,6 +1,6 @@
 # Ticket 12: Playable „Kartanje sudbine“ Card Minigame
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - The repository includes rich folkloric card concepts (`BrzaIgraOkultneSudbine(kartanje_sudbine).txt`), and both Macan Marija (Gatara Senija) and Kafana „Lovac“ (Hrnja) reference fortune-telling cards and tavern pastimes, yet there is no playable card minigame.

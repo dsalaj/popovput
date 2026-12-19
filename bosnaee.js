@@ -500,6 +500,7 @@ function lukavacTalk(){
         ])
       }])
     }
+    actions.push(['Igraj Kartanje sudbine',()=>openFateCardsPrompt('Hrnja','KAFANA „LOVAC“ · HRNJA')])
     actions.push(['Požuri konobara',()=>{
       sfxKnife()
       dialog('KAFANA „LOVAC“ · HRNJA','Brži nož od usluge!',
@@ -558,7 +559,7 @@ function visitSite(o){
           '„U dubini rudnika čeka te alat jači od mača. Ne okreći leđa Jutanom!“'
         ]
         dialog('MACAN MARIJA · GATARA SENIJA','Blagoslov karata',`<p>${pick(lines)}</p><p>Dobio si blagoslov (+2 napada, +2 odbrane na 15 poteza).</p>`,[['Hvala, Senija',closePanel]])
-      }],['Kasnije',closePanel]])
+      }],['Igraj Kartanje sudbine',()=>openFateCardsPrompt('Gatara Senija','MACAN MARIJA · GATARA SENIJA')],['Kasnije',closePanel]])
     if(cost)article.querySelector('button').disabled=player.coins<cost
   }else if(o===spring){
     if(player.water!==1)return message(!player.water?'Tragovi vode prema vjetrenjači u Lukavcu.':player.water===2?'Vodonoj je izašao iz dubine.':'Voda opet teče.')

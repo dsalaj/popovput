@@ -136,6 +136,22 @@ dialog.cartography{width:min(800px,94vw)}
 .qbadge{font:bold 10px/1.2 Georgia;letter-spacing:1.4px;padding:3px 7px;border:1px solid #6b5b3d;color:#cfc2a4;background:#181a16}
 .qbadge.active{border-color:#e5b962;color:#ffeaac;background:#3c2d17}
 #questActions{margin-top:8px;padding-top:8px;border-top:1px solid #6e5a3855}
+.fate-score{display:flex;justify-content:space-between;padding:8px 12px;margin-bottom:10px;background:#141712;border:1px solid #6e5938;font-size:14px}
+.fate-score .stones{font-style:normal;color:#ffdc78;letter-spacing:2px;font-size:16px}
+.fate-clash{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:8px 0}
+.fate-mini{padding:7px 9px;border:1px solid #6e5938;background:#191c18;font-size:13px;text-align:center}
+.fate-mini b{display:block;color:#ffe294;margin-top:2px}
+.fate-vs{text-align:center;font-size:13px;color:#ffe294;padding:0 4px}
+.fate-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.fate-card{display:flex;flex-direction:column;text-align:left;padding:9px;margin:0;border:1px solid #8a6c3e;background:linear-gradient(155deg,#2a271f,#121411);color:var(--paper);gap:5px}
+.fate-card strong{font-size:14px;color:#ffe7ad}
+.fate-card small{font:11px/1.35 Georgia;letter-spacing:0;color:#cfc5ab;text-transform:none}
+.fc-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#e6c98c}
+.fc-head b{font-size:15px;color:#fff0b3}
+.fate-card.svetinja,.fate-mini.svetinja{border-color:#d8b054}
+.fate-card.djavolski,.fate-mini.djavolski{border-color:#b54437}
+.fate-card.carolija,.fate-mini.carolija{border-color:#4ea8a1}
+@media(max-width:520px){.fate-hand{grid-template-columns:1fr}}
 @media(max-width:720px),(max-height:580px){
   #fishing{bottom:106px}
   #play:has(#fishing:not([hidden])) #hint{bottom:162px}
