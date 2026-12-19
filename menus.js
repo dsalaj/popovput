@@ -59,92 +59,258 @@ function paintVista(){
 }
 
 const attributes=[
-  ['strength','Snaga','Zdravlje i jačina napada'],
-  ['agility','Spretnost','Brzina kretanja i izdržljivost'],
-  ['wisdom','Mudrost','Liječenje napicima']
+  [
+    'strength','Snaga','Zdravlje i jačina svakog udarca',
+    'Svaki bod daje +3 maks. zdravlja i +1 osnovne štete (pojačava i Snažan udar i protunapad). Ključno za direktne borbe protiv teških zvijeri poput gorskih medvjeda, crnog Bauka i rudničkih ložača.',
+    v=>`+${v*3} zdravlja · +${v} napada`
+  ],
+  [
+    'agility','Spretnost','Brzina kretanja i izdržljivost (SP)',
+    'Svaki bod daje +3 brzine kretanja po putevima i +1 maks. izdržljivosti (SP). Veća izdržljivost ti omogućava češću Odbranu (3 SP) protiv skokova i juriša, kao i češći Snažan udar (3 SP) u dugim borbama.',
+    v=>`+${v*3} brzine · +${v} izdržljivosti`
+  ],
+  [
+    'wisdom','Mudrost','Snaga liječenja napicima zdravlja',
+    'Svaki bod pojačava svaki Napitak zdravlja za +3 zdravlja. Neprocjenjivo na dugim pohodima daleko od sela (Tamna dolina, PK Šikulje i PK Lukavačka Rijeka), gdje štedi novčiće i spašava glavu protiv šefova.',
+    v=>`+${v*3} po napitku`
+  ]
 ]
+let previewTimer=null
+function heroArchetype(d){
+  const {strength:s,agility:a,wisdom:w}=d
+  if(s>=4&&s>a&&s>w)return ['Gorski ratnik','Visoko zdravlje i snažni udarci — lako izdržava nalete teških zvijeri i dominira u borbi prsa u prsa.']
+  if(a>=4&&a>s&&a>w)return ['Brzi izvidnik','Hitar po putevima Bosnaee s bogatom izdržljivošću — idealan za česte blokove, protunapade i Snažan udar.']
+  if(w>=4&&w>s&&w>a)return ['Mudri travar','Izuzetno efikasno liječenje napicima — dugovječan u dugim pohodima kroz duboke rudnike i borbama sa šefovima.']
+  if(s>=3&&a>=3&&w<=2)return ['Graničar','Spoj snage i brzine za agresivnu borbu, ali zahtijeva pažljivije čuvanje napitaka daleko od sela.']
+  if(s>=3&&w>=3&&a<=2)return ['Čuvar puta','Izdržljiv i otporan uz jako liječenje, sporijeg koraka ali pouzdan u iscrpljujućim borbama.']
+  if(a>=3&&w>=3&&s<=2)return ['Vješti putnik','Taktika, blokovi i pametno liječenje nadoknađuju manju sirovu snagu.']
+  return ['Svestrani putnik','Uravnotežen spoj snage, brzine i mudrosti — spreman za sve izazove od Donjeg Luga do Lukavačke Rijeke.']
+}
+function stopPreviewLoop(){
+  if(previewTimer){clearInterval(previewTimer);previewTimer=null}
+}
 function landing(canResume){
+  stopPreviewLoop()
   document.body.classList.add('creating')
-  const draft={...initial,strength:1,agility:1,wisdom:1}
-  let left=6,confirmed=false
+  document.body.classList.remove('in-creator')
+  $('startMenu').hidden=false
+  $('creatorScreen').hidden=true
+  const draft={...initial,strength:1,agility:1,wisdom:1,look:{...defaultLook}}
+  let left=6,confirmed=false,animWalk=true,animStep=0
   let targetSlot=[1,2,3].find(n=>!readSlot(n))||activeSlot
   let deleteConfirm=null
   $('name').value=''
+  $('menuNotice').textContent=error
   $('notice').textContent=error
+
   function enter(){
+    stopPreviewLoop()
     ensureWorldReady()
-    document.body.classList.remove('creating')
+    document.body.classList.remove('creating','in-creator')
     dress();hud();resize();render();save()
     playMusic()
   }
-  function renderSlots(){
-    const box=$('saveSlots')
+
+  function showStartMenu(){
+    stopPreviewLoop()
+    document.body.classList.remove('in-creator')
+    $('creatorScreen').hidden=true
+    $('startMenu').hidden=false
+    renderStartMenu()
+  }
+
+  function openCreatorScreen(slotNum=targetSlot){
+    targetSlot=slotNum
+    confirmed=false
+    $('notice').textContent=''
+    document.body.classList.add('in-creator')
+    $('startMenu').hidden=true
+    $('creatorScreen').hidden=false
+    renderCreatorSlots()
+    renderAppearanceControls()
+    updateCreator()
+    renderPreview()
+    stopPreviewLoop()
+    previewTimer=setInterval(()=>{
+      if(!animWalk)return
+      animStep=(animStep+1)%4
+      renderPreview()
+    },240)
+    $('name').focus()
+  }
+
+  function renderStartMenu(){
     const slots=[1,2,3].map(n=>({n,data:readSlot(n)}))
-    const hasAny=slots.some(s=>s.data)
-    box.innerHTML=`<div class="slots-head"><small>SAČUVANI SLOTOVI</small><span>Novi lik → <b>Slot ${targetSlot}</b></span></div>`+
-      slots.map(({n,data})=>{
-        const sel=n===targetSlot
-        if(data){
-          return `<div class="save-slot${sel?' selected':''}" data-slot="${n}">
-            <div class="slot-info"><strong>Slot ${n} · ${data.name||'Putnik'}</strong><span>Nivo ${data.level||1} · Potez ${data.turn||1} · ${data.coins||0} novč.</span></div>
-            <div class="slot-btns">
-              <button type="button" class="slot-play" data-slot="${n}">Nastavi</button>
-              <button type="button" class="slot-del" data-slot="${n}">${deleteConfirm===n?'Potvrdi?':'×'}</button>
-            </div>
+    const primarySave=slots.find(s=>s.n===activeSlot&&s.data)||slots.find(s=>s.data)
+    const qc=$('quickContinue')
+    if(primarySave){
+      qc.hidden=false
+      qc.textContent=`Nastavi · ${primarySave.data.name||'Putnik'} (Nivo ${primarySave.data.level||1} · Slot ${primarySave.n})`
+      qc.onclick=()=>{loadSlot(primarySave.n);enter()}
+      $('openCreator').className='secondary-btn'
+    }else{
+      qc.hidden=true
+      $('openCreator').className='primary'
+    }
+    $('openCreator').onclick=()=>{
+      const empty=[1,2,3].find(n=>!readSlot(n))
+      openCreatorScreen(empty||activeSlot)
+    }
+    const box=$('saveSlots')
+    box.innerHTML=`<div class="slots-head"><small>SAČUVANI SLOTOVI (3)</small><span>Izaberi ili stvori lika</span></div>`
+    for(const {n,data} of slots){
+      const row=document.createElement('div')
+      row.className='save-slot'+(data?'':' empty')
+      if(data){
+        const mini=document.createElement('canvas')
+        mini.width=32;mini.height=32;mini.className='slot-portrait'
+        const hydrated=hydratePlayer(data)
+        const sp=traveller(hydrated,0)
+        mini.getContext('2d').drawImage(sp,-13,-3)
+        row.innerHTML=`
+          <div class="slot-info"><strong>Slot ${n} · ${data.name||'Putnik'}</strong><span>Nivo ${data.level||1} · Potez ${data.turn||1} · ${data.coins||0} novč.</span></div>
+          <div class="slot-btns">
+            <button type="button" class="slot-play">Nastavi</button>
+            <button type="button" class="slot-del">${deleteConfirm===n?'Potvrdi?':'×'}</button>
           </div>`
+        row.prepend(mini)
+        row.querySelector('.slot-play').onclick=()=>{loadSlot(n);enter()}
+        row.querySelector('.slot-del').onclick=()=>{
+          if(deleteConfirm!==n){deleteConfirm=n;renderStartMenu();return}
+          deleteSlot(n);deleteConfirm=null;renderStartMenu()
         }
-        return `<div class="save-slot empty${sel?' selected':''}" data-slot="${n}">
-          <div class="slot-info"><strong>Slot ${n} · Prazan</strong><span>Klikni za novi lik u ovom slotu</span></div>
-        </div>`
-      }).join('')
-    $('depart').textContent=`Započni igru (Slot ${targetSlot})`
-    for(const row of box.querySelectorAll('.save-slot')){
-      row.onclick=e=>{
-        if(e.target.closest('button'))return
-        targetSlot=Number(row.dataset.slot);confirmed=false;deleteConfirm=null
-        $('notice').textContent='';renderSlots()
+      }else{
+        row.innerHTML=`
+          <div class="slot-info"><strong>Slot ${n} · Prazan</strong><span>Klikni da napraviš novog lika u ovom slotu</span></div>
+          <div class="slot-btns"><button type="button" class="slot-play">Novi lik</button></div>`
+        row.onclick=()=>openCreatorScreen(n)
       }
+      box.append(row)
     }
-    for(const btn of box.querySelectorAll('.slot-play')){
-      btn.onclick=()=>{
-        const n=Number(btn.dataset.slot)
-        loadSlot(n);enter()
-      }
-    }
-    for(const btn of box.querySelectorAll('.slot-del')){
-      btn.onclick=()=>{
-        const n=Number(btn.dataset.slot)
-        if(deleteConfirm!==n){deleteConfirm=n;renderSlots();return}
-        deleteSlot(n);deleteConfirm=null;targetSlot=n;confirmed=false;renderSlots()
-      }
-    }
-    box.hidden=!hasAny&&false
   }
-  renderSlots()
-  $('randomName').onclick=()=>{
-    $('name').value=pick(['Vuk','Ognjen','Adem','Boran','Mirza','Kulin'])+' '+pick(['Radović','Kovač','Vuković','Hadžić','Milić'])
+
+  function renderPreview(){
+    const cv=$('previewCanvas')
+    if(!cv)return
+    const g=cv.getContext('2d')
+    g.clearRect(0,0,cv.width,cv.height)
+    // Preview the naked/unequipped hero so appearance customization is clearly visible!
+    const pose=traveller({look:draft.look,helm:false,armor:false,boots:false,shield:false,sword:false},animWalk?animStep:0)
+    g.drawImage(pose,0,0)
+    $('previewName').textContent=$('name').value.trim()||'Putnik bez imena'
   }
-  $('attributes').innerHTML=attributes.map(([key,name,desc])=>`
-    <div class="attribute"><div><strong>${name}</strong><div>${desc}</div></div>
-    <button type="button" data-key="${key}" data-step="-1" aria-label="Smanji: ${name}">−</button>
-    <b id="${key}"></b><button type="button" data-key="${key}" data-step="1" aria-label="Povećaj: ${name}">+</button></div>`).join('')
-  function update(){
+
+  function renderCreatorSlots(){
+    const el=$('creatorSlotPicker')
+    el.innerHTML=[1,2,3].map(n=>{
+      const occ=!!readSlot(n)
+      return `<button type="button" class="slot-pill${n===targetSlot?' active':''}" data-slot="${n}" title="${occ?'Zauzet slot (zamijenit će postojećeg lika)':'Prazan slot'}">Slot ${n}${occ?' •':''}</button>`
+    }).join('')
+    for(const btn of el.querySelectorAll('button')){
+      btn.onclick=()=>{
+        targetSlot=Number(btn.dataset.slot);confirmed=false
+        $('notice').textContent=''
+        renderCreatorSlots();updateCreator()
+      }
+    }
+  }
+
+  function renderAppearanceControls(){
+    const container=$('appearanceControls')
+    const groups=[
+      {key:'skin',label:'Ten',type:'swatch',items:appearanceOptions.skin.map(s=>({name:s.name,color:s.skin}))},
+      {key:'hairStyle',label:'Frizura',type:'pill',items:appearanceOptions.hairStyle},
+      {key:'hairColor',label:'Boja kose',type:'swatch',items:appearanceOptions.hairColor.map(h=>({name:h.name,color:h.base,ring:h.hi}))},
+      {key:'beard',label:'Brada',type:'pill',items:appearanceOptions.beard},
+      {key:'eyes',label:'Boja očiju',type:'swatch',items:appearanceOptions.eyes.map(e=>({name:e.name,color:e.col}))},
+      {key:'pants',label:'Hlače',type:'swatch',items:appearanceOptions.pants.map(p=>({name:p.name,color:p.base,ring:p.hi}))}
+    ]
+    container.innerHTML=groups.map(gr=>{
+      const cur=draft.look[gr.key]
+      const opts=gr.items.map((it,idx)=>gr.type==='swatch'
+        ?`<button type="button" class="swatch${cur===idx?' active':''}" data-akey="${gr.key}" data-idx="${idx}" title="${it.name}" style="--sw:${it.color};--sw2:${it.ring||it.color}"></button>`
+        :`<button type="button" class="style-pill${cur===idx?' active':''}" data-akey="${gr.key}" data-idx="${idx}">${it.name}</button>`
+      ).join('')
+      return `<div class="look-row"><span>${gr.label}</span><div class="look-opts">${opts}</div></div>`
+    }).join('')
+    container.onclick=e=>{
+      const b=e.target.closest('button')
+      if(!b)return
+      draft.look[b.dataset.akey]=Number(b.dataset.idx)
+      sfxClick()
+      renderAppearanceControls()
+      renderPreview()
+    }
+  }
+
+  $('attributes').innerHTML=attributes.map(([key,name,shortDesc,detailDesc])=>`
+    <div class="attribute">
+      <div class="attr-text">
+        <div class="attr-title"><strong>${name}</strong><span class="attr-short">${shortDesc}</span></div>
+        <div class="attr-detail">${detailDesc}</div>
+        <div class="attr-impact" id="impact-${key}"></div>
+      </div>
+      <div class="attr-ctrl">
+        <button type="button" data-key="${key}" data-step="-1" aria-label="Smanji: ${name}">−</button>
+        <b id="${key}"></b>
+        <button type="button" data-key="${key}" data-step="1" aria-label="Povećaj: ${name}">+</button>
+      </div>
+    </div>`).join('')
+
+  function updateCreator(){
     $('points').textContent=left
-    for(const [key] of attributes)$(key).textContent=draft[key]
+    for(const [key,,,,impactFn] of attributes){
+      $(key).textContent=draft[key]
+      const imp=$('impact-'+key)
+      if(imp)imp.textContent='Trenutni učinak: '+impactFn(draft[key])
+    }
     for(const b of $('attributes').querySelectorAll('button')){
       const value=draft[b.dataset.key]
       b.disabled=b.dataset.step==='1'?left===0||value===5:value===1
     }
-    $('derived').innerHTML=`<span>Zdravlje<b>${maxHP(draft)}</b></span><span>Napad<b>${damage(draft)}–${damage(draft)+5}</b></span><span>Izdržljivost<b>${maxSP(draft)}</b></span><span>Napitak<b>+${healing(draft)}</b></span>`
+    const [archTitle,archDesc]=heroArchetype(draft)
+    $('archetype').innerHTML=`<small>STIL IGRE</small><strong>${archTitle}</strong><span>${archDesc}</span>`
+    $('derived').innerHTML=`
+      <span>Zdravlje<b>${maxHP(draft)}</b></span>
+      <span>Napad<b>${damage(draft)}–${damage(draft)+5}</b></span>
+      <span>Izdržljivost<b>${maxSP(draft)}</b></span>
+      <span>Brzina<b>${Math.round(30+3*draft.agility)}</b></span>
+      <span>Napitak<b>+${healing(draft)}</b></span>`
+    $('depart').textContent=confirmed?`Potvrdi novu igru (Slot ${targetSlot})`:`Kreni na Popov Put (Slot ${targetSlot})`
   }
+
   $('attributes').onclick=e=>{
     const b=e.target.closest('button')
     if(!b||b.disabled)return
     const n=Number(b.dataset.step)
     draft[b.dataset.key]+=n;left-=n
-    $('notice').textContent='';update()
+    $('notice').textContent='';sfxClick();updateCreator()
   }
-  update()
+  $('name').oninput=renderPreview
+  $('randomName').onclick=()=>{
+    $('name').value=pick(['Vuk','Ognjen','Adem','Boran','Mirza','Kulin','Tarik','Damjan','Haris','Ilija'])+' '+pick(['Radović','Kovač','Vuković','Hadžić','Milić','Begić','Delić'])
+    sfxClick();renderPreview()
+  }
+  $('toggleAnim').onclick=()=>{
+    animWalk=!animWalk
+    $('toggleAnim').textContent=animWalk?'Animacija: Šetnja':'Animacija: Mirovanje'
+    if(!animWalk)animStep=0
+    renderPreview()
+  }
+  $('backToMenu').onclick=showStartMenu
+  $('randomizeHero').onclick=()=>{
+    $('randomName').click()
+    for(const [k,arr] of Object.entries(appearanceOptions)){
+      draft.look[k]=Math.floor(Math.random()*arr.length)
+    }
+    draft.strength=1;draft.agility=1;draft.wisdom=1;left=6
+    const keys=['strength','agility','wisdom']
+    while(left>0){
+      const k=keys[Math.floor(Math.random()*keys.length)]
+      if(draft[k]<5){draft[k]++;left--}
+    }
+    renderAppearanceControls();updateCreator();renderPreview()
+  }
   $('creation').onsubmit=e=>{
     e.preventDefault()
     const name=$('name').value.trim()
@@ -153,12 +319,12 @@ function landing(canResume){
     if(readSlot(targetSlot)&&!confirmed){
       confirmed=true
       $('notice').textContent=`Slot ${targetSlot} već ima lika. Nova igra će ga zamijeniti.`
-      $('depart').textContent=`Potvrdi novu igru (Slot ${targetSlot})`
+      updateCreator()
       return
     }
     activeSlot=targetSlot
     ensureWorldReady()
-    player={...draft,name,owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
+    player={...draft,name,look:{...draft.look},owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
     if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
     enemies.length=loot.length=effects.length=events.length=0
     route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
@@ -167,6 +333,8 @@ function landing(canResume){
     populate();log('Klikni na tlo za kretanje.');log('Dobro došao na Popov Put.')
     enter()
   }
+
+  renderStartMenu()
 }
 function playMusic(){
   const music=document.getElementById('music'),score=document.getElementById('score')
@@ -180,7 +348,7 @@ function playMusic(){
   })
 }
 const musicButton=document.getElementById('music')
-document.getElementById('creation').addEventListener('click',playMusic,{once:true})
+document.getElementById('landing').addEventListener('click',playMusic,{once:true})
 musicButton.onclick=()=>{
   const currentlyOn=musicButton.getAttribute('aria-pressed')!=='false'
   musicButton.setAttribute('aria-pressed',String(!currentlyOn))

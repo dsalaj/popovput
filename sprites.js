@@ -201,9 +201,60 @@ function apeFolkSprite(step,variant=0){
 }
 const apeFolk=[0,1,2].map(v=>[0,1,2,3].map(i=>apeFolkSprite(i,v)))
 
+const appearanceOptions={
+  skin:[
+    {name:'Topao',skin:'#be7548',shade:'#743f2b',light:'#eda86a'},
+    {name:'Svijetao',skin:'#dfa57c',shade:'#965d41',light:'#f8cfb0'},
+    {name:'Maslinast',skin:'#b48454',shade:'#6e492c',light:'#dbb07c'},
+    {name:'Preplanuo',skin:'#9b5c37',shade:'#5c311d',light:'#c98657'},
+    {name:'Taman',skin:'#6d4029',shade:'#3e2114',light:'#996242'}
+  ],
+  hairStyle:[
+    {name:'Kratka'},
+    {name:'Razbarušena'},
+    {name:'Duga'},
+    {name:'Perčin'},
+    {name:'Ćelav'}
+  ],
+  hairColor:[
+    {name:'Tamnosmeđa',base:'#33221b',hi:'#7a4b2c'},
+    {name:'Crna',base:'#19191d',hi:'#4a4e57'},
+    {name:'Kestenjasta',base:'#5b2d1b',hi:'#9e5633'},
+    {name:'Plava',base:'#b38a42',hi:'#efd07d'},
+    {name:'Riđa',base:'#8c361a',hi:'#d96c38'},
+    {name:'Sijeda',base:'#8b8c8e',hi:'#d7dce0'}
+  ],
+  beard:[
+    {name:'Kratka brada'},
+    {name:'Brijan'},
+    {name:'Gusta brada'},
+    {name:'Brkovi'}
+  ],
+  eyes:[
+    {name:'Zlatne',col:'#ffd67c'},
+    {name:'Plave',col:'#80d4ff'},
+    {name:'Zelene',col:'#8ef096'},
+    {name:'Smeđe',col:'#c98650'},
+    {name:'Vatrene',col:'#ff7a45'}
+  ],
+  pants:[
+    {name:'Smeđe',base:'#493d32',hi:'#716044'},
+    {name:'Šumske',base:'#2f4734',hi:'#4f7254'},
+    {name:'Tamnoplave',base:'#2c3d52',hi:'#4b6685'},
+    {name:'Bordo',base:'#592727',hi:'#8a3f3a'},
+    {name:'Ugljene',base:'#282a2e',hi:'#4d5259'}
+  ]
+}
+const defaultLook={skin:0,hairStyle:0,hairColor:0,beard:0,eyes:0,pants:0}
+
 function traveller(gear,step,brace=0){
   return sprite(58,62,()=>{
-    const skin='#be7548',shade='#743f2b',light='#eda86a',hair='#33221b'
+    const look={...defaultLook,...(gear.look||{})}
+    const sk=appearanceOptions.skin[look.skin]||appearanceOptions.skin[0]
+    const hc=appearanceOptions.hairColor[look.hairColor]||appearanceOptions.hairColor[0]
+    const ec=appearanceOptions.eyes[look.eyes]||appearanceOptions.eyes[0]
+    const pc=appearanceOptions.pants[look.pants]||appearanceOptions.pants[0]
+    const skin=sk.skin,shade=sk.shade,light=sk.light,hair=hc.base,hairHi=hc.hi
     const hasSteelHelm=gear.helm==='steelHelm'
     const hasHornHelm=gear.helm==='hornHelm'
     const hasPlate=gear.armor==='plateArmor'
@@ -213,13 +264,19 @@ function traveller(gear,step,brace=0){
     const wep=gear.sword
     for(const side of [-1,1]){
       const x=side*(5+brace*3),y=side*Math.sin(step*Math.PI/2)*2
-      box(x-3,-17,7,16+y,ink);box(x-2,-16,5,10+y,hasPlate?'#5a646b':'#493d32')
-      box(x-2,-13,2,6+y,hasPlate?'#8c989f':'#716044')
+      box(x-3,-17,7,16+y,ink);box(x-2,-16,5,10+y,hasPlate?'#5a646b':pc.base)
+      box(x-2,-13,2,6+y,hasPlate?'#8c989f':pc.hi)
       box(x-2,-6+y,5,6,hasMineBoots?'#3d4349':gear.boots?wood:shade)
       box(x-2,-2+y,7,2,hasMineBoots?'#7c868e':gear.boots?'#422820':skin)
       if(gear.boots){box(x-3,-9+y,7,3,hasMineBoots?'#646e77':'#8f522b');box(x-2,-8+y,3,1,gold)}
     }
     c.translate(-2*brace,brace*4-(step%2?1:0))
+    // Long hair flowing behind shoulders (hairStyle === 2)
+    if(look.hairStyle===2){
+      poly(ink,-9,-42,9,-42,10,-25,-10,-25)
+      poly(hair,-8,-41,8,-41,9,-26,-9,-26)
+      line(-6,-39,-7,-28,hairHi,1);line(6,-39,7,-28,hairHi,1)
+    }
     poly(ink,-11,-32,-3,-36,4,-36,11,-31,8,-14,-8,-14)
     poly(shade,-10,-30,0,-35,10,-30,7,-15,-7,-15)
     for(const j of [-1,1]){
@@ -252,13 +309,39 @@ function traveller(gear,step,brace=0){
     }
     box(-8,-17,17,3,wood);box(-2,-17,5,3,'#c89756');box(-1,-16,3,1,ink)
     box(-3,-37,7,5,shade)
-    oval(0,-41,7,8,ink);oval(1,-41,6,7,hair)
+    oval(0,-41,7,8,ink);oval(1,-41,6,7,look.hairStyle===4?skin:hair)
+    if(look.hairStyle===4){oval(-1,-45,4,3,light)}
     box(-3,-44,10,8,skin);box(-4,-42,2,4,shade)
     box(0,-40,5,3,light);box(-3,-42,10,2,ink)
-    box(-1,-41,1,1,gold);box(5,-41,1,1,gold)
-    box(2,-41,2,3,skin);box(-2,-36,8,3,hair);box(1,-37,4,1,shade)
-    for(let i=-5;i<=5;i+=2)box(i,-48+Math.abs(i)*.4,2,4+i%3,hair)
-    line(-6,-45,-2,-48,'#8e5632')
+    box(-1,-41,1,1,ec.col);box(5,-41,1,1,ec.col)
+    box(2,-41,2,3,skin)
+    // Beard / Facial hair (0: short, 1: clean, 2: full, 3: mustache)
+    if(look.beard===0){
+      box(-2,-36,8,3,hair);box(1,-37,4,1,shade)
+    }else if(look.beard===2){
+      poly(hair,-4,-37,7,-37,6,-31,2,-29,-3,-31)
+      line(-1,-35,2,-31,hairHi,1);box(1,-37,4,1,shade)
+    }else if(look.beard===3){
+      box(-2,-37,9,2,hair);box(-3,-36,2,2,hair);box(6,-36,2,2,hair)
+    }else{
+      box(1,-36,4,1,shade)
+    }
+    // Hair styles on top (unless bald === 4)
+    if(look.hairStyle===0){
+      for(let i=-5;i<=5;i+=2)box(i,-48+Math.abs(i)*.4,2,4+i%3,hair)
+      line(-6,-45,-2,-48,hairHi)
+    }else if(look.hairStyle===1){
+      for(let i=-6;i<=6;i+=2)box(i,-50+Math.abs(i)*.35+(i%4?0:1),2,5+(i%3),hair)
+      line(-6,-47,-1,-50,hairHi);line(2,-49,5,-46,hairHi)
+    }else if(look.hairStyle===2){
+      for(let i=-6;i<=6;i+=2)box(i,-48+Math.abs(i)*.35,2,5,hair)
+      box(-7,-45,3,10,hair);box(5,-45,3,9,hair)
+      line(-6,-46,-2,-48,hairHi)
+    }else if(look.hairStyle===3){
+      // Perčin / Topknot
+      for(let i=-4;i<=4;i+=2)box(i,-48+Math.abs(i)*.4,2,3,hair)
+      oval(0,-51,3,3,hair);box(-1,-53,2,2,hairHi);box(-2,-49,5,1,gold)
+    }
     if(hasSteelHelm){
       oval(0,-45,9,7,'#3d454c');oval(-2,-46,6,5,'#98a6ad')
       box(-9,-44,19,2,gold);box(1,-53,3,13,'#d7dfe2')

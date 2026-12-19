@@ -9,7 +9,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,juteRelic:0,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
   buffTurns:0,buffAtk:0,buffDef:0,
-  name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,
+  name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,mapVersion:2}
@@ -36,7 +36,7 @@ document.addEventListener('pointerdown',()=>{
   if(audio.state==='suspended')audio.resume()
 })
 function hydratePlayer(parsed){
-  const p={...initial,...parsed}
+  const p={...initial,...parsed,look:{...defaultLook,...(parsed.look||{})}}
   for(const s of ['helm','sword','armor','shield','boots']){
     if(p[s]===true)p[s]=s
   }
