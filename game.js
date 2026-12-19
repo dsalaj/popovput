@@ -13,7 +13,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
-  scale:0,claw:0,sfxMuted:false,mapVersion:2}
+  scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
 const saveSlotKey=n=>'popovput-slot-'+n
 let activeSlot=1
@@ -52,6 +52,8 @@ function hydratePlayer(parsed){
     const spent=Math.max(0,(p.strength+p.agility+p.wisdom)-9)
     p.statPoints=Math.max(0,(p.level-1)-spent)
   }
+  if(parsed.tutorialSeen===undefined)p.tutorialSeen=(p.turn||1)>1
+  if(parsed.powerUnlocked===undefined)p.powerUnlocked=(p.level||1)>=3
   delete p.crystals
   delete p.hit
   return p
@@ -140,6 +142,90 @@ let camX=0,camY=0,scale=2,toast=0,walk=0,face=1,lastHit=-1,lastPower=-1,shake=0
 const impactTime=.29
 let raisedAt=-1,blockedAt=-1
 
+const hasPowerStrike=()=>((player.level||1)>=3||!!player.powerUnlocked)
+let tutorialOpen=false,tutorialStep=0,tutorialMode='intro',pendingPowerPopup=false
+const introTutorialSteps=[
+  {
+    step:'UVOD · KORAK 1 OD 3',
+    title:'Potezi svake 3 sekunde',
+    focus:['clock','attack'],
+    body:`<p>Borba i kretanje na Popovom Putu odvijaju se u <b>potezima od 3 sekunde</b> — sat u sredini donje trake odbrojava svaki potez.</p>
+      <p>Dok sat teče, ti <b>unaprijed biraš svoj sljedeći potez</b> (napad, odbranu ili napitak). Čim odbrojavanje završi, tvoj lik i zvijeri istovremeno izvršavaju svoje radnje!</p>
+      <div class="tut-tip"><b>Savjet:</b> Klikni bilo gdje na tlo za kretanje, na zvijer za napad ili koristi prečice <b>1 / 2 / 3 / 4</b> na tastaturi.</div>`
+  },
+  {
+    step:'UVOD · KORAK 2 OD 3',
+    title:'Napad vs. Snažan udar (Nv. 3)',
+    focus:['attack','power'],
+    body:`<p>Tvoja <b>izdržljivost (SP)</b> je najvažniji resurs u borbi — svaki potez bez trošenja vraća <b>+1 SP</b>.</p>
+      <div class="tut-grid">
+        <div class="tut-box"><strong>Napad [1 / A]</strong>Ne troši SP i puni izdržljivost za sljedeći potez. Pouzdan udarac koji koristiš većinu vremena.</div>
+        <div class="tut-box"><strong>Snažan udar [4 / F] · Nv. 3</strong>Otključava se na <b>3. nivou</b>! Troši <b>3 SP</b>, nanosi <b>1.65× štete</b> i potpuno <b>probija oklop</b> teških zvijeri.</div>
+      </div>
+      <div class="tut-tip"><b>Kompromis:</b> Ako potrošiš 3 SP na <b>Udar</b>, možeš ostati bez izdržljivosti za <b>Odbranu</b> u sljedećem potezu! Koristi Udar kada si siguran ili da dokrajčiš oklopljenog protivnika.</div>`
+  },
+  {
+    step:'UVOD · KORAK 3 OD 3',
+    title:'Kada koristiti Odbranu i Napitak?',
+    focus:['guard','potion'],
+    body:`<div class="tut-grid">
+        <div class="tut-box"><strong>Odbrana [2 / D / Space]</strong>Košta <b>3 SP</b>. Potpuno blokira neprijateljski udarac i odmah zadaje <b>protunapad</b>!</div>
+        <div class="tut-box"><strong>Napitak [3 / Q]</strong>Zakazuje liječenje za sljedeći potez (umjesto napada). Brzi predmet <b>[5]</b> čuva ribu i rakiju.</div>
+      </div>
+      <div class="tut-tip"><b>Kada se braniti?</b> Ne troši Odbranu na obične ugrize! Kad zvijer zasvijetli i iznad nje se pojavi upozorenje (<b>Skok!</b>, <b>Juriš!</b>, <b>Sjekira!</b>, <b>Krik!</b>, <b>Lužina!</b>), u sljedećem potezu slijedi žestok napad — tada uključi <b>Odbranu</b>!</div>`
+  }
+]
+function clearTutorialFocus(){
+  document.body.classList.remove('tutorial-active')
+  for(const el of document.querySelectorAll('.tut-focus'))el.classList.remove('tut-focus')
+}
+function closeTutorial(){
+  tutorialOpen=false
+  $('tutorialOverlay').hidden=true
+  clearTutorialFocus()
+  if(tutorialMode==='intro'){player.tutorialSeen=true;save()}
+  hud()
+}
+function renderTutorialCard(){
+  clearTutorialFocus()
+  document.body.classList.add('tutorial-active')
+  $('tutorialOverlay').hidden=false
+  if(tutorialMode==='powerUnlock'){
+    $('tutStep').textContent='NOVA VJEŠTINA · NIVO 3'
+    $('tutTitle').textContent='Otključan: Snažan udar!'
+    $('tutBody').innerHTML=`<p>Dostigao si <b>3. nivo</b> i savladao novu borbenu vještinu — <b>Snažan udar [4 / F]</b>!</p>
+      <div class="tut-grid">
+        <div class="tut-box"><strong>Snažan udar (3 SP)</strong>Nanosi <b>1.65× štete</b> (sa KROCOM čak <b>1.8× i +6 zdravlja</b>) i u potpunosti <b>probija oklop</b> medvjeda, razbojnika, Korlačana i Krečnjaka.</div>
+        <div class="tut-box"><strong>Pazi na izdržljivost!</strong>Dijeli istu cijenu (<b>3 SP</b>) sa <b>Odbranom</b>. Provjeri prvo sprema li zvijer specijalan napad prije nego što potrošiš SP na Udar!</div>
+      </div>`
+    $('tutDots').innerHTML=''
+    $('tutPrev').hidden=true
+    $('tutSkip').hidden=true
+    $('tutNext').textContent='Sjajno!'
+    for(const id of ['power','guard'])$(id)?.classList.add('tut-focus')
+    return
+  }
+  const s=introTutorialSteps[tutorialStep]
+  $('tutStep').textContent=s.step
+  $('tutTitle').textContent=s.title
+  $('tutBody').innerHTML=s.body
+  $('tutDots').innerHTML=introTutorialSteps.map((_,i)=>`<i class="${i===tutorialStep?'on':''}"></i>`).join('')
+  $('tutSkip').hidden=false
+  $('tutPrev').hidden=tutorialStep===0
+  $('tutNext').textContent=tutorialStep===introTutorialSteps.length-1?'Započni avanturu!':'Dalje →'
+  for(const id of s.focus)$(id)?.classList.add('tut-focus')
+}
+function showIntroTutorial(step=0){
+  tutorialMode='intro'
+  tutorialStep=step
+  tutorialOpen=true
+  renderTutorialCard()
+}
+function showPowerUnlockPopup(){
+  tutorialMode='powerUnlock'
+  tutorialOpen=true
+  renderTutorialCard()
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const slotBonus=(prop,p=player)=>['helm','sword','armor','shield','boots'].reduce((s,sl)=>s+(equippedItem(sl,p)?.[prop]||0),0)
 const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)
@@ -211,11 +297,16 @@ function hud(){
   $('quest').querySelector('small').textContent=(story?stage===story.goals.length-1:(player.trackFarm?player.farm===3:player.quest===4))?'ZAVRŠEN ZADATAK':'AKTIVNI ZADATAK'
   $('guard').classList.toggle('selected',guard)
   if($('power')){
+    const unlocked=hasPowerStrike()
     const isKroca=equippedKey('sword')==='kroca'
-    $('power').classList.toggle('selected',powerStrike)
-    $('power').title=isKroca
-      ?'Žar Kroce [4 / F] · 1.8× štete, probija oklop i +6 zdravlja (3 boda izdržljivosti)'
-      :'Snažan udar [4 / F] · 1.65× štete i probija oklop (3 boda izdržljivosti)'
+    $('power').classList.toggle('locked',!unlocked)
+    $('power').classList.toggle('selected',unlocked&&powerStrike)
+    if($('powerLock'))$('powerLock').hidden=unlocked
+    $('power').title=!unlocked
+      ?'Snažan udar [4 / F] · Otključava se na 3. nivou (1.65× štete, probija oklop za 3 SP)'
+      :isKroca
+        ?'Žar Kroce [4 / F] · 1.8× štete, probija oklop i +6 zdravlja (3 boda izdržljivosti)'
+        :'Snažan udar [4 / F] · 1.65× štete i probija oklop (3 boda izdržljivosti)'
   }
   $('attack').classList.toggle('selected',target?.type==='enemy'&&!guard&&!powerStrike&&!consume)
   $('potion').classList.toggle('selected',consume==='potion')
@@ -268,7 +359,10 @@ function dialog(label,title,text,buttons=[]){
   const line=article.querySelector('[data-voice]')
   if(line)startVoice(line.dataset.voice)
 }
-function closePanel(){stopVoice();panel.close();hud();save()}
+function closePanel(){
+  stopVoice();panel.close();hud();save()
+  if(pendingPowerPopup&&!room){pendingPowerPopup=false;showPowerUnlockPopup()}
+}
 $('close').onclick=closePanel
 panel.oncancel=e=>{e.preventDefault();closePanel()}
 panel.onclick=e=>{if(e.target===panel)closePanel()}
@@ -296,11 +390,18 @@ function talk(){
 }
 function gain(amount){
   player.xp+=amount
+  let unlockedNow=false
   while(player.xp>=40*player.level){
     player.xp-=40*player.level;player.level++;player.statPoints=(player.statPoints||0)+1;heal()
+    if(player.level>=3&&!player.powerUnlocked){player.powerUnlocked=true;unlockedNow=true}
     sfxLevelUp()
     effects.push({t:now,levelUp:true})
     log('Novi nivo: '+player.level+' · +1 bod osobine (otvori Torbu)! Zdravlje obnovljeno.')
+  }
+  if(unlockedNow){
+    log('Nova vještina otključana: Snažan udar [4 / F]!')
+    if(!panel.open&&!room)showPowerUnlockPopup()
+    else pendingPowerPopup=true
   }
 }
 function objective(){
@@ -405,7 +506,7 @@ function journal(selectedId=null){
 }
 function pause(){
   const musicOn=document.getElementById('music').getAttribute('aria-pressed')!=='false'
-  const btns=[['Nastavi',closePanel]]
+  const btns=[['Nastavi',closePanel],['Uputstvo za borbu',()=>{closePanel();showIntroTutorial(0)}]]
   if(activeDungeon)btns.push(['Izađi iz rudnika',()=>{closePanel();exitDungeon()}])
   btns.push(['Slotovi / Nova igra',()=>{closePanel();landing(true)}])
   dialog('POPOV PUT','Igra je zaustavljena',`
@@ -886,6 +987,7 @@ function queue(action){
       sound('brace',player,.44)
     }
   }else if(action==='power'){
+    if(!hasPowerStrike()){message('Snažan udar se otključava na 3. nivou!');return}
     if(player.sp<3){message('Za snažan udar su potrebna 3 boda izdržljivosti.');return}
     powerStrike=!powerStrike;guard=false;consume=null
     if(powerStrike){
@@ -1578,7 +1680,7 @@ function underMouse(e){
 function frame(time){
   const dt=Math.min(.15,(time-previous)/1000);previous=time
   if(!document.hidden&&!document.body.classList.contains('creating'))updateAreaMusic()
-  if(!panel.open&&!document.hidden&&!document.body.classList.contains('creating')){
+  if(!panel.open&&!tutorialOpen&&!document.hidden&&!document.body.classList.contains('creating')){
     now+=dt
     if(shake>0)shake=Math.max(0,shake-dt*14)
     if(player.hp<=0){
@@ -1630,6 +1732,13 @@ function start(){
   for(const [id,fn] of Object.entries({map:openMap,radar:openMap,quest:journal,journal,bag:inventory,hero:inventory,clock:pause,
     cast:fishAction,attack:()=>queue('attack'),power:()=>queue('power'),guard:()=>queue('guard'),potion:()=>queue('potion'),consumable:useQuickConsumable}))$(id).onclick=()=>fn()
   $('consumable').oncontextmenu=e=>{e.preventDefault();cycleQuickConsumable()}
+  $('tutSkip').onclick=()=>{sfxClick();closeTutorial()}
+  $('tutPrev').onclick=()=>{sfxClick();if(tutorialStep>0){tutorialStep--;renderTutorialCard()}}
+  $('tutNext').onclick=()=>{
+    sfxClick()
+    if(tutorialMode==='powerUnlock'||tutorialStep>=introTutorialSteps.length-1)closeTutorial()
+    else{tutorialStep++;renderTutorialCard()}
+  }
   world.onclick=e=>{if(room)roomClick(e);else if(!wagonRide)select(underMouse(e));$('tip').textContent=''}
   world.onmousemove=e=>{
     if(wagonRide){world.style.cursor='default';$('tip').textContent='';return}
@@ -1650,6 +1759,12 @@ function start(){
     const tag=document.activeElement?.tagName
     if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return
     const k=e.key.toLowerCase()
+    if(tutorialOpen){
+      if(k==='escape'){e.preventDefault();closeTutorial();return}
+      if(k==='enter'||k===' '||k==='arrowright'){e.preventDefault();$('tutNext').click();return}
+      if(k==='arrowleft'&&!$('tutPrev').hidden){e.preventDefault();$('tutPrev').click();return}
+      return
+    }
     if(panel.open){
       if(k==='escape'){e.preventDefault();closePanel();return}
       if((k==='i'||k==='b')&&panel.classList.contains('inventory')){e.preventDefault();closePanel();return}

@@ -110,7 +110,7 @@
 </div>
 <nav>
   <button id="attack" title="Napad [1 / A] · Priđi i napadaj najbližu zvijer" data-icon="steelSword">Napad</button>
-  <button id="power" title="Snažan udar [4 / F] · 1.65× štete i probija oklop (3 boda izdržljivosti)" data-icon="power">Udar</button>
+  <button id="power" title="Snažan udar [4 / F] · Otključava se na 3. nivou" data-icon="power">Udar<b id="powerLock" hidden>Nv.3</b></button>
   <button id="guard" title="Odbrana [2 / D / Space] · Blokiraj udarac i uzvrati (3 boda izdržljivosti)" data-icon="shield">Odbrana</button>
   <button id="potion" title="Napitak zdravlja [3 / Q]" data-icon="potion">Napitak<b id="count"></b></button>
   <button id="clock" title="Zaustavi igru [P / Esc]"><span><i id="seconds"></i></span><small id="turn"></small></button>
@@ -120,6 +120,20 @@
   <button id="map" title="Karta svijeta [M]" data-icon="map">Karta</button>
 </nav>
 <div id="tip"></div>
+<div id="tutorialOverlay" hidden>
+  <div id="tutorialCard" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div class="tut-head"><small id="tutStep"></small><button type="button" id="tutSkip">Preskoči ×</button></div>
+    <h3 id="tutTitle"></h3>
+    <div id="tutBody"></div>
+    <div class="tut-foot">
+      <div id="tutDots"></div>
+      <div class="tut-btns">
+        <button type="button" id="tutPrev">← Nazad</button>
+        <button type="button" id="tutNext" class="tut-primary">Dalje →</button>
+      </div>
+    </div>
+  </div>
+</div>
 <dialog id="panel"><button id="close" aria-label="Zatvori">×</button><article></article>
   <div id="voices" hidden>
     <button id="repeatVoice">↻ Ponovi</button>

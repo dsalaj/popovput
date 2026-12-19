@@ -628,6 +628,7 @@ function leaveRoom(){
   sfxDoor()
   room=null;document.body.classList.remove('inside')
   hover=null;toast=0;$('tip').textContent='';hud();save()
+  if(typeof pendingPowerPopup!=='undefined'&&pendingPowerPopup&&!panel.open){pendingPowerPopup=false;showPowerUnlockPopup()}
 }
 function roomScale(){
   return Math.min(world.width/360,world.height*.77/240)

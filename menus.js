@@ -109,6 +109,7 @@ function landing(canResume){
     document.body.classList.remove('creating','in-creator')
     dress();hud();resize();render();save()
     playMusic()
+    if(!player.tutorialSeen)showIntroTutorial(0)
   }
 
   function showStartMenu(){

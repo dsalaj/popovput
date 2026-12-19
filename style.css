@@ -44,6 +44,36 @@ nav:after{left:auto;right:-6px}
 nav button{position:relative;font-size:14px;width:65px}
 nav canvas{width:55px;margin:0 auto 4px;background:radial-gradient(#493c28,#111511 75%);border:1px solid var(--edge);box-shadow:0 0 0 2px black,inset 0 0 0 2px #252319}
 nav button:hover canvas,nav .selected canvas{border-color:#ffe08a;box-shadow:0 0 10px #edab44aa,inset 0 0 14px #c68a3788}
+#power.locked{opacity:.62}
+#power.locked canvas{filter:grayscale(.85) brightness(.75)}
+#powerLock{position:absolute;right:-2px;top:2px;padding:1px 5px;border-radius:8px;background:#161510ee;border:1px solid #b58d4e;color:#ffd982;font:bold 10px/13px Georgia;box-shadow:0 1px 4px #000}
+#powerLock[hidden]{display:none}
+/* Intro & Level-3 Skill Tutorial Overlay */
+#tutorialOverlay{position:fixed;inset:0;z-index:15;background:#040808ba;display:flex;align-items:flex-end;justify-content:center;padding:20px 16px 146px}
+#tutorialOverlay[hidden]{display:none}
+#tutorialCard{width:min(540px,94vw);padding:22px 26px;background:linear-gradient(135deg,#25261ff7,#0f1311fa 70%);border:1px solid #d4ae68;box-shadow:0 0 0 4px #0e0e0b,0 0 0 5px #846a3f,0 16px 60px #000;color:var(--paper)}
+.tut-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tutSkip{font-size:13px;color:#bfb49a;padding:2px 6px}
+#tutTitle{font-size:24px;font-weight:normal;color:#ffe6ac;margin:6px 0 12px;padding-bottom:10px;border-bottom:1px solid #776139}
+#tutBody p{font-size:15px;line-height:1.52;margin:8px 0;color:#ece0c4}
+#tutBody b{color:#ffe296}
+.tut-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tut-box{padding:9px 11px;background:#131713;border:1px solid #6b5838;font-size:13.5px;line-height:1.45}
+.tut-box strong{display:block;font-size:15px;color:#ffe4a0;margin-bottom:3px}
+.tut-tip{padding:8px 11px;margin-top:8px;background:linear-gradient(110deg,#372b19,#171914);border-left:2px solid #e0b35e;font-size:13.5px;line-height:1.45;color:#f5e4be}
+.tut-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid #6e5a3855}
+#tutDots{display:flex;gap:6px}
+#tutDots i{display:block;width:9px;height:9px;border-radius:50%;background:#4a4332;border:1px solid #8a7146}
+#tutDots i.on{background:#ffd774;box-shadow:0 0 8px #ffbd48aa}
+.tut-btns{display:flex;gap:8px}
+.tut-btns button{padding:8px 14px;background:#2f2a1e;border:1px solid #967743;color:#ffe2a6;font-size:14px}
+.tut-btns button.tut-primary{background:linear-gradient(#a24d2b,#762d1a 68%,#5e2316);border-color:#e2b46d;color:#ffedc8}
+.tut-btns button[hidden]{display:none}
+body.tutorial-active nav{z-index:20}
+body.tutorial-active nav button:not(.tut-focus){opacity:.36;filter:saturate(.5)}
+nav button.tut-focus{opacity:1!important;position:relative;z-index:21;transform:translateY(-4px);transition:transform .2s}
+nav button.tut-focus canvas,nav button.tut-focus#clock span{border-color:#ffe48f!important;box-shadow:0 0 18px #ffbd42cc,0 0 0 2px #ffdf7a!important}
+@media(max-width:600px){#tutorialOverlay{padding:14px 10px 104px}.tut-grid{grid-template-columns:1fr}#tutTitle{font-size:20px}}
 #count,#consCount{left:auto;right:0;bottom:17px;width:19px;line-height:17px;font-size:13px;box-shadow:0 1px 3px black}
 #clock{width:90px;margin:0 10px;height:70px}
 #clock span{display:grid;place-items:center;position:absolute;top:-23px;width:90px;height:90px;background:conic-gradient(#efc677 var(--elapsed),#433827 0);border:3px solid #191914;box-shadow:0 0 0 1px var(--gold),0 0 0 4px #171610,0 0 0 5px #7d6035,0 2px 10px 5px #000}
