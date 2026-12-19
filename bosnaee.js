@@ -345,16 +345,16 @@ const contracts={
     ending:'„Mašallah, kakav ulov! Zlatni šaran kakvog dvadeset godina nismo vidjeli na obali! Evo ti novčića, tri porcije moje najbolje pržene ribe i moja ribarska tajna — od danas ribe same skaču na tvoju udicu!“'
   },
   vlahQuest:{
-    title:'Bijeli jarac',role:'vlah',coins:36,xp:90,
+    title:'Bijeli jarac',role:'vlah',coins:0,xp:0,
     goals:[
       'Razgovaraj sa Vlahom Radetom na planini Doložaj iznad Bistaračkog jezera.',
-      'Potjeraj 3 odbjegle koze nazad u tor na Doložaju (priđi im s leđa ili ih uhvati!).',
+      'Uhvati ili potjeraj 3 odbjegle koze nazad u tor na Doložaju (bježe u suprotnom smjeru kad im priđeš!).',
       'Porazi planinskog medvjeda i spasi Bijelog jarca Bjelana s medenicom na istočnoj litici.',
-      'Vrati Bijelog jarca Bjelana i medenicu Vlahu Radetu na Doložaju.',
+      'Vrati se Vlahu Radetu na Doložaju po svog vjernog Šarplaninca.',
       'Medenica opet zvoni po Doložaju — Bjelan i stado su na sigurnom!'
     ],
-    intro:'„Pomaže Bog, putniče! Ja sam Vlah Rade. Jutros nam je planinski medvjed prepao stado! Moj predvodnik — Bijeli jarac Bjelan — pobjegao je na istočnu liticu s našom mjedenom medenicom, a bez zvona razbježale su mi se još tri koze po brdu! Potjeraj te tri odbjegle koze nazad u naš tor (priđi im sa suprotne strane da potrče prema toru, ili ih uhvati izbliza), pa onda spasi Bjelana!“',
-    ending:'„Čuješ li tu medenicu?! E, to je zvuk Doložaja! Stado je opet na okupu! Uzmi moj najbolji Čobanski štap, tri koluta planinskog kozjeg sira i kesu novčića — i svrati kad god ogladniš za svjež sir!“',
+    intro:'„Pomaže Bog, putniče! Ja sam Vlah Rade. Jutros nam je planinski medvjed prepao stado! Moj predvodnik — Bijeli jarac Bjelan — pobjegao je na istočnu liticu s našom mjedenom medenicom, a bez zvona razbježale su mi se još tri koze po brdu! Bježe čim im priđeš — uhvati ih ili ih potjeraj nazad u tor, pa onda spasi Bjelana!“',
+    ending:'„Čuješ li tu medenicu?! E, to je zvuk Doložaja! Stado je opet na okupu! Nemam ništa vrednije od mog vjernog Šarplaninca Brunda — od danas neka te prati na Popovom Putu, laje na opasnost i kopa izgubljene novčiće!“',
     boss:[9610,435,'bear',4]
   },
   bijeloQuest:{
@@ -409,7 +409,7 @@ function contractTarget(key){
   }
   if(key==='vlahQuest'){
     if(stage===0||stage===3)return vlahElder
-    if(stage===1)return strayGoats.find(g=>!g.penned)||vlahElder
+    if(stage===1)return strayGoats.find(g=>!g.penned&&!g.returning)||vlahElder
     if(stage===2)return enemies.find(m=>m.contract==='vlahQuest')||bjelanNpc||{x:9655,y:410,name:'Bijeli jarac Bjelan'}
     return null
   }
@@ -939,7 +939,7 @@ const deathvetakFolk=[
 // Doložaj elder shepherd (quest giver) + „Bijeli jarac“ goat herding chase minigame!
 const vlahElder={x:8965,y:578,name:'Vlah Rade',type:'vlah'}
 const goatPenCenter={x:8960,y:662}
-let strayGoats=[],bjelanNpc=null
+let strayGoats=[],bjelanNpc=null,nextAmbientGoatBleat=0,bleatingAmbientIdx=-1,bleatingAmbientUntil=0
 function spawnStrayGoats(){
   const spots=[
     {id:0,x:8615,y:445,v:0,name:'Odbjegla koza'},
@@ -948,98 +948,149 @@ function spawnStrayGoats(){
   ]
   const done=(player.vlahQuest||0)>=2?3:(player.goatsHerded||0)
   strayGoats=spots.map((s,i)=>({
-    ...s,type:'strayGoat',penned:i<done,vx:0,vy:0,left:false,nextBleat:now+2+i*1.8,
-    ...(i<done?{x:goatPenCenter.x+(i-1)*24,y:goatPenCenter.y}:{})
+    ...s,type:'strayGoat',penned:i<done,returning:false,counted:i<done,
+    destX:goatPenCenter.x+(i-1)*24,destY:goatPenCenter.y+(i%2?5:-5),
+    left:false,moving:false,nextBleat:now+2+i*1.8,bleatUntil:0,
+    ...(i<done?{x:goatPenCenter.x+(i-1)*24,y:goatPenCenter.y+(i%2?5:-5)}:{})
   }))
 }
 function spawnBjelan(){
-  bjelanNpc={x:9665,y:405,type:'bjelan',name:'Bijeli jarac Bjelan',rescued:false,bearDead:false,nextBleat:now+1.5}
+  bjelanNpc={x:9665,y:405,type:'bjelan',name:'Bijeli jarac Bjelan',rescued:false,returning:false,destX:8992,destY:660,bearDead:false,left:false,nextBleat:now+1.5}
 }
 function initDolozajQuest(){
-  strayGoats=[];bjelanNpc=null
+  strayGoats=[];bjelanNpc=null;nextAmbientGoatBleat=now+2.5;bleatingAmbientIdx=-1;bleatingAmbientUntil=0
   if((player.vlahQuest||0)>=1)spawnStrayGoats()
   if(player.vlahQuest===2)spawnBjelan()
   if(player.vlahQuest===3||player.vlahQuest===4){
-    bjelanNpc={x:8992,y:660,type:'bjelan',name:'Bijeli jarac Bjelan',rescued:true,bearDead:true,nextBleat:now+5}
+    bjelanNpc={x:8992,y:660,type:'bjelan',name:'Bijeli jarac Bjelan',rescued:true,returning:false,destX:8992,destY:660,bearDead:true,left:false,nextBleat:now+5}
   }
 }
-function penStrayGoat(g,method='potjerao'){
-  if(g.penned)return
-  g.penned=true
-  g.x=goatPenCenter.x+((player.goatsHerded||0)-1)*24
-  g.y=goatPenCenter.y+(Math.random()*14-7)
-  g.vx=g.vy=0
+function completeStrayGoatCount(){
   player.goatsHerded=Math.min(3,(player.goatsHerded||0)+1)
-  sfxGoatBleat(g);chime(587,.55)
   if(player.goatsHerded>=3&&player.vlahQuest===1){
     player.vlahQuest=2;player.story='vlahQuest'
     spawnBjelan()
     if(!enemies.some(m=>m.contract==='vlahQuest'))spawnContractBoss('vlahQuest')
     sfxQuestDone()
-    message('Sve 3 odbjegle koze su u toru! Sad spasi Bijelog jarca Bjelana na istočnoj litici!')
-  }else{
-    message(`Odbjegla koza vraćena u tor (${player.goatsHerded}/3)!`)
+    message('Sve 3 odbjegle koze se vraćaju u tor! Sad spasi Bijelog jarca Bjelana na istočnoj litici!')
   }
   hud();save()
 }
+function penStrayGoat(g,method='uhvatio'){
+  if(g.penned||g.returning)return
+  if(target===g){target=null;route=[]}
+  g.bleatUntil=now+2.4
+  sfxGoatBleat(g,true);chime(587,.5)
+  if(method==='utjerao'){
+    // Already herded right into the pen!
+    g.penned=true;g.returning=false;g.moving=false
+    if(!g.counted){g.counted=true;completeStrayGoatCount()}
+    if(player.vlahQuest===1)message(`Odbjegla koza je ušla u tor (${player.goatsHerded}/3)!`)
+  }else{
+    // Caught by clicking! Animate the goat running swiftly back to the Tor pen!
+    g.returning=true;g.moving=true
+    if(!g.counted){g.counted=true;completeStrayGoatCount()}
+    if(player.vlahQuest===1)message(`Uhvatio si kozu! Trči nazad prema toru (${player.goatsHerded}/3)!`)
+  }
+}
 function rescueBjelan(){
-  if(!bjelanNpc||bjelanNpc.rescued)return
+  if(!bjelanNpc||bjelanNpc.rescued||bjelanNpc.returning)return
   if(enemies.some(m=>m.contract==='vlahQuest')){
     message('Prvo otjeraj planinskog medvjeda koji čuva Bjelana!')
     return
   }
-  bjelanNpc.rescued=true;bjelanNpc.x=8992;bjelanNpc.y=660
+  bjelanNpc.returning=true
   player.vlahQuest=3;player.story='vlahQuest'
-  chime(523,.9,.1);chime(659,1.1,.08);sfxGoatBleat(player);sfxQuestDone()
-  message('Bijeli jarac Bjelan je spašen! Medenica zvoni — vrati se Vlahu Radetu!')
+  chime(523,.9,.1);chime(659,1.1,.08);sfxGoatBleat(bjelanNpc,true);sfxQuestDone()
+  message('Bijeli jarac Bjelan je spašen i trči nazad u tor! Vrati se Vlahu Radetu!')
   hud();save()
 }
 function updateDolozajQuest(dt){
   if(activeDungeon)return
-  if(player.vlahQuest===1){
-    for(const g of strayGoats){
-      if(g.penned)continue
-      if(now>=g.nextBleat){
-        g.nextBleat=now+4.5+Math.random()*3.5
-        if(distance(player,g)<380)sfxGoatBleat(g)
-      }
-      const d=distance(player,g)
-      if(d<105&&d>1){
-        // Herd/chase physics: goat bolts away from player, nudged gently toward the pen!
-        const ax=(g.x-player.x)/d,ay=(g.y-player.y)/d
-        const pd=Math.max(1,distance(g,goatPenCenter))
-        const px=(goatPenCenter.x-g.x)/pd,py=(goatPenCenter.y-g.y)/pd
-        const tx=ax*.82+px*.35,ty=ay*.82+py*.35
-        const tl=Math.hypot(tx,ty)||1
-        const spd=34
-        const nx=Math.max(8420,Math.min(9720,g.x+tx/tl*spd*dt))
-        const ny=Math.max(300,Math.min(890,g.y+ty/tl*spd*dt))
-        if(lake(nx,ny)>=1.05){g.x=nx;g.y=ny;g.left=tx<0;g.moving=true}
-        if(target===g&&(!route.length||distance(route.at(-1),g)>24))route=pathTo(g)
-        if(Math.random()<.015)sfxGoatBleat(g)
-      }else{
-        g.moving=false
-      }
-      if(distance(g,goatPenCenter)<66)penStrayGoat(g,'utjerao')
+  // Ambient Doložaj goat bleats ("Meee!") for lively mountain atmosphere!
+  if(typeof inDolozaj==='function'&&inDolozaj(player.x,player.y)>.12&&now>=nextAmbientGoatBleat){
+    nextAmbientGoatBleat=now+3.4+Math.random()*3.4
+    let bestIdx=-1,bestD=380,bestPos=null
+    for(const [i,g] of dolozajGoats.entries()){
+      const ph=now*g.sp+g.ph
+      const gx=g.x+Math.sin(ph)*g.rx,gy=g.y+Math.cos(ph*.78)*g.ry
+      const d=distance(player,{x:gx,y:gy})
+      if(d<bestD&&(Math.random()<.45||bestIdx<0)){bestD=d;bestIdx=i;bestPos={x:gx,y:gy}}
+    }
+    if(bestPos){
+      bleatingAmbientIdx=bestIdx;bleatingAmbientUntil=now+1.9
+      sfxGoatBleat(bestPos)
     }
   }
-  if(bjelanNpc&&!bjelanNpc.rescued&&now>=bjelanNpc.nextBleat){
-    bjelanNpc.nextBleat=now+4+Math.random()*3
-    if(distance(player,bjelanNpc)<420){sfxGoatBleat(bjelanNpc);chime(698,.45,.04)}
+  // Update stray goats: returning goats sprint smoothly back into the Tor; free goats actively evade the player!
+  for(const g of strayGoats){
+    if(g.returning){
+      const dx=g.destX-g.x,dy=g.destY-g.y,dist=Math.hypot(dx,dy)
+      const step=138*dt
+      if(dist<=step){
+        g.x=g.destX;g.y=g.destY;g.returning=false;g.penned=true;g.moving=false
+        sfxGoatBleat(g)
+      }else{
+        g.x+=dx/dist*step;g.y+=dy/dist*step;g.left=dx<0;g.moving=true
+      }
+      continue
+    }
+    if(g.penned||player.vlahQuest!==1)continue
+    if(now>=g.nextBleat){
+      g.nextBleat=now+4.2+Math.random()*3.2
+      if(distance(player,g)<420){g.bleatUntil=now+1.8;sfxGoatBleat(g)}
+    }
+    const d=distance(player,g)
+    if(d<155&&d>1){
+      // Actively flee in the opposite direction away from the player!
+      let fx=(g.x-player.x)/d,fy=(g.y-player.y)/d
+      // Gently steer along mountain rim walls so goats don't get stuck in corners
+      if(g.x<8480&&fx<0)fx=.4
+      if(g.x>9660&&fx>0)fx=-.4
+      if(g.y<340&&fy<0)fy=.4
+      if(g.y>860&&fy>0)fy=-.4
+      const fl=Math.hypot(fx,fy)||1
+      const spd=44
+      const nx=Math.max(8430,Math.min(9700,g.x+fx/fl*spd*dt))
+      const ny=Math.max(310,Math.min(890,g.y+fy/fl*spd*dt))
+      if(lake(nx,ny)>=1.05){g.x=nx;g.y=ny;g.left=fx<0;g.moving=true}
+      if(target===g&&(!route.length||distance(route.at(-1),g)>24))route=pathTo(g)
+      if(now>=g.bleatUntil&&Math.random()<.025){g.bleatUntil=now+1.8;sfxGoatBleat(g)}
+    }else{
+      g.moving=false
+    }
+    if(distance(g,goatPenCenter)<64)penStrayGoat(g,'utjerao')
+  }
+  // Animate Bijeli jarac Bjelan sprinting joyfully back to the Tor once rescued!
+  if(bjelanNpc){
+    if(bjelanNpc.returning){
+      const dx=bjelanNpc.destX-bjelanNpc.x,dy=bjelanNpc.destY-bjelanNpc.y,dist=Math.hypot(dx,dy)
+      const step=145*dt
+      if(dist<=step){
+        bjelanNpc.x=bjelanNpc.destX;bjelanNpc.y=bjelanNpc.destY
+        bjelanNpc.returning=false;bjelanNpc.rescued=true
+        chime(659,.6,.06);sfxGoatBleat(bjelanNpc)
+      }else{
+        bjelanNpc.x+=dx/dist*step;bjelanNpc.y+=dy/dist*step;bjelanNpc.left=dx<0
+      }
+    }else if(!bjelanNpc.rescued&&now>=bjelanNpc.nextBleat){
+      bjelanNpc.nextBleat=now+4+Math.random()*3
+      if(distance(player,bjelanNpc)<420){sfxGoatBleat(bjelanNpc);chime(698,.45,.04)}
+    }
   }
 }
 function talkVlah(){
   const q=contracts.vlahQuest,stage=player.vlahQuest||0
   const restBtn=['Odmori kraj vatre (besplatno)',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message('Odspavao si uz planinsku vatru na Doložaju.')}]
   if(stage===0){
-    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.intro}</p><small>NAGRADA · Čobanski štap (+7 napada, +10 brzine, +1 SP/potez) · 3× Planinski kozji sir · ${q.coins} novčića · ${q.xp} iskustva</small><p></p>`,[
+    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.intro}</p><small>JEDINSTVENA NAGRADA · Vjerni pas Šarplaninac „Brundo“ (prati te na putu, laje na opasnost i kopa novčiće)</small><p></p>`,[
       ['Pomozi Vlahu Radetu',()=>advanceContract('vlahQuest',1)],
       restBtn,
       ['Kasnije',closePanel]
     ])
   }else if(stage===1){
     const have=player.goatsHerded||0
-    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>„Vratio si <b>${have}/3</b> odbjegle koze u tor! Priđi im sa vanjske strane da ih potjeraš prema toru kraj moje kolibe, ili klikni na kozu kad joj priđeš.“</p>`,[
+    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>„Vratio si <b>${have}/3</b> odbjegle koze u tor! Bježe u suprotnom smjeru kad im priđeš — potjeraj ih prema toru ili ih sustigni i uhvati da same otrče kući!“</p>`,[
       ['Prati zadatak',()=>{player.story='vlahQuest';closePanel()}],
       restBtn,
       ['Zbogom',closePanel]
@@ -1051,14 +1102,12 @@ function talkVlah(){
       ['Zbogom',closePanel]
     ])
   }else if(stage===3){
-    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.ending}</p><small>NAGRADA · Čobanski štap · 3× Planinski kozji sir · Vjerni pas Šarplaninac „Brundo“ · ${q.coins} novčića · ${q.xp} iskustva</small><p></p>`,[
-      ['Uzmi nagradu',()=>{
+    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.ending}</p><small>JEDINSTVENA NAGRADA · Vjerni pas Šarplaninac „Brundo“</small><p></p>`,[
+      ['Primi Šarplaninca Brunda',()=>{
         player.vlahQuest=4;player.story=null;player.hasDog=true
-        if(!player.owned.includes('shepherdStaff'))player.owned.push('shepherdStaff')
-        player.coins+=q.coins;player.goatCheese=(player.goatCheese||0)+3
         resetDog()
-        gain(q.xp);sfxCoin();sfxQuestDone();dress();hud();save();closePanel()
-        message('Dobio si Čobanski štap, 3× Kozji sir i vjernog Šarplaninca Brunda!')
+        sfxDogBark(player);sfxQuestDone();dress();hud();save();closePanel()
+        message('Vjerni Šarplaninac Brundo ti se pridružio na Popovom Putu!')
       }]
     ])
   }else{
@@ -1116,30 +1165,31 @@ function drawDolozaj(visible){
     const moving=Math.abs(Math.cos(phase))>.22
     const frame=moving?Math.floor(now*7+i)%4:0
     blit(goatSprites[g.v][frame],gx,gy,Math.cos(phase)>0)
-    if(distance(player,{x:gx,y:gy})<120&&Math.floor(now/3.5+i)%5===0){
+    if(i===bleatingAmbientIdx&&now<bleatingAmbientUntil){
       label(gx,gy-30,'Meee!','#f7f4dc',8)
     }
   }
-  // Stray quest goats (herding minigame!)
+  // Stray quest goats (evasive chase + fast animated sprint back to the Tor!)
   for(const g of strayGoats){
     if(!visible(g.x,g.y))continue
     oval(g.x,g.y,11,4,'#07070688')
-    if(!g.penned){
+    if(!g.penned&&!g.returning){
       ring(g.x,g.y,16+Math.sin(now*5)*2,'#ffd86b')
       glow(g.x,g.y-12,20,'#ffd86b44')
     }
-    const frame=g.moving?Math.floor(now*9)%4:0
+    const frame=g.returning?Math.floor(now*15)%4:g.moving?Math.floor(now*10)%4:0
     blit(goatSprites[g.v][frame],g.x,g.y,!g.left)
-    if(!g.penned)label(g.x,g.y-33,'Odbjegla koza · Meee!','#ffe89c',8)
+    if(g.returning)label(g.x,g.y-33,'Meee! → Tor','#fff2b8',8)
+    else if(!g.penned)label(g.x,g.y-33,now<g.bleatUntil?'Odbjegla koza · Meee!':'Odbjegla koza','#ffe89c',8)
   }
   // Bijeli jarac Bjelan with golden horns & brass Medenica bell!
   if(bjelanNpc&&visible(bjelanNpc.x,bjelanNpc.y)){
     const bx=bjelanNpc.x,by=bjelanNpc.y
     oval(bx,by,12,4,'#07070688')
-    if(!bjelanNpc.rescued)ring(bx,by,18+Math.sin(now*4)*2,gold)
-    const frame=bjelanNpc.rescued?0:Math.floor(now*5)%4
-    blit(bjelanSprites[frame],bx,by,bx<player.x)
-    label(bx,by-38,bjelanNpc.rescued?'Bjelan (u toru)':'Bijeli jarac Bjelan',gold,9)
+    if(!bjelanNpc.rescued&&!bjelanNpc.returning)ring(bx,by,18+Math.sin(now*4)*2,gold)
+    const frame=bjelanNpc.returning?Math.floor(now*15)%4:bjelanNpc.rescued?0:Math.floor(now*5)%4
+    blit(bjelanSprites[frame],bx,by,bjelanNpc.returning?!bjelanNpc.left:bx<player.x)
+    label(bx,by-38,bjelanNpc.returning?'Bjelan → Tor!':bjelanNpc.rescued?'Bjelan (u toru)':'Bijeli jarac Bjelan',gold,9)
   }
   // Interactive Elder Shepherd Vlah Rade
   if(visible(vlahElder.x,vlahElder.y)){

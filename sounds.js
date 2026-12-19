@@ -180,21 +180,34 @@ function sfxDida(){
   }
 }
 
-function sfxGoatBleat(at){
+function sfxGoatBleat(at,loud=false){
   if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
-  const vol=.055/(1+(distance(player,at)/240)**2)
-  if(vol<.005)return
+  const vol=(loud?.34:.24)/(1+(distance(player,at)/320)**2)
+  if(vol<.01)return
   const t=audio.currentTime
-  const o=audio.createOscillator(),lfo=audio.createOscillator(),lfoG=audio.createGain(),g=audio.createGain()
-  o.type='sawtooth';o.frequency.setValueAtTime(340+Math.random()*60,t)
-  o.frequency.linearRampToValueAtTime(295,t+.34)
-  lfo.frequency.value=26;lfoG.gain.value=18
-  lfo.connect(lfoG).connect(o.frequency)
-  const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=920;f.Q.value=2.2
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.03)
-  g.gain.exponentialRampToValueAtTime(.0001,t+.36)
-  o.connect(f).connect(g).connect(audio.destination)
-  o.start(t);lfo.start(t);o.stop(t+.38);lfo.stop(t+.38)
+  const base=310+Math.random()*95
+  const dur=.36+Math.random()*.16
+  // Dual-oscillator nasal bleat with classic 21Hz goat tremolo vibrato ("Meeee!")
+  const o1=audio.createOscillator(),o2=audio.createOscillator()
+  const lfo=audio.createOscillator(),lfoG=audio.createGain()
+  const f1=audio.createBiquadFilter(),f2=audio.createBiquadFilter(),g=audio.createGain()
+  o1.type='sawtooth';o2.type='triangle'
+  o1.frequency.setValueAtTime(base*1.08,t)
+  o1.frequency.linearRampToValueAtTime(base*.96,t+dur*.55)
+  o1.frequency.linearRampToValueAtTime(base*.84,t+dur)
+  o2.frequency.setValueAtTime(base*2.02,t)
+  o2.frequency.linearRampToValueAtTime(base*1.72,t+dur)
+  lfo.frequency.value=19+Math.random()*6;lfoG.gain.value=22
+  lfo.connect(lfoG);lfoG.connect(o1.frequency);lfoG.connect(o2.frequency)
+  f1.type='bandpass';f1.frequency.value=840;f1.Q.value=2.0
+  f2.type='peaking';f2.frequency.value=1480;f2.gain.value=6
+  g.gain.setValueAtTime(.0001,t)
+  g.gain.linearRampToValueAtTime(vol,t+.035)
+  g.gain.setValueAtTime(vol*.9,t+dur*.68)
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur)
+  o1.connect(f1);o2.connect(f1);f1.connect(f2).connect(g).connect(audio.destination)
+  o1.start(t);o2.start(t);lfo.start(t)
+  o1.stop(t+dur+.02);o2.stop(t+dur+.02);lfo.stop(t+dur+.02)
 }
 
 function sfxSplash(at,heavy=false){

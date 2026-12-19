@@ -776,13 +776,39 @@ const dens=[
   [5480,5660,'krecnjak',5],[4960,6020,'krecnjak',5],[5860,5720,'bauk',5],[7080,5850,'werewolf',5]
 ]
 
+function nearAnyRoad(x,y){
+  for(const dy of [-75,-40,0,40,75])for(const dx of [-75,-40,0,40,75]){
+    if(onRoad(x+dx,y+dy))return true
+  }
+  return false
+}
+function offRoadSpot(x,y){
+  const isWalkable=(px,py)=>{
+    if(px<80||py<80||px>W-80||py>H-80||lake(px,py)<1.07)return false
+    const gx=Math.round(px/GRID),gy=Math.round(py/GRID)
+    return free[gy*COLS+gx]===1
+  }
+  if(!nearAnyRoad(x,y)&&isWalkable(x,y))return [x,y]
+  for(const r of [95,125,160,200]){
+    for(let k=0;k<16;k++){
+      const a=k*Math.PI/8+((x*7+y*13)%7)*.15
+      const nx=Math.round(x+Math.cos(a)*r),ny=Math.round(y+Math.sin(a)*r)
+      if(!nearAnyRoad(nx,ny)&&isWalkable(nx,ny))return [nx,ny]
+    }
+  }
+  return [x,y]
+}
 function spawnDens(respawn=false){
   if(activeDungeon)return
   ensureContractSpawns()
   for(const [x,y,kind,tier] of dens){
     if(player.quest!==4&&player.cleared.includes(x))continue
-    if(respawn&&(distance({x,y},player)<=260||enemies.some(m=>m.home.x===x&&m.home.y===y)))continue
-    if(!loot.some(o=>o.den===x))spawn(x,y,kind,null,tier)
+    const [sx,sy]=kind==='bandit'?[x,y]:offRoadSpot(x,y)
+    if(respawn&&(distance({x:sx,y:sy},player)<=260||enemies.some(m=>m.denX===x)))continue
+    if(!loot.some(o=>o.den===x)){
+      const m=spawn(sx,sy,kind,null,tier)
+      if(m)m.denX=x
+    }
   }
 }
 function populate(){
@@ -815,7 +841,8 @@ function pursue(dt){
     const safe=activeDungeon
       ?distance(player,activeDungeon.spawn)<140
       :(distance(player,{x:X,y:Y})<230||distance(player,{x:1440,y:390})<157||distance(player,lukavac)<420||distance(player,deathvetak)<300||distance(player,macanMarija)<165||distance(player,dolozaj)<240)
-    const chasing=!safe&&d<(m.angry?380:165)&&distance(player,m.home)<400
+    const isWolf=!m.boar&&!m.shade&&!m.spirit&&!m.tpl||m.kind==='werewolf'
+    const chasing=!safe&&d<(m.angry?(isWolf?460:380):165)&&distance(player,m.home)<(isWolf?540:400)
     if(chasing&&((!m.angry&&target?.type!=='enemy')||(target?.type==='enemy'&&distance(target,player)>165))){
       select(m);message(`${m.name} (Nv.${m.lv}) napada!`)
     }
@@ -830,7 +857,7 @@ function pursue(dt){
     }
     const p=m.path[0]
     if(!p)continue
-    const spd=chasing?(m.chief||m.kind==='werewolf'?68:m.boar||m.tpl?.isHeavy?61:56):33
+    const spd=chasing?(m.kind==='werewolf'?90:m.chief?84:isWolf?76:m.boar||m.tpl?.isHeavy?62:58):33
     const delta=distance(p,m),s=spd*dt
     if(delta<=s){m.x=p.x;m.y=p.y;m.path.shift()}
     else{m.x+=(p.x-m.x)*s/delta;m.y+=(p.y-m.y)*s/delta}
@@ -842,7 +869,7 @@ function dropFor(foe){
   const goods=foe.tpl?[foe.tpl.drop]:foe.chief?['silverPelt','fang']:foe.boar?['tusk']:foe.shade?['brooch']:['pelt']
   if(goods[0]==='pelt'&&(foe.scout||rnd()<.4))goods.push('fang')
   const name=foe.chief?'Crkveno zvono':goods[0]==='shell'?'Školjka šuma':goods.map(k=>wares[k]?.name||k).join(' · ')
-  return {x:foe.x,y:foe.y,type:'loot',den:foe.home?.x,bell:foe.chief,goods,name}
+  return {x:foe.x,y:foe.y,type:'loot',den:foe.denX??foe.home?.x,bell:foe.chief,goods,name}
 }
 function collect(item){
   loot.splice(loot.indexOf(item),1)
@@ -1087,7 +1114,7 @@ function handleEnemyDeath(foe){
   const bKey=foe.kind==='scout'?'wolf':foe.kind
   player.bestiary[bKey]=(player.bestiary[bKey]||0)+1
   loot.push(dropFor(foe))
-  if(foe.scout&&!player.cleared.includes(foe.home.x))player.cleared=[...player.cleared,foe.home.x]
+  if(foe.scout&&!player.cleared.includes(foe.denX??foe.home.x))player.cleared=[...player.cleared,foe.denX??foe.home.x]
   if(foe.chief)player.quest=2
   if(foe.coinDrop){player.coins+=foe.coinDrop;sfxCoin()}
   if(equippedKey('sword')==='kroca')player.sp=Math.min(maxSP(),player.sp+1)
@@ -1364,8 +1391,8 @@ function paintMap(canvas,full){
   if(bego)mark(bego,full?5:3,'#ffe27a')
   if(peddler)mark(peddler,full?5:3,'#ff9ee0')
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
-  for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
-  if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
+  for(const g of strayGoats)if(!g.penned&&!g.returning)mark(g,full?4.5:3,'#ffe78a')
+  if(bjelanNpc&&!bjelanNpc.rescued&&!bjelanNpc.returning)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
   for(const s of stecciList)if(!(player.stecciFound||[]).includes(s.id))mark(s,full?3.8:2.2,'#d4ccad')
   for(const item of loot)mark(item,3,'#bdf0e8')
   const obj=objective()
@@ -1813,7 +1840,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,bego,peddler,!player.helpedTraveler?strandedNpc:null,vlahElder,sevapLady,...stecciList,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,bego,peddler,!player.helpedTraveler?strandedNpc:null,vlahElder,sevapLady,...stecciList,...strayGoats.filter(g=>!g.penned&&!g.returning),bjelanNpc&&!bjelanNpc.rescued&&!bjelanNpc.returning?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
