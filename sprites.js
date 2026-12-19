@@ -267,6 +267,39 @@ function goatSprite(step,variant=0){
     box(-10,-23,3,2,shade)
   })
 }
+// Lady standing by Sevap jezero throwing whole loaves of bread to the fish!
+function sevapLadySprite(throwing=false){
+  return sprite(48,56,()=>{
+    // Long traditional folk skirt & sturdy shoes
+    for(const s of [-1,1])box(s*4-2,-5,6,5,ink)
+    poly(ink,-11,-24,10,-24,13,-3,-13,-3)
+    poly('#3c4f5e',-10,-23,9,-23,12,-4,-12,-4)
+    // Clean white folk apron
+    poly('#e8dec4',-6,-22,6,-22,8,-5,-7,-5)
+    // Warm burgundy cardigan torso
+    poly(ink,-9,-34,9,-34,10,-21,-10,-21)
+    poly('#7d2f2b',-8,-33,8,-33,9,-22,-9,-22)
+    box(-8,-24,16,2,wood)
+    // Arms: resting with bread vs tossing whole loaf forward-upward into the lake!
+    if(throwing){
+      line(7,-30,17,-39,ink,5);line(7,-30,17,-39,'#8e3832',3);oval(18,-40,2.5,2.5,'#dfaa82')
+      line(-7,-30,-11,-19,ink,5);line(-7,-30,-11,-19,'#8e3832',3);oval(-11,-18,2,2,'#dfaa82')
+    }else{
+      line(7,-30,13,-20,ink,5);line(7,-30,13,-20,'#8e3832',3);oval(13,-19,2.5,2.5,'#dfaa82')
+      line(-7,-30,-11,-19,ink,5);line(-7,-30,-11,-19,'#8e3832',3);oval(-11,-18,2,2,'#dfaa82')
+    }
+    // Head with traditional Bosnian patterned headscarf (marama)
+    oval(0,-40,8,8,ink);oval(0,-40,7,7,'#d9c598')
+    box(-5,-43,11,7,'#dfaa82');box(-3,-41,2,1,ink);box(2,-41,2,1,ink)
+    box(-1,-37,4,1,'#9e5245')
+    // Headscarf drape & floral knot
+    poly('#c4a464',-8,-43,0,-48,8,-43,7,-35,4,-38,-5,-38)
+    line(-7,-42,-10,-31,'#d9c598',3);box(2,-45,3,2,'#b83a2e');box(-4,-44,2,2,'#497d56')
+  })
+}
+const sevapLadyIdle=sevapLadySprite(false)
+const sevapLadyThrow=sevapLadySprite(true)
+
 const goatSprites=[0,1,2].map(v=>[0,1,2,3].map(i=>goatSprite(i,v)))
 // Bijeli jarac Bjelan — gleaming snow-white lead billy goat with golden horns & brass Medenica bell!
 const bjelanSprites=[0,1,2,3].map(step=>sprite(46,40,()=>{

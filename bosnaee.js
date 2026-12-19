@@ -1143,8 +1143,78 @@ function drawBijeloMore(visible){
   }
 }
 
+// Lady by Sevap jezero occasionally tossing whole loaves of bread into the lake!
+const sevapLady={x:3225,y:1020,name:'Nana kod Sevap jezera',type:'sevapLady'}
+function drawBreadLoaf(x,y,scale=1){
+  c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)
+  oval(0,0,8,4.5,ink);oval(0,0,7,3.5,'#b86f2c');oval(-1,-1,5.5,2,'#e3a24a')
+  for(const sx of [-3,0,3])line(sx,-2,sx+1,1,'#7d4316',1)
+  c.restore()
+}
+function drawSevapLake(visible){
+  const {x,y}=sevapLady
+  if(!visible(x,y)&&!visible(x+120,y-70))return
+  const period=7.2
+  const cycle=now%period
+  const throwIdx=Math.floor(now/period)
+  // 0..0.35 windup/release, 0.35..1.25 loaf flying in arc, 1.25..5.6 loaf bobbing on water!
+  const throwing=cycle>=.15&&cycle<1.05
+  const flying=cycle>=.35&&cycle<1.25
+  const floating=cycle>=1.25&&cycle<5.8
+  const speaking=cycle>=.25&&cycle<4.2
+  const lx=x+95+(throwIdx%3)*26,ly=y-68-(throwIdx%2)*20
+
+  // Wicker basket full of whole loaves of bread beside her on the shore!
+  oval(x-18,y+2,11,4,'#07070677')
+  oval(x-18,y-4,10,7,ink);oval(x-18,y-4,9,6,'#8c5c2e')
+  for(let by=-7;by<=0;by+=3)line(x-26,y+by,x-10,y+by,'#5e3a1a',1)
+  drawBreadLoaf(x-20,y-10,.78);drawBreadLoaf(x-15,y-9,.78)
+
+  // Lady standing on the shore facing northeast toward Sevap jezero
+  oval(x,y,13,4.5,'#07070688')
+  blit(throwing?sevapLadyThrow:sevapLadyIdle,x,y+Math.sin(now*2)*.5)
+  if(!throwing&&cycle<.35)drawBreadLoaf(x+14,y-21,.92)
+
+  // Whole loaf of bread sailing through the air!
+  if(flying){
+    const f=(cycle-.35)/.9
+    const bx=x+16+(lx-(x+16))*f
+    const by=y-36+(ly-(y-36))*f-46*Math.sin(f*Math.PI)
+    drawBreadLoaf(bx,by,1)
+  }
+  // Splash + whole soggy loaf bobbing on Sevap jezero with nibbling fish ripples!
+  if(floating){
+    const age=cycle-1.25
+    if(age<.65){
+      const sp=age/.65
+      ring(lx,ly,8+sp*28,'#e8fff8aa')
+      for(let k=-2;k<=2;k++)box(lx+k*6*sp,ly-10*Math.sin(sp*Math.PI)+Math.abs(k)*2,2,2,'#e6f9ff')
+    }else{
+      ring(lx,ly+2,11+(age*7)%14,'#a8e8e488')
+    }
+    const bob=Math.sin(now*3.4)*1.6
+    drawBreadLoaf(lx,ly-1+bob,.95)
+    // Little fish nibbling ripples around the floating loaf
+    if(age>1.1&&Math.sin(now*5)>0)ring(lx+10,ly+3,5,'#d4fff688')
+  }
+  // Speech bubble at the same time she throws the loaf!
+  if(speaking){
+    label(x+8,y-56,'„Sevap je nahranit ribe hljebom!“','#fff2b8',9)
+  }else{
+    label(x,y-49,'Nana','#efe2bd',8)
+  }
+}
+function talkSevapLady(){
+  dialog('SEVAP JEZERO','Nana sa korpom hljeba',
+    '<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„A evo i tebi komad vruće korice da se okrijepiš usput.“</p>',[
+    ['Zahvali se i uzmi komad hljeba (+8 zdravlja)',()=>{heal(8);sfxMagic();closePanel();message('Nana ti je dala vruće korice hljeba (+8 zdravlja).')}],
+    ['Zbogom, nano',closePanel]
+  ])
+}
+
 function drawLukavac(visible){
   drawBijeloMore(visible)
+  drawSevapLake(visible)
   drawDolozaj(visible)
   // Moored wooden fishing rowboats gently bobbing on Modračko jezero near Restoran Čamdže!
   for(const [bx,by,ph] of [[9160,5320,0],[9020,5470,2.1],[9360,5120,4.2]]){

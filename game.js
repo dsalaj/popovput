@@ -258,7 +258,7 @@ function region(){
   if(inSwamp(player.x,player.y)>.22)return 'Zlatna močvara'
   if(player.y>=4300)return player.x<2800?'Šuma Deathvetka':player.x<6200?'Tamna dolina':'Južna lukavačka polja'
   if(player.y>=1900)return player.x<1750?'Zlatni rit':player.x<4600?'Huskići':player.x<7100?'Zagorska brda':'Lukavačka ravnica'
-  if(player.x>=2600)return player.x<4100?'Srebreno jezero':player.x<5600?'Perunovi klanci':'Gornja brda'
+  if(player.x>=2600)return player.x<4100?'Sevap jezero':player.x<5600?'Perunovi klanci':'Gornja brda'
   if(distance(player,fieldPost)<145)return 'Marino polje'
   if(player.x>1700&&player.y>1100)return 'Jezero tišine'
   if(player.x>1820)return player.y<390?'Sjeverne ruševine':'Mrka šuma'
@@ -664,6 +664,7 @@ function move(dt){
         if(obj===elder)talk()
         else if(obj===dida)talkDida()
         else if(obj===vlahElder)talkVlah()
+        else if(obj===sevapLady)talkSevapLady()
         else if(obj.type==='strayGoat')penStrayGoat(obj,'uhvatio')
         else if(obj.type==='bjelan')rescueBjelan()
         else if(obj.type==='door')enterRoom(obj)
@@ -727,7 +728,7 @@ const dens=[
   [1250,615,'scout',1],[1660,625,'scout',1],[765,280,'shade',1],[564,960,'shade',1],
   [1180,1120,'boar',2],[1730,980,'shade',2],[2280,330,'shade',2],[2360,1130,'wolf',2],
   [805,1430,'boar',2],[2030,1550,'wolf',2],[320,1270,'boar',2],
-  // Srebreno jezero & Perunovi klanci (Tier 3 — Bears, Lesniks, Spirits)
+  // Sevap jezero & Perunovi klanci (Tier 3 — Bears, Lesniks, Spirits)
   [2920,420,'wolf',3],[3520,520,'vodonoj',3],[4250,480,'bear',3],[4880,760,'lesnik',3],
   [3180,1280,'bear',3],[4320,1360,'drekavac',3],[5120,1240,'bear',3],
   // Gornja brda & approach to PK Šikulje (Tier 4 — Bears, Bauks, Korlačan scouts)
@@ -1275,7 +1276,7 @@ function paintMap(canvas,full){
   if(full){
     g.textAlign='center';g.font='bold 18px Georgia';g.fillStyle='#fff3cc';g.shadowColor='#000';g.shadowBlur=4
     for(const [wx,wy,name] of [
-      [800,450,'Donji Lug'],[2150,580,'Mrka šuma'],[3380,960,'Srebreno jezero'],
+      [800,450,'Donji Lug'],[2150,580,'Mrka šuma'],[3380,960,'Sevap jezero'],
       [4920,680,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],[9060,520,'Doložaj'],
       [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
       [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[9100,4450,'Macan Marija'],
@@ -1688,7 +1689,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,vlahElder,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,vlahElder,sevapLady,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
@@ -1761,7 +1762,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',vlah:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'

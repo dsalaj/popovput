@@ -159,7 +159,7 @@ const lakeDefs=[
   [369,567,250,290,'Crno jezero'],
   [1470,980,155,130,''],
   [2050,1300,280,155,'Jezero tišine'],
-  [3450,820,340,240,'Srebreno jezero'],
+  [3450,820,340,240,'Sevap jezero'],
   [820,3250,420,460,'Zlatno jezero'],
   [3420,3580,350,250,''],
   [5900,3650,420,360,'Zagorsko jezero'],
@@ -313,7 +313,7 @@ const streams=[
   [[620,1150],[660,1520],[740,1920],[720,2340],[790,2680],[820,2860]],
   // Bijeli potok: Bijelo More -> Tamna dolina -> Deathvetak lake
   [[4540,5640],[4180,5540],[3820,5660],[3460,5740],[3160,5820],[2960,5840]],
-  // Srebreni potok: Srebreno jezero -> Perunovi klanci -> Huskići
+  // Sevap potok: Sevap jezero -> Perunovi klanci -> Huskići
   [[3580,1040],[3820,1380],[4180,1680],[4520,2040],[4780,2480],[4940,2960],[5220,3340],[5540,3540]]
 ]
 const streamSurface=new Uint8Array(COLS*ROWS)
@@ -780,6 +780,7 @@ function forest(x,y,r,n,dark=false){
     if(Math.hypot(u-3750,v-2350)<185)continue
     if(Math.hypot(u-9015,v-5190)<140)continue
     if(Math.hypot(u-8950,v-580)<290)continue
+    if(Math.hypot(u-3225,v-1020)<85)continue
     if(inBijeloMore(u,v)>.28)continue
     if(u>830&&u<1190&&v>740&&v<1040)continue
     let nearRoad=false
