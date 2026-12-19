@@ -300,6 +300,68 @@ function sevapLadySprite(throwing=false){
 const sevapLadyIdle=sevapLadySprite(false)
 const sevapLadyThrow=sevapLadySprite(true)
 
+// Bego — wandering road NPC with a backpack overflowing with white loaves of bread!
+function begoSprite(step){
+  return sprite(52,58,()=>{
+    const sway=Math.sin(step*Math.PI/2)*2.8
+    // Oversized bulging backpack overflowing with bright white loaves of bread behind his back!
+    box(-17,-36,15,21,ink);box(-16,-35,13,19,'#6e4726');box(-15,-34,11,16,'#8c5c32')
+    box(-16,-25,13,2,'#452b16');box(-11,-26,3,4,gold)
+    // Stack of bright white crusty loaves sticking high out of his backpack!
+    for(const [lx,ly] of [[-12,-38],[-6,-41],[-15,-35],[-8,-36]]){
+      oval(lx,ly,5.5,3.5,ink);oval(lx,ly,4.5,2.5,'#f7f3e4');oval(lx-.5,ly-.5,3,1.2,'#e3c486')
+    }
+    // Walking legs
+    for(const side of [-1,1]){
+      const x=side*4,y=side*sway
+      box(x-3,-15,6,14+y,ink);box(x-2,-14,4,8+y,'#444952')
+      box(x-3,-4+y,7,3,'#3e281a');box(x-2,-4+y,5,1,'#8f653e')
+    }
+    c.translate(0,-Math.abs(sway)*.45)
+    // Rustic traveler tunic & backpack straps across chest
+    poly(ink,-9,-32,9,-32,10,-14,-10,-14)
+    poly('#4c6348',-8,-31,8,-31,9,-15,-9,-15)
+    line(-6,-30,-4,-16,'#6e4726',2);line(5,-30,4,-16,'#6e4726',2)
+    box(-8,-17,16,3,wood);box(-2,-17,4,3,gold)
+    // Arms swinging eagerly (holding a white loaf in front hand!)
+    line(-8,-28,-12,-16+sway,ink,5);line(-8,-28,-12,-16+sway,'#5c7857',3)
+    line(8,-28,12,-17-sway,ink,5);line(8,-28,12,-17-sway,'#5c7857',3)
+    oval(12,-16-sway,2.5,2.5,'#d99d6e')
+    // Head, friendly face, mustache & tilted flat cap
+    oval(0,-38,7,7,ink);oval(0,-38,6,6,'#d99d6e')
+    box(-3,-39,2,1,ink);box(2,-39,2,1,ink)
+    box(-3,-35,6,2,'#4a3224')
+    poly(ink,-8,-42,-2,-47,8,-45,9,-41)
+    poly('#594635',-7,-42,-2,-46,7,-44,8,-41);box(3,-42,6,2,'#36291e')
+  })
+}
+const begoWalk=[0,1,2,3].map(i=>begoSprite(i))
+
+// Swimming Bego — half-submerged in Sevap jezero with bread backpack bobbing above the water!
+function begoSwimSprite(step){
+  return sprite(54,42,()=>{
+    const stroke=Math.sin(step*Math.PI/2)*5
+    // Water splash ring underneath
+    oval(0,-5,18,5,'#a8e6e255')
+    // Bread backpack bobbing behind him above the waterline!
+    oval(-11,-15,9,6,ink);oval(-11,-15,8,5,'#7c502b')
+    for(const [lx,ly] of [[-13,-20],[-8,-22],[-15,-18]]){
+      oval(lx,ly,4.8,3,ink);oval(lx,ly,3.8,2,'#f7f3e4');oval(lx-.5,ly-.5,2.5,1,'#e3c486')
+    }
+    // Shoulders & swimming breaststroke arms!
+    oval(1,-10,11,5,'#4c6348')
+    line(8,-10,16+stroke,-7,ink,5);line(8,-10,16+stroke,-7,'#d99d6e',3)
+    line(4,-7,13-stroke,-4,ink,4);line(4,-7,13-stroke,-4,'#d99d6e',2)
+    // Head sticking eagerly out of the water toward the bread!
+    oval(6,-18,7,7,ink);oval(6,-18,6,6,'#d99d6e')
+    box(4,-19,2,1,ink);box(9,-19,2,1,ink);box(4,-15,6,2,'#4a3224')
+    poly('#594635',-1,-22,4,-26,13,-24,14,-21)
+    // Water foam crest around chin & arms
+    line(-16,-4,18,-4,'#d8f7f5aa',2)
+  })
+}
+const begoSwim=[0,1,2,3].map(i=>begoSwimSprite(i))
+
 const goatSprites=[0,1,2].map(v=>[0,1,2,3].map(i=>goatSprite(i,v)))
 // Bijeli jarac Bjelan — gleaming snow-white lead billy goat with golden horns & brass Medenica bell!
 const bjelanSprites=[0,1,2,3].map(step=>sprite(46,40,()=>{
@@ -1164,6 +1226,10 @@ function icon(name){
       oval(0,4,12,7,'#5c4a2e');oval(0,2,12,7,'#ded3a8');oval(0,0,12,6,'#f7f0cf')
       poly('#b8a472',0,0,12,0,10,6,0,6);poly('#fffbe6',-9,-2,0,-4,8,-1,0,2)
       oval(-4,-1,1.5,1,'#cfc192');oval(3,2,1.5,1,'#b5a370')
+    }else if(name==='whiteBread'){
+      // Fresh whole white loaf of bread (Bijeli hljeb)
+      oval(0,2,14,8,ink);oval(0,1,13,7,'#c49552');oval(-1,-1,11,5,'#f7f2e0')
+      for(const sx of [-5,0,5])line(sx,-4,sx+2,2,'#b57f3d',2)
     }else if(name==='hunterAxe'){
       // Hunter's bearded axe (Šumska sjekira)
       line(-11,11,9,-10,ink,5);line(-10,10,9,-10,'#7b4f2a',3);line(-9,9,8,-9,'#b27f4d',1)
@@ -1198,7 +1264,7 @@ function icon(name){
   })
 }
 const icons=Object.fromEntries([
-  'sword','steelSword','hunterAxe','shepherdStaff','kroca','shield','ironShield','bag','potion','rakija','goatCheese','map','book','bell',
+  'sword','steelSword','hunterAxe','shepherdStaff','kroca','shield','ironShield','bag','potion','rakija','goatCheese','whiteBread','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
   'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','sevenLeagueBoots','stone','rod','fish','carp','pike','catfish','goldenCarp','friedFish','scale','claw',
   'shell','coalOre','coalCore','banditLoot','krecnjakClaw','juteRelic','power'

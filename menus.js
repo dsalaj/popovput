@@ -584,6 +584,7 @@ function inventory(selected=null){
     rakija:['Ljuta šljivovica','Piće iz „Lovca“','Daje +3 napada i +1 odbrane na 12 poteza.'],
     friedFish:['Pržena riba','Specijalitet Restorana Čamdže','Hrskava pržena riba · Vraća 22 zdravlja u sljedećem potezu.'],
     goatCheese:['Planinski kozji sir','Hrana sa Doložaja','Vraća 18 zdravlja i +2 izdržljivosti (SP) u sljedećem potezu.'],
+    whiteBread:['Bijeli hljeb','Svježi hljeb sa Sevap jezera','Vraća 10 zdravlja — ili ga pokloni Begi na putu Donji Lug – Lukavac!'],
     rod:['Štap za pecanje','Ribarski štap','Pecaj na molu Crnog jezera ili duž obale velikog Modračkog jezera.'],
     fish:['Smuđ','Riba · Hrana',`Vraća ${fishHealing} zdravlja u sljedećem potezu.`],
     carp:['Šaran','Riba · Hrana','Krupni jezerski šaran · Vraća 12 zdravlja u sljedećem potezu.'],
@@ -597,7 +598,7 @@ function inventory(selected=null){
     stone:['Vučja hamajlija','Amulet','Jednom te vraća u život sa 14 zdravlja.']
   })
   const counts={
-    potion:player.potions,rakija:player.rakija||0,friedFish:player.friedFish||0,goatCheese:player.goatCheese||0,bell:+(player.quest===3),
+    potion:player.potions,rakija:player.rakija||0,friedFish:player.friedFish||0,goatCheese:player.goatCheese||0,whiteBread:player.whiteBread||0,bell:+(player.quest===3),
     timber:+player.timber,straw:+player.straw,rod:+(hasFishingRod()),shell:player.shells||0
   }
   const edibleFish=new Set(['fish','carp','pike','catfish','goldenCarp'])
@@ -672,7 +673,7 @@ function inventory(selected=null){
             player.hp=Math.min(maxHP(),player.hp)
             sfxEquip(key);dress();save();inventory(key)
           }
-        }else if(key==='potion'||key==='friedFish'||key==='goatCheese'||edibleFish.has(key)){
+        }else if(key==='potion'||key==='friedFish'||key==='goatCheese'||key==='whiteBread'||edibleFish.has(key)){
           action.textContent=consume===key?'Otkaži':key==='potion'?'Popij':'Pojedi'
           action.onclick=()=>{sfxClick();closePanel();queue(key)}
         }else if(key==='rakija'){

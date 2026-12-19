@@ -1143,28 +1143,166 @@ function drawBijeloMore(visible){
   }
 }
 
-// Lady by Sevap jezero occasionally tossing whole loaves of bread into the lake!
+// Lady by Sevap jezero throwing whole white loaves of bread + Bego swimming to collect them!
 const sevapLady={x:3225,y:1020,name:'Nana kod Sevap jezera',type:'sevapLady'}
+const begoRoadPoints=[
+  [800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],[3750,2350],
+  [4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+]
+const begoSoloLines=[
+  '„Tražim hljeba… treba mi još bijelog hljeba!“',
+  '„Gdje ima još svježeg hljeba uz ovaj put?“',
+  '„Pun mi ruksak, a opet fali još koji hljeb!“',
+  '„Miriše li to negdje bijeli hljeb?“'
+]
+const begoAskLines=[
+  '„Ej, putniče! Imaš li hljeba za mene?“',
+  '„Prijatelju, imaš li koji bijeli hljeb za Begu?“',
+  '„Imaš li hljeba za mene? Treba mi još hljeba!“'
+]
+let bego=null
+function resetBego(){
+  bego={
+    x:1650,y:1100,name:'Bego',type:'bego',
+    idx:2,dir:1,left:false,mode:'road',swimming:false,
+    sayText:'',sayUntil:0,nextSolo:4,askedAt:-99,loavesCollected:0,lastGrabThrow:-1
+  }
+}
+function sevapState(){
+  const period=9.4
+  const cycle=now%period
+  const throwIdx=Math.floor(now/period)
+  const lx=sevapLady.x+105+(throwIdx%3)*24
+  const ly=sevapLady.y-72-(throwIdx%2)*18
+  return {period,cycle,throwIdx,lx,ly}
+}
+function updateBego(dt){
+  if(!bego||activeDungeon)return
+  const nearSevap=distance(player,sevapLady)<540
+  if(nearSevap){
+    bego.mode='sevap'
+    const {cycle,throwIdx,lx,ly}=sevapState()
+    const shoreX=sevapLady.x-28,shoreY=sevapLady.y-42
+    if(cycle>=1.4&&cycle<4.5){
+      // Swim straight out into Sevap jezero to collect the floating loaf!
+      const f=Math.min(1,(cycle-1.4)/2.7)
+      bego.x=shoreX+(lx-shoreX)*f
+      bego.y=shoreY+(ly-shoreY)*f
+      bego.swimming=f>.14
+      bego.left=lx<shoreX
+      if(f>=.92&&bego.lastGrabThrow!==throwIdx){
+        bego.lastGrabThrow=throwIdx
+        bego.loavesCollected++
+        bego.sayText='„Uhvatih ga! Moj bijeli hljeb!“'
+        bego.sayUntil=now+2.6
+        chime(587,.4,.05)
+      }else if(f>.2&&f<.55){
+        bego.sayText='„Eno hljeba! Plivam po njega!“'
+        bego.sayUntil=now+1.8
+      }
+    }else if(cycle>=4.5&&cycle<7.6){
+      // Swim happily back to shore with the bread safely in his backpack!
+      const f=Math.min(1,(cycle-4.5)/2.9)
+      bego.x=lx+(shoreX-lx)*f
+      bego.y=ly+(shoreY-ly)*f
+      bego.swimming=f<.84
+      bego.left=shoreX<lx
+    }else{
+      // Waiting eagerly on the shore beside Sevap jezero for Nana's next throw!
+      bego.x=shoreX;bego.y=shoreY;bego.swimming=false;bego.left=false
+      if(cycle<.5){
+        bego.sayText='„Još jedan hljeb, nano!“'
+        bego.sayUntil=now+1.4
+      }
+    }
+    return
+  }
+  // Return to patrolling the road between Donji Lug and Lukavac!
+  if(bego.mode==='sevap'){
+    bego.mode='road';bego.swimming=false
+    // Snap cleanly to the nearest road waypoint on Donji Lug <-> Lukavac road
+    let best=0,bestD=Infinity
+    for(let i=0;i<begoRoadPoints.length;i++){
+      const d=Math.hypot(begoRoadPoints[i][0]-player.x,begoRoadPoints[i][1]-player.y)
+      if(d<bestD){bestD=d;best=i}
+    }
+    bego.idx=best;bego.x=begoRoadPoints[best][0];bego.y=begoRoadPoints[best][1]
+  }
+  const [tx,ty]=begoRoadPoints[bego.idx]
+  const d=Math.hypot(tx-bego.x,ty-bego.y),step=dt*42
+  if(d<=step){
+    bego.x=tx;bego.y=ty
+    bego.idx+=bego.dir
+    if(bego.idx>=begoRoadPoints.length){bego.dir=-1;bego.idx=begoRoadPoints.length-2}
+    else if(bego.idx<0){bego.dir=1;bego.idx=1}
+  }else{
+    bego.x+=(tx-bego.x)*step/d;bego.y+=(ty-bego.y)*step/d
+    bego.left=tx<bego.x
+  }
+  // Ask the player for bread when passing by!
+  const dp=distance(player,bego)
+  if(dp<145&&now-bego.askedAt>8){
+    bego.askedAt=now
+    bego.sayText=pick(begoAskLines)
+    bego.sayUntil=now+3.6
+  }else if(now>=bego.nextSolo&&now>=bego.sayUntil){
+    bego.nextSolo=now+6.5+Math.random()*5
+    bego.sayText=pick(begoSoloLines)
+    bego.sayUntil=now+3.2
+  }
+}
+function drawBego(visible){
+  if(!bego||!visible(bego.x,bego.y))return
+  const {x,y,left,swimming}=bego
+  if(swimming){
+    ring(x,y+2,16+Math.sin(now*6)*3,'#c8f5f599')
+    const frame=Math.floor(now*7)%4
+    blit(begoSwim[frame],x,y+Math.sin(now*5)*1.2,left)
+    label(x,y-34,'Bego (pliva!)',hover===bego?'#fff':'#fff0b5',8)
+  }else{
+    oval(x,y,13,4.5,'#06070699')
+    const frame=bego.mode==='road'?Math.floor(now*6)%4:0
+    blit(begoWalk[frame],x,y,left)
+    label(x,y-50,'Bego',hover===bego?'#fff':'#fff0b5',9)
+  }
+  if(now<bego.sayUntil&&bego.sayText){
+    const sy=swimming?y-45:y-62
+    label(x,sy,bego.sayText,'#fff6c7',8)
+  }
+}
+function talkBego(){
+  const hasBread=(player.whiteBread||0)>0
+  const actions=[]
+  if(hasBread){
+    actions.push(['Pokloni Begi bijeli hljeb (+10 novčića · +15 iskustva)',()=>{
+      player.whiteBread--
+      player.coins+=10;bego.loavesCollected++
+      gain(15);sfxCoin();sfxMagic();hud();save();closePanel()
+      message('Bego je presretan! Stavio je tvoj bijeli hljeb u ruksak (+10 novčića, +15 iskustva).')
+    }])
+  }
+  actions.push(['Zbogom, Bego',closePanel])
+  dialog('PUT DONJI LUG – LUKAVAC · BEGO','Čovjek s ruksakom punim bijelog hljeba',`
+    <p>„Imaš li hljeba za mene, putniče? Tražim bijeli hljeb od Donjeg Luga do Lukavca! Pogledaj ovaj ruksak — pun ko oko, ali Begi nikad dosta hljeba!“</p>
+    <p class="recipe">${hasBread?`Imaš <b>${player.whiteBread}× Bijeli hljeb</b> u torbi — Bego gleda pravo u tvoju torbu!`:'Glasina: Nana na obali Sevap jezera svaki dan baca cijele bijele hljebove ribama u vodu!'}</p>`,actions)
+}
 function drawBreadLoaf(x,y,scale=1){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(scale,scale)
-  oval(0,0,8,4.5,ink);oval(0,0,7,3.5,'#b86f2c');oval(-1,-1,5.5,2,'#e3a24a')
-  for(const sx of [-3,0,3])line(sx,-2,sx+1,1,'#7d4316',1)
+  oval(0,0,8.5,4.8,ink);oval(0,0,7.5,3.8,'#d4a962');oval(-1,-1,6,2.4,'#f7f3e2')
+  for(const sx of [-3,0,3])line(sx,-2.5,sx+1,1.2,'#a67535',1)
   c.restore()
 }
 function drawSevapLake(visible){
   const {x,y}=sevapLady
-  if(!visible(x,y)&&!visible(x+120,y-70))return
-  const period=7.2
-  const cycle=now%period
-  const throwIdx=Math.floor(now/period)
-  // 0..0.35 windup/release, 0.35..1.25 loaf flying in arc, 1.25..5.6 loaf bobbing on water!
-  const throwing=cycle>=.15&&cycle<1.05
-  const flying=cycle>=.35&&cycle<1.25
-  const floating=cycle>=1.25&&cycle<5.8
-  const speaking=cycle>=.25&&cycle<4.2
-  const lx=x+95+(throwIdx%3)*26,ly=y-68-(throwIdx%2)*20
+  if(!visible(x,y)&&!visible(x+130,y-80))return
+  const {cycle,throwIdx,lx,ly}=sevapState()
+  const throwing=cycle>=.2&&cycle<1.1
+  const flying=cycle>=.4&&cycle<1.25
+  const begoGrabbed=bego&&bego.mode==='sevap'&&bego.lastGrabThrow===throwIdx
+  const floating=cycle>=1.25&&cycle<7.2&&!begoGrabbed
+  const speaking=cycle>=.3&&cycle<4.2
 
-  // Wicker basket full of whole loaves of bread beside her on the shore!
+  // Wicker basket stacked with whole white loaves beside Nana on the shore!
   oval(x-18,y+2,11,4,'#07070677')
   oval(x-18,y-4,10,7,ink);oval(x-18,y-4,9,6,'#8c5c2e')
   for(let by=-7;by<=0;by+=3)line(x-26,y+by,x-10,y+by,'#5e3a1a',1)
@@ -1173,16 +1311,16 @@ function drawSevapLake(visible){
   // Lady standing on the shore facing northeast toward Sevap jezero
   oval(x,y,13,4.5,'#07070688')
   blit(throwing?sevapLadyThrow:sevapLadyIdle,x,y+Math.sin(now*2)*.5)
-  if(!throwing&&cycle<.35)drawBreadLoaf(x+14,y-21,.92)
+  if(!throwing&&cycle<.4)drawBreadLoaf(x+14,y-21,.92)
 
-  // Whole loaf of bread sailing through the air!
+  // Whole white loaf of bread sailing through the air!
   if(flying){
-    const f=(cycle-.35)/.9
+    const f=(cycle-.4)/.85
     const bx=x+16+(lx-(x+16))*f
     const by=y-36+(ly-(y-36))*f-46*Math.sin(f*Math.PI)
     drawBreadLoaf(bx,by,1)
   }
-  // Splash + whole soggy loaf bobbing on Sevap jezero with nibbling fish ripples!
+  // Splash + whole white loaf floating on Sevap jezero until Bego swims out & grabs it!
   if(floating){
     const age=cycle-1.25
     if(age<.65){
@@ -1194,10 +1332,8 @@ function drawSevapLake(visible){
     }
     const bob=Math.sin(now*3.4)*1.6
     drawBreadLoaf(lx,ly-1+bob,.95)
-    // Little fish nibbling ripples around the floating loaf
     if(age>1.1&&Math.sin(now*5)>0)ring(lx+10,ly+3,5,'#d4fff688')
   }
-  // Speech bubble at the same time she throws the loaf!
   if(speaking){
     label(x+8,y-56,'„Sevap je nahranit ribe hljebom!“','#fff2b8',9)
   }else{
@@ -1206,8 +1342,12 @@ function drawSevapLake(visible){
 }
 function talkSevapLady(){
   dialog('SEVAP JEZERO','Nana sa korpom hljeba',
-    '<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„A evo i tebi komad vruće korice da se okrijepiš usput.“</p>',[
-    ['Zahvali se i uzmi komad hljeba (+8 zdravlja)',()=>{heal(8);sfxMagic();closePanel();message('Nana ti je dala vruće korice hljeba (+8 zdravlja).')}],
+    '<p>„Neka, sinko, neka! Svaki dan ispečem punu korpu cijelih bijelih hljebova pa bacam u jezero. <b>Sevap je nahranit ribe hljebom!</b>“</p><p>„Samo onaj Bego vazda uskoči u vodu pa ga odnese prije riba! Evo i tebi jedan bijeli hljeb u torbu ako ga sretneš uz put.“</p>',[
+    ['Uzmi cijeli bijeli hljeb (za Begu ili +10 zdravlja)',()=>{
+      player.whiteBread=(player.whiteBread||0)+1
+      sfxMagic();save();hud();closePanel()
+      message('Nana ti je dala cijeli bijeli hljeb! Možeš ga pojesti ili pokloniti Begi.')
+    }],
     ['Zbogom, nano',closePanel]
   ])
 }
@@ -1215,6 +1355,7 @@ function talkSevapLady(){
 function drawLukavac(visible){
   drawBijeloMore(visible)
   drawSevapLake(visible)
+  drawBego(visible)
   drawDolozaj(visible)
   // Moored wooden fishing rowboats gently bobbing on Modračko jezero near Restoran Čamdže!
   for(const [bx,by,ph] of [[9160,5320,0],[9020,5470,2.1],[9360,5120,4.2]]){

@@ -12,7 +12,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,look:{...defaultLook},
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
-  vlahQuest:0,goatsHerded:0,goatCheese:0,
+  vlahQuest:0,goatsHerded:0,goatCheese:0,whiteBread:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -665,6 +665,7 @@ function move(dt){
         else if(obj===dida)talkDida()
         else if(obj===vlahElder)talkVlah()
         else if(obj===sevapLady)talkSevapLady()
+        else if(obj===bego)talkBego()
         else if(obj.type==='strayGoat')penStrayGoat(obj,'uhvatio')
         else if(obj.type==='bjelan')rescueBjelan()
         else if(obj.type==='door')enterRoom(obj)
@@ -763,6 +764,7 @@ function populate(){
   raisedAt=blockedAt=-1
   resetMilka()
   resetDida()
+  resetBego()
   initDolozajQuest()
   initForestBirds()
   for(const [key,q] of Object.entries(contracts)){
@@ -833,8 +835,8 @@ function collect(item){
 }
 
 const pier={x:570,y:650},fishHealing=10
-const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22,goatCheese:18}
-const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu',goatCheese:'planinski kozji sir'}
+const edibleHeal={fish:10,carp:12,pike:14,catfish:16,goldenCarp:24,friedFish:22,goatCheese:18,whiteBread:10}
+const edibleNames={fish:'smuđa',carp:'šarana',pike:'štuku',catfish:'soma',goldenCarp:'zlatnog šarana',friedFish:'prženu ribu',goatCheese:'planinski kozji sir',whiteBread:'bijeli hljeb'}
 const modracFish=[
   {key:'fish',name:'Smuđ',weight:24},
   {key:'carp',name:'Šaran',weight:26},
@@ -1293,6 +1295,7 @@ function paintMap(canvas,full){
   for(const b of buildings)mark(b,full?5:2.8,'#e0c49a')
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
+  if(bego)mark(bego,full?5:3,'#fff3cc')
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
   for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
   if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
@@ -1689,7 +1692,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,vlahElder,sevapLady,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,bego,vlahElder,sevapLady,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
@@ -1720,7 +1723,7 @@ function frame(time){
     }
     move(dt)
     if(!panel.open&&!room){
-      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateDolozajQuest(dt);updateForestBirds()}
+      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateBego(dt);updateDolozajQuest(dt);updateForestBirds()}
       pursue(dt)
       wildlife()
       remaining-=dt
@@ -1762,7 +1765,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',bego:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'
