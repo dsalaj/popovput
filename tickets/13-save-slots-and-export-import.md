@@ -1,6 +1,6 @@
 # Ticket 13: Multiple Save Slots & Save Export/Import
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Progress is stored in a single `localStorage` key (`popovput-v1`), so starting a new character permanently overwrites the existing save with no way to keep multiple runs or back up a save.

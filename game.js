@@ -13,7 +13,9 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,mapVersion:2}
-const saveKey='popovput-v1'
+const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
+const saveSlotKey=n=>'popovput-slot-'+n
+let activeSlot=1
 let audio
 function chime(frequency,duration,volume=.07){
   if(!audio||player.sfxMuted)return
@@ -33,39 +35,101 @@ document.addEventListener('pointerdown',()=>{
   if(!audio){audio=new AudioContext();loadSounds()}
   if(audio.state==='suspended')audio.resume()
 })
+function hydratePlayer(parsed){
+  const p={...initial,...parsed}
+  for(const s of ['helm','sword','armor','shield','boots']){
+    if(p[s]===true)p[s]=s
+  }
+  if(p.farm===3)p.trackFarm=false
+  else if(p.quest===4&&p.farm>=1)p.trackFarm=true
+  if(p.crystals)p.fang+=p.crystals
+  if((parsed.mapVersion||1)<2){
+    if(p.x>3200||p.y>1800){p.x=lukavac.x;p.y=lukavac.y}
+    p.mapVersion=2
+  }
+  if(parsed.statPoints===undefined){
+    const spent=Math.max(0,(p.strength+p.agility+p.wisdom)-9)
+    p.statPoints=Math.max(0,(p.level-1)-spent)
+  }
+  delete p.crystals
+  delete p.hit
+  return p
+}
+function readSlot(n){
+  try{
+    const raw=localStorage.getItem(saveSlotKey(n))
+    return raw?JSON.parse(raw):null
+  }catch{return null}
+}
+function deleteSlot(n){
+  try{
+    localStorage.removeItem(saveSlotKey(n))
+    if(n===1)localStorage.removeItem(saveKey)
+  }catch{}
+}
+function loadSlot(n){
+  const parsed=readSlot(n)
+  if(!parsed)return false
+  activeSlot=n
+  try{localStorage.setItem(activeSlotKey,String(n))}catch{}
+  player=hydratePlayer(parsed)
+  if(typeof worldReady!=='undefined'&&worldReady){
+    if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
+    enemies.length=loot.length=effects.length=events.length=0
+    route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
+    populate();dress();hud()
+  }
+  return true
+}
+function serializeSave(){
+  return activeDungeon&&savedOverworld
+    ?{...player,x:savedOverworld.x,y:savedOverworld.y,groundLoot:savedOverworld.loot}
+    :{...player,groundLoot:loot}
+}
+function exportSaveJson(){
+  const data=JSON.stringify(serializeSave(),null,2)
+  const blob=new Blob([data],{type:'application/json'})
+  const url=URL.createObjectURL(blob)
+  const a=document.createElement('a')
+  const slug=(player.name||'putnik').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'putnik'
+  a.href=url;a.download=`popovput-slot${activeSlot}-${slug}.json`
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+  message(`Snimak (Slot ${activeSlot}) je izvezen u JSON datoteku.`)
+}
+function importSaveJson(text){
+  try{
+    const parsed=JSON.parse(text)
+    if(!parsed||typeof parsed!=='object'||(!parsed.name&&!parsed.level))throw Error('invalid')
+    player=hydratePlayer(parsed)
+    if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
+    enemies.length=loot.length=effects.length=events.length=0
+    route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
+    ensureWorldReady();populate();dress();hud();save()
+    closePanel()
+    message(`Snimak „${player.name}“ (Nivo ${player.level}) je uvezen u Slot ${activeSlot}!`)
+  }catch{
+    message('Neispravna JSON datoteka snimka.')
+  }
+}
 let player={...initial},error='',hasSave=false
 try{
-  const saved=localStorage.getItem(saveKey)
-  if(saved){
-    const parsed=JSON.parse(saved)
-    player={...initial,...parsed}
-    // Migrate legacy boolean equipment slots to string IDs
-    for(const s of ['helm','sword','armor','shield','boots']){
-      if(player[s]===true)player[s]=s
-    }
-    if(player.farm===3)player.trackFarm=false
-    else if(player.quest===4&&player.farm>=1)player.trackFarm=true
-    if(player.crystals)player.fang+=player.crystals
-    // Migrate players saved on old 5200x3360 map near old Lukavac
-    if((parsed.mapVersion||1)<2){
-      if(player.x>3200||player.y>1800){player.x=lukavac.x;player.y=lukavac.y}
-      player.mapVersion=2
-    }
-    if(parsed.statPoints===undefined){
-      const spent=Math.max(0,(player.strength+player.agility+player.wisdom)-9)
-      player.statPoints=Math.max(0,(player.level-1)-spent)
-    }
-    delete player.crystals
-    delete player.hit
+  // Seamless migration from single legacy saveKey to Slot 1
+  const legacy=localStorage.getItem(saveKey)
+  if(legacy&&!localStorage.getItem(saveSlotKey(1)))localStorage.setItem(saveSlotKey(1),legacy)
+  const storedSlot=Number(localStorage.getItem(activeSlotKey))
+  if(storedSlot>=1&&storedSlot<=3)activeSlot=storedSlot
+  const initialSlot=[activeSlot,1,2,3].find(n=>!!readSlot(n))
+  if(initialSlot){
+    activeSlot=initialSlot
+    player=hydratePlayer(readSlot(initialSlot))
     hasSave=true
   }
 }catch{error='Nije moguće učitati snimljenu igru.'}
 function save(){
   try{
-    const toSave=activeDungeon&&savedOverworld
-      ?{...player,x:savedOverworld.x,y:savedOverworld.y,groundLoot:savedOverworld.loot}
-      :{...player,groundLoot:loot}
-    localStorage.setItem(saveKey,JSON.stringify(toSave))
+    localStorage.setItem(saveSlotKey(activeSlot),JSON.stringify(serializeSave()))
+    localStorage.setItem(activeSlotKey,String(activeSlot))
   }catch{if(!error){error='Igra se ne može sačuvati u ovom pregledniku.';log(error)}}
 }
 
@@ -333,9 +397,9 @@ function pause(){
   const musicOn=document.getElementById('music').getAttribute('aria-pressed')!=='false'
   const btns=[['Nastavi',closePanel]]
   if(activeDungeon)btns.push(['Izađi iz rudnika',()=>{closePanel();exitDungeon()}])
-  btns.push(['Nova igra',()=>{closePanel();landing(true)}])
+  btns.push(['Slotovi / Nova igra',()=>{closePanel();landing(true)}])
   dialog('POPOV PUT','Igra je zaustavljena',`
-    <p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza.</p>
+    <p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza (<b>Slot ${activeSlot}</b>).</p>
     <div class="order">
       <small>ZVUK I POSTAVKE</small>
       <div id="audioControls" style="margin-top:6px">
@@ -344,11 +408,26 @@ function pause(){
         <button type="button" id="optVoice">Glasovi: ${player.voiceMuted?'Isključeni':'Uključeni'}</button>
       </div>
     </div>
+    <div class="order">
+      <small>SNIMAK IGRE · SLOT ${activeSlot}</small>
+      <div style="margin-top:6px">
+        <button type="button" id="exportSave">Izvezi snimak (JSON)</button>
+        <button type="button" id="importSave">Uvezi snimak (JSON)</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
     <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>4/F</b> Snažan udar · <b>5</b> Brzi predmet · <b>R</b> Zamijeni (Smuđ/Rakija) · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
   panel.dataset.mode='pause'
   $('optMusic').onclick=()=>{document.getElementById('music').click();pause()}
   $('optSfx').onclick=()=>{player.sfxMuted=!player.sfxMuted;if(player.sfxMuted)stopSounds();else sfxClick();save();pause()}
   $('optVoice').onclick=()=>{player.voiceMuted=!player.voiceMuted;save();pause()}
+  $('exportSave').onclick=exportSaveJson
+  $('importSave').onclick=()=>$('importFile').click()
+  $('importFile').onchange=e=>{
+    const file=e.target.files?.[0]
+    if(!file)return
+    file.text().then(importSaveJson)
+  }
 }
 
 // Fast A* pathfinding on 4x overworld grid OR dungeon grid

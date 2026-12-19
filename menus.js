@@ -67,11 +67,60 @@ function landing(canResume){
   document.body.classList.add('creating')
   const draft={...initial,strength:1,agility:1,wisdom:1}
   let left=6,confirmed=false
+  let targetSlot=[1,2,3].find(n=>!readSlot(n))||activeSlot
+  let deleteConfirm=null
   $('name').value=''
-  $('resume').hidden=!canResume
-  $('resume').textContent=`Nastavi · ${player.name} · Nivo ${player.level}`
-  $('depart').textContent='Započni igru'
   $('notice').textContent=error
+  function enter(){
+    ensureWorldReady()
+    document.body.classList.remove('creating')
+    dress();hud();resize();render();save()
+    playMusic()
+  }
+  function renderSlots(){
+    const box=$('saveSlots')
+    const slots=[1,2,3].map(n=>({n,data:readSlot(n)}))
+    const hasAny=slots.some(s=>s.data)
+    box.innerHTML=`<div class="slots-head"><small>SAČUVANI SLOTOVI</small><span>Novi lik → <b>Slot ${targetSlot}</b></span></div>`+
+      slots.map(({n,data})=>{
+        const sel=n===targetSlot
+        if(data){
+          return `<div class="save-slot${sel?' selected':''}" data-slot="${n}">
+            <div class="slot-info"><strong>Slot ${n} · ${data.name||'Putnik'}</strong><span>Nivo ${data.level||1} · Potez ${data.turn||1} · ${data.coins||0} novč.</span></div>
+            <div class="slot-btns">
+              <button type="button" class="slot-play" data-slot="${n}">Nastavi</button>
+              <button type="button" class="slot-del" data-slot="${n}">${deleteConfirm===n?'Potvrdi?':'×'}</button>
+            </div>
+          </div>`
+        }
+        return `<div class="save-slot empty${sel?' selected':''}" data-slot="${n}">
+          <div class="slot-info"><strong>Slot ${n} · Prazan</strong><span>Klikni za novi lik u ovom slotu</span></div>
+        </div>`
+      }).join('')
+    $('depart').textContent=`Započni igru (Slot ${targetSlot})`
+    for(const row of box.querySelectorAll('.save-slot')){
+      row.onclick=e=>{
+        if(e.target.closest('button'))return
+        targetSlot=Number(row.dataset.slot);confirmed=false;deleteConfirm=null
+        $('notice').textContent='';renderSlots()
+      }
+    }
+    for(const btn of box.querySelectorAll('.slot-play')){
+      btn.onclick=()=>{
+        const n=Number(btn.dataset.slot)
+        loadSlot(n);enter()
+      }
+    }
+    for(const btn of box.querySelectorAll('.slot-del')){
+      btn.onclick=()=>{
+        const n=Number(btn.dataset.slot)
+        if(deleteConfirm!==n){deleteConfirm=n;renderSlots();return}
+        deleteSlot(n);deleteConfirm=null;targetSlot=n;confirmed=false;renderSlots()
+      }
+    }
+    box.hidden=!hasAny&&false
+  }
+  renderSlots()
   $('randomName').onclick=()=>{
     $('name').value=pick(['Vuk','Ognjen','Adem','Boran','Mirza','Kulin'])+' '+pick(['Radović','Kovač','Vuković','Hadžić','Milić'])
   }
@@ -96,24 +145,18 @@ function landing(canResume){
     $('notice').textContent='';update()
   }
   update()
-  function enter(){
-    ensureWorldReady()
-    document.body.classList.remove('creating')
-    dress();hud();resize();render();save()
-    playMusic()
-  }
-  $('resume').onclick=enter
   $('creation').onsubmit=e=>{
     e.preventDefault()
     const name=$('name').value.trim()
     if(!name){$('notice').textContent='Upiši ime svog lika.';$('name').focus();return}
     if(left){$('notice').textContent='Rasporedi sve bodove prije polaska.';return}
-    if(canResume&&!confirmed){
+    if(readSlot(targetSlot)&&!confirmed){
       confirmed=true
-      $('notice').textContent='Nova igra zamijenit će sačuvani napredak.'
-      $('depart').textContent='Potvrdi novu igru'
+      $('notice').textContent=`Slot ${targetSlot} već ima lika. Nova igra će ga zamijeniti.`
+      $('depart').textContent=`Potvrdi novu igru (Slot ${targetSlot})`
       return
     }
+    activeSlot=targetSlot
     ensureWorldReady()
     player={...draft,name,owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
     if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
