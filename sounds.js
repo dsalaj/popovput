@@ -36,7 +36,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSounds(
 
 // Spatial 3D-panned world SFX (muted when indoors or dialog open)
 function sound(name,at,volume=.45,rate=1,delay=0){
-  if(!audio||room||panel.open||document.hidden)return
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const buffer=samples.get(name)
   if(!buffer){loadSound(name);return}
   const source=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner()
@@ -52,7 +52,7 @@ function sound(name,at,volume=.45,rate=1,delay=0){
 
 // Non-spatial UI / combat / interior SFX (plays even inside buildings & dialogs!)
 function uiSound(name,volume=.42,rate=1,delay=0){
-  if(!audio||document.hidden)return
+  if(!audio||player.sfxMuted||document.hidden)return
   const buffer=samples.get(name)
   if(!buffer){loadSound(name);return}
   const source=audio.createBufferSource(),gain=audio.createGain()
@@ -64,7 +64,7 @@ function uiSound(name,volume=.42,rate=1,delay=0){
 }
 
 function noiseBurst(duration,freq,q,volume,delay=0){
-  if(!audio||document.hidden)return
+  if(!audio||player.sfxMuted||document.hidden)return
   const len=Math.max(1,Math.floor(audio.sampleRate*duration))
   const buf=audio.createBuffer(1,len,audio.sampleRate),ch=buf.getChannelData(0)
   for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.exp(-i/(len*.35))
@@ -90,7 +90,7 @@ function sfxStep(kind='grass'){
 
 let nextFrog=0
 function sfxFrog(){
-  if(!audio||room||panel.open||document.hidden)return
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const t=audio.currentTime,base=145+Math.random()*45
   for(const d of [0,.24]){
     const o=audio.createOscillator(),g=audio.createGain()
@@ -168,7 +168,7 @@ function sfxQuestDone(){
 }
 
 function sfxDida(){
-  if(!audio||room||panel.open||document.hidden)return
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const t=audio.currentTime
   for(const [d,f1,f2] of [[0,620,840],[.14,680,930]]){
     const o=audio.createOscillator(),g=audio.createGain()
@@ -181,7 +181,7 @@ function sfxDida(){
 }
 
 function sfxBirdFlush(at){
-  if(!audio||room||panel.open||document.hidden)return
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const vol=.055/(1+(distance(player,at)/220)**2)
   if(vol<.005)return
   // Soft wing flutter bursts + startled tiny songbird chirps
@@ -198,7 +198,7 @@ function sfxBirdFlush(at){
 }
 
 function sfxBirdChirp(at){
-  if(!audio||room||panel.open||document.hidden)return
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const vol=.025/(1+(distance(player,at)/210)**2)
   if(vol<.004)return
   const t=audio.currentTime,base=2200+Math.random()*900

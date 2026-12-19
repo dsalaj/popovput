@@ -1,6 +1,6 @@
 # Ticket 03: Audio Controls & SFX Mute Toggle
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Players can toggle background music (`#music`) and voice narration (`#toggleVoice`), but there is no way to mute sound effects (SFX) or manage audio settings from one place.

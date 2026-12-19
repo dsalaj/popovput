@@ -12,11 +12,11 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   name:'Vuk Radović',strength:3,agility:3,wisdom:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],fish:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
-  scale:0,claw:0,mapVersion:2}
+  scale:0,claw:0,sfxMuted:false,mapVersion:2}
 const saveKey='popovput-v1'
 let audio
 function chime(frequency,duration,volume=.07){
-  if(!audio)return
+  if(!audio||player.sfxMuted)return
   const t=audio.currentTime
   for(const ratio of [1,2.01,2.72,4.13]){
     const osc=audio.createOscillator(),gain=audio.createGain()
@@ -295,11 +295,25 @@ function journal(selectedId=null){
   if($('findCart'))$('findCart').onclick=()=>{closePanel();select(east?wagon:returnWagon)}
 }
 function pause(){
+  const musicOn=document.getElementById('music').getAttribute('aria-pressed')!=='false'
   const btns=[['Nastavi',closePanel]]
   if(activeDungeon)btns.push(['Izađi iz rudnika',()=>{closePanel();exitDungeon()}])
   btns.push(['Nova igra',()=>{closePanel();landing(true)}])
-  dialog('POPOV PUT','Igra je zaustavljena',`<p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza.</p><p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
+  dialog('POPOV PUT','Igra je zaustavljena',`
+    <p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza.</p>
+    <div class="order">
+      <small>ZVUK I POSTAVKE</small>
+      <div id="audioControls" style="margin-top:6px">
+        <button type="button" id="optMusic">Muzika: ${musicOn?'Uključena':'Isključena'}</button>
+        <button type="button" id="optSfx">Efekti (SFX): ${player.sfxMuted?'Isključeni':'Uključeni'}</button>
+        <button type="button" id="optVoice">Glasovi: ${player.voiceMuted?'Isključeni':'Uključeni'}</button>
+      </div>
+    </div>
+    <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
   panel.dataset.mode='pause'
+  $('optMusic').onclick=()=>{document.getElementById('music').click();pause()}
+  $('optSfx').onclick=()=>{player.sfxMuted=!player.sfxMuted;if(player.sfxMuted)stopSounds();else sfxClick();save();pause()}
+  $('optVoice').onclick=()=>{player.voiceMuted=!player.voiceMuted;save();pause()}
 }
 
 // Fast A* pathfinding on 4x overworld grid OR dungeon grid

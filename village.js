@@ -58,7 +58,7 @@ const fieldPost={x:1040,y:911,name:'Mjesto za strašilo',type:'field'}
 let room=null
 let buildStart=-Infinity
 function woodKnock(pitch){
-  if(!audio)return
+  if(!audio||player.sfxMuted)return
   const t=audio.currentTime
   for(const ratio of [1,2.4,4.1]){
     const tone=audio.createOscillator(),gain=audio.createGain()
