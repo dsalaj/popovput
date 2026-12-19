@@ -118,7 +118,7 @@ function landing(canResume){
     player={...draft,name,owned:['sword'],sword:'sword',hp:maxHP(draft),sp:maxSP(draft)}
     if(typeof activeDungeon!=='undefined'&&activeDungeon)exitDungeon(false)
     enemies.length=loot.length=effects.length=events.length=0
-    route=[];target=hover=consume=null;guard=false;stopFishing()
+    route=[];target=hover=consume=null;guard=false;powerStrike=false;stopFishing()
     now=walk=toast=0;remaining=3;face=1;lastHit=-1
     $('hint').textContent=''
     populate();log('Klikni na tlo za kretanje.');log('Dobro došao na Popov Put.')

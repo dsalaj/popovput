@@ -1,6 +1,6 @@
 # Ticket 06: Active Combat Skill (Power Strike / Kroca Strike)
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Stamina (`SP`) is currently only spent on `Odbrana` (3 SP). Outside enemy special-attack turns, SP sits capped with no offensive outlet.

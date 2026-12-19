@@ -751,6 +751,13 @@ function icon(name){
       box(-6,-10,12,6,'#9b7740');box(-7,-5,14,2,gold)
       line(-5,0,5,6,'#7c5b2d');line(5,0,-5,6,'#7c5b2d')
       oval(0,3,3,3,gold);glow(0,0,12,'#ffd46b77')
+    }else if(name==='power'){
+      // Blazing power-strike cleave icon
+      glow(0,0,14,'#ff772277')
+      line(-11,10,11,-11,ink,6);line(-10,9,11,-11,'#ff6e1a',4)
+      line(-9,8,11,-11,'#ffd966',2);line(-6,5,11,-11,'#fff9d6',1)
+      line(-11,-4,4,11,'#ff9b38',2);line(-4,-11,11,4,'#ff9b38',2)
+      oval(1,-1,4,4,'#ff661a');oval(1,-1,2,2,'#fff6c2')
     }
   })
 }
@@ -758,5 +765,5 @@ const icons=Object.fromEntries([
   'sword','steelSword','kroca','shield','ironShield','bag','potion','rakija','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
   'helm','steelHelm','armor','plateArmor','boots','mineBoots','stone','rod','fish','scale','claw',
-  'shell','coalOre','coalCore','juteRelic'
+  'shell','coalOre','coalCore','juteRelic','power'
 ].map(n=>[n,icon(n)]))

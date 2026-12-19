@@ -70,8 +70,8 @@ function save(){
 }
 
 const enemies=[],loot=[],effects=[],events=[]
-let route=[],target=null,hover=null,guard=false,consume=null,remaining=3,now=0,previous=0
-let camX=0,camY=0,scale=2,toast=0,walk=0,face=1,lastHit=-1,shake=0
+let route=[],target=null,hover=null,guard=false,powerStrike=false,consume=null,remaining=3,now=0,previous=0
+let camX=0,camY=0,scale=2,toast=0,walk=0,face=1,lastHit=-1,lastPower=-1,shake=0
 const impactTime=.29
 let raisedAt=-1,blockedAt=-1
 
@@ -140,7 +140,14 @@ function hud(){
   $('quest').querySelector('strong').textContent=story?story.title:player.trackFarm?'Vrane nad žitom':'Zvono u magli'
   $('quest').querySelector('small').textContent=(story?stage===story.goals.length-1:(player.trackFarm?player.farm===3:player.quest===4))?'ZAVRŠEN ZADATAK':'AKTIVNI ZADATAK'
   $('guard').classList.toggle('selected',guard)
-  $('attack').classList.toggle('selected',target?.type==='enemy'&&!guard&&!consume)
+  if($('power')){
+    const isKroca=equippedKey('sword')==='kroca'
+    $('power').classList.toggle('selected',powerStrike)
+    $('power').title=isKroca
+      ?'Žar Kroce [4 / F] · 1.8× štete, probija oklop i +6 zdravlja (3 boda izdržljivosti)'
+      :'Snažan udar [4 / F] · 1.65× štete i probija oklop (3 boda izdržljivosti)'
+  }
+  $('attack').classList.toggle('selected',target?.type==='enemy'&&!guard&&!powerStrike&&!consume)
   $('potion').classList.toggle('selected',consume==='potion')
   const bb=$('buffBadge')
   if(bb){
@@ -319,7 +326,7 @@ function pause(){
         <button type="button" id="optVoice">Glasovi: ${player.voiceMuted?'Isključeni':'Uključeni'}</button>
       </div>
     </div>
-    <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
+    <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>4/F</b> Snažan udar · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
   panel.dataset.mode='pause'
   $('optMusic').onclick=()=>{document.getElementById('music').click();pause()}
   $('optSfx').onclick=()=>{player.sfxMuted=!player.sfxMuted;if(player.sfxMuted)stopSounds();else sfxClick();save();pause()}
@@ -433,7 +440,7 @@ function select(obj){
   if(!obj||wagonRide)return
   stopFishing()
   target=obj.type?obj:null
-  route=pathTo(obj);guard=false;toast=0
+  route=pathTo(obj);guard=false;if(obj.type!=='enemy')powerStrike=false;toast=0
   if(!route.length&&!target)message('Ovdje nema prolaza.')
   hud()
 }
@@ -627,7 +634,7 @@ function fishAction(){
       message('Voda se još smiruje nakon ulova… sačekaj malo.')
       return
     }
-    face=-1;toast=0;guard=false;consume=null;hud()
+    face=-1;toast=0;guard=false;powerStrike=false;consume=null;hud()
     cast={start:now,sweepAt:now+1.4+rnd(2.4),bite:.35+rnd(.39),pose:traveller({...player,sword:false,shield:false},0)}
     $('bite').style.left=cast.bite*100+'%'
     $('bite').style.width=biteWidth*100+'%'
@@ -695,16 +702,26 @@ function queue(action){
       if(action==='fish'?!player.fish:!player.potions){message(action==='fish'?'Nemaš ribe.':'Nemaš napitaka.');return}
       consume=action
     }
-    guard=false
+    guard=false;powerStrike=false
   }else if(action==='guard'){
     if(player.sp<3){message('Za odbranu su potrebna 3 boda izdržljivosti.');return}
-    guard=!guard;consume=null
+    guard=!guard;powerStrike=false;consume=null
     if(guard){
       raisedAt=now
       sound('brace',player,.44)
     }
+  }else if(action==='power'){
+    if(player.sp<3){message('Za snažan udar su potrebna 3 boda izdržljivosti.');return}
+    powerStrike=!powerStrike;guard=false;consume=null
+    if(powerStrike){
+      sfxClick()
+      if(target?.type!=='enemy'){
+        const nearest=enemies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0]
+        if(nearest&&distance(nearest,player)<=260)select(nearest)
+      }
+    }
   }else{
-    guard=false;consume=null
+    guard=false;powerStrike=false;consume=null
     const nearest=enemies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0]
     if(!nearest||distance(nearest,player)>260){message('U blizini nema zvijeri.');return}
     select(nearest)
@@ -782,24 +799,38 @@ function tick(){
     else{player.potions--;sfxDrink()}
     log(fish?'Pojeo si smuđa.':'Popio si napitak zdravlja.')
   }
-  player.sp=guard?player.sp-3:Math.min(maxSP(),player.sp+(player.shellCharm?2:1))
   const foe=target?.type==='enemy'?target:null
   const wep=equippedItem('sword')
   const wepKey=equippedKey('sword')
   const isKroca=wepKey==='kroca'
+  const canPower=powerStrike&&!guard&&!consume&&player.sp>=3&&foe&&distance(player,foe)<=38
+  player.sp=(guard||canPower)?player.sp-3:Math.min(maxSP(),player.sp+(player.shellCharm?2:1))
   if(foe&&distance(player,foe)<=38&&!consume){
     lastHit=now
-    const crit=Math.random()<(isKroca?.18:.12)
-    let raw=damage()-(guard?2:0)+Math.floor(rnd(5))
-    if(crit)raw=Math.round(raw*1.5)
-    const armor=foe.tough||0
-    const dmg=Math.max(1,raw-(crit?Math.floor(armor/2):armor))
-    sfxWeaponHit(wepKey,foe,crit)
-    hit(foe,dmg,crit)
-    if(crit)log(`Kritični udar na ${foe.name} za ${dmg}!`)
-    if(wep?.leech)heal(wep.leech)
-    if(!foe.hp)handleEnemyDeath(foe)
-  }
+    if(canPower){
+      lastPower=now
+      const mult=isKroca?1.8:1.65
+      const dmg=Math.max(2,Math.round((damage()+Math.floor(rnd(5)))*mult))
+      sfxWeaponHit(wepKey,foe,true);sfxCrit(isKroca)
+      hit(foe,dmg,true,`${isKroca?'Žar Kroce':'Snažan udar'} −${dmg}!`)
+      log(`${isKroca?'Žar Kroce':'Snažan udar'} na ${foe.name} za ${dmg}!`)
+      if(wep?.leech)heal(wep.leech)
+      if(isKroca)heal(6)
+      powerStrike=false
+      if(!foe.hp)handleEnemyDeath(foe)
+    }else{
+      const crit=Math.random()<(isKroca?.18:.12)
+      let raw=damage()-(guard?2:0)+Math.floor(rnd(5))
+      if(crit)raw=Math.round(raw*1.5)
+      const armor=foe.tough||0
+      const dmg=Math.max(1,raw-(crit?Math.floor(armor/2):armor))
+      sfxWeaponHit(wepKey,foe,crit)
+      hit(foe,dmg,crit)
+      if(crit)log(`Kritični udar na ${foe.name} za ${dmg}!`)
+      if(wep?.leech)heal(wep.leech)
+      if(!foe.hp)handleEnemyDeath(foe)
+    }
+  }else if(powerStrike&&!foe)powerStrike=false
   for(const m of [...enemies]){
     const d=distance(m,player)
     if(d<=39){
@@ -1118,9 +1149,10 @@ function renderActor(o){
     blit(pose,x+face*((strike&&!lift?7:0)-5*recoil),y+Math.sin(now*3)*.65,face<0)
     if(cast)drawFishing()
     if(strike&&player.sword){
-      const isKroca=equippedKey('sword')==='kroca'
-      c.beginPath();c.arc(x,y-20,isKroca?32:27,face>0?-1:2,face>0?.6:3.7)
-      c.strokeStyle=isKroca?'#ffaa44':'#fff4c2';c.lineWidth=isKroca?3.2:2;c.stroke()
+      const isKroca=equippedKey('sword')==='kroca',isPwr=now-lastPower<.32
+      c.beginPath();c.arc(x,y-20,isPwr?36:isKroca?32:27,face>0?-1.1:1.9,face>0?.75:3.8)
+      c.strokeStyle=isPwr?'#ff8828':isKroca?'#ffaa44':'#fff4c2';c.lineWidth=isPwr?4.2:isKroca?3.2:2;c.stroke()
+      if(isPwr)glow(x+face*18,y-20,24,'#ff8a2866')
     }
   }else if(o===milka){
     drawMilka()
@@ -1348,7 +1380,7 @@ function frame(time){
     $('clock').style.setProperty('--elapsed',remaining*120+'deg')
     $('seconds').textContent=Math.ceil(remaining)
     updateFishing()
-    if(now>toast)$('hint').textContent=consume==='fish'?'Sljedeći potez: pojedi smuđa':consume?'Sljedeći potez: napitak':guard?'Sljedeći potez: odbrana':route.length?'U pokretu · Klikni za promjenu puta':target?'Napad · '+target.name:''
+    if(now>toast)$('hint').textContent=consume==='fish'?'Sljedeći potez: pojedi smuđa':consume?'Sljedeći potez: napitak':powerStrike?(equippedKey('sword')==='kroca'?'Sljedeći potez: Žar Kroce':'Sljedeći potez: snažan udar'):guard?'Sljedeći potez: odbrana':route.length?'U pokretu · Klikni za promjenu puta':target?'Napad · '+target.name:''
     render(dt)
   }
   requestAnimationFrame(frame)
@@ -1366,7 +1398,7 @@ function start(){
   }
   updateActionIcons()
   for(const [id,fn] of Object.entries({map:openMap,radar:openMap,quest:journal,journal,bag:inventory,hero:inventory,clock:pause,
-    cast:fishAction,attack:()=>queue('attack'),guard:()=>queue('guard'),potion:()=>queue('potion')}))$(id).onclick=()=>fn()
+    cast:fishAction,attack:()=>queue('attack'),power:()=>queue('power'),guard:()=>queue('guard'),potion:()=>queue('potion')}))$(id).onclick=()=>fn()
   world.onclick=e=>{if(room)roomClick(e);else if(!wagonRide)select(underMouse(e));$('tip').textContent=''}
   world.onmousemove=e=>{
     if(wagonRide){world.style.cursor='default';$('tip').textContent='';return}
@@ -1404,6 +1436,7 @@ function start(){
     else if(k==='1'||k==='a'){e.preventDefault();queue('attack')}
     else if(k==='2'||k==='d'||k===' '){e.preventDefault();queue('guard')}
     else if(k==='3'||k==='q'){e.preventDefault();queue('potion')}
+    else if(k==='4'||k==='f'){e.preventDefault();queue('power')}
     else if(k==='i'||k==='b'){e.preventDefault();inventory()}
     else if(k==='j'){e.preventDefault();journal()}
     else if(k==='m'){e.preventDefault();openMap()}
