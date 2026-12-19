@@ -1,6 +1,6 @@
 # Ticket 02: Keyboard Shortcuts
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - All combat actions, menus, and dialogs currently require mouse clicks; there are no keyboard shortcuts.

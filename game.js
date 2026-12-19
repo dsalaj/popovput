@@ -147,6 +147,7 @@ function dialog(label,title,text,buttons=[]){
   stopSounds()
   stopVoice()
   panel.classList.remove('inventory','cartography','market')
+  panel.dataset.mode=''
   article.innerHTML=`<small>${label}</small><h2>${title}</h2>${text}`
   for(const [name,fn] of buttons){
     const button=document.createElement('button')
@@ -264,6 +265,7 @@ function journal(selectedId=null){
     ${doneList.length?`<small>ZAVRŠENI ZADACI (${doneList.length})</small>${doneList.map(renderCard).join('')}`:''}
     ${travelHtml}${hasanHtml}
     <small>POSLJEDNJI DOGAĐAJI</small><p>${events.slice(0,5).join('<br>')}</p>`)
+  panel.dataset.mode='journal'
   for(const card of article.querySelectorAll('.quest-card')){
     card.onclick=e=>{
       if(e.target.closest('button'))return
@@ -296,7 +298,8 @@ function pause(){
   const btns=[['Nastavi',closePanel]]
   if(activeDungeon)btns.push(['Izađi iz rudnika',()=>{closePanel();exitDungeon()}])
   btns.push(['Nova igra',()=>{closePanel();landing(true)}])
-  dialog('POPOV PUT','Igra je zaustavljena',`<p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza.</p>`,btns)
+  dialog('POPOV PUT','Igra je zaustavljena',`<p>Klikni na sat za predah. Igra se automatski čuva u ovom pregledniku na kraju poteza.</p><p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
+  panel.dataset.mode='pause'
 }
 
 // Fast A* pathfinding on 4x overworld grid OR dungeon grid
@@ -1354,6 +1357,34 @@ function start(){
   }
   world.onmouseleave=()=>{hover=null;$('tip').textContent=''}
   window.onresize=resize
+  window.addEventListener('keydown',e=>{
+    if(document.body.classList.contains('creating'))return
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    const tag=document.activeElement?.tagName
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return
+    const k=e.key.toLowerCase()
+    if(panel.open){
+      if(k==='escape'){e.preventDefault();closePanel();return}
+      if((k==='i'||k==='b')&&panel.classList.contains('inventory')){e.preventDefault();closePanel();return}
+      if(k==='m'&&panel.classList.contains('cartography')){e.preventDefault();closePanel();return}
+      if(k==='j'&&panel.dataset.mode==='journal'){e.preventDefault();closePanel();return}
+      if(k==='p'&&panel.dataset.mode==='pause'){e.preventDefault();closePanel();return}
+      return
+    }
+    if(room){
+      if(k==='e'||k==='enter'){e.preventDefault();$('speak').click()}
+      else if(k==='escape'||k==='backspace'){e.preventDefault();leaveRoom()}
+      return
+    }
+    if(k==='escape'||k==='p'){e.preventDefault();pause()}
+    else if(k==='1'||k==='a'){e.preventDefault();queue('attack')}
+    else if(k==='2'||k==='d'||k===' '){e.preventDefault();queue('guard')}
+    else if(k==='3'||k==='q'){e.preventDefault();queue('potion')}
+    else if(k==='i'||k==='b'){e.preventDefault();inventory()}
+    else if(k==='j'){e.preventDefault();journal()}
+    else if(k==='m'){e.preventDefault();openMap()}
+    else if((k==='e'||k==='enter')&&canFish()){e.preventDefault();fishAction()}
+  })
   log('Klikni na tlo za kretanje.')
   log('Dobro došao na Popov Put.')
   $('seconds').textContent=3
