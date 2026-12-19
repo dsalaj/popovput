@@ -362,6 +362,63 @@ function begoSwimSprite(step){
 }
 const begoSwim=[0,1,2,3].map(i=>begoSwimSprite(i))
 
+// Loyal Šarplaninac mountain shepherd dog companion ("Brundo")!
+const dogSprites=[0,1,2,3].map(step=>sprite(44,34,()=>{
+  const y=step%2
+  // Fluffy curled tail wagging!
+  line(9,-14,16,-21+y*2,ink,5);line(9,-14,15,-20+y*2,'#ded8c6',3)
+  for(let j=0;j<4;j++){
+    const x=[-8,-4,5,9][j],u=x+Math.sin(step*1.57+j*2.5)*3.5
+    line(x,-11,u,-2,ink,4);line(x,-10,u,-3,'#bfb8a4',2);box(u-1,-2,4,2,ink)
+  }
+  c.translate(0,y)
+  // Thick fluffy Šarplaninac body & lion-like neck ruff
+  oval(0,-13,12,7,ink);oval(0,-13,11,6,'#cfc9b6')
+  oval(-6,-15,8,7,'#e6e0ce')
+  // Bear-like Šarplaninac head with dark muzzle & floppy ears
+  oval(-13,-18,6,5.5,ink);oval(-13,-18,5,4.5,'#c7bfa8')
+  box(-18,-17,5,4,'#473f38');box(-19,-17,2,2,ink)
+  box(-15,-20,2,1,ink);box(-11,-22,3,5,'#6b6154')
+  // Red mountain collar with tiny gold tag!
+  line(-9,-19,-9,-11,'#a32922',2);box(-11,-12,2,2,gold)
+}))
+
+// Putujući trgovac Ćamil — colorful wandering road peddler with tall merchant pack & lantern!
+const peddlerWalk=[0,1,2,3].map(step=>sprite(52,58,()=>{
+  const sway=Math.sin(step*Math.PI/2)*2.5
+  // Tall merchant pack with rolled rugs, brass pot & dangling lantern!
+  box(-17,-39,14,24,ink);box(-16,-38,12,22,'#7d4b26')
+  box(-17,-41,14,4,'#a8322c');box(-15,-41,10,2,gold)
+  oval(-10,-43,4,3,'#c99a4a');box(-16,-25,12,2,gold)
+  for(const s of [-1,1]){
+    const x=s*4,y=s*sway
+    box(x-3,-15,6,14+y,ink);box(x-2,-14,4,8+y,'#3b3648')
+    box(x-3,-4+y,7,3,'#3e281a')
+  }
+  c.translate(0,-Math.abs(sway)*.45)
+  poly(ink,-9,-32,9,-32,10,-13,-10,-13)
+  poly('#3a5c6b',-8,-31,8,-31,9,-14,-9,-14)
+  box(-8,-17,16,3,'#8f2d24');box(-2,-17,4,3,gold)
+  line(8,-28,14,-18-sway,ink,5);line(8,-28,14,-18-sway,'#4c7485',3)
+  // Glowing merchant lantern in hand!
+  box(13,-18-sway,4,6,'#3d2e1e');box(14,-17-sway,2,4,gold);glow(15,-15-sway,12,'#ffae3d44')
+  oval(0,-38,7,7,ink);oval(0,-38,6,6,'#cf9163')
+  box(-3,-39,2,1,ink);box(2,-39,2,1,ink)
+  poly('#3a291f',-5,-35,5,-35,3,-30,-3,-30)
+  // Fez / merchant turban cap
+  oval(0,-44,8,4,'#9e2e26');box(-6,-43,12,2,gold)
+}))
+
+// Stranded roadside traveler sitting with sprained ankle
+const strandedSprite=sprite(46,44,()=>{
+  oval(0,-3,13,5,'#07070677')
+  poly(ink,-11,-22,9,-22,12,-4,-12,-4);poly('#594c3a',-10,-21,8,-21,11,-5,-11,-5)
+  box(4,-8,11,5,'#3d352d');box(12,-8,4,5,'#e6dec6')
+  oval(-1,-28,7,7,ink);oval(-1,-28,6,6,'#cf9163')
+  box(-4,-29,2,1,ink);box(1,-29,2,1,ink);box(-3,-25,5,1,'#543322')
+  oval(-1,-34,7,3,'#5c3d24')
+})
+
 const goatSprites=[0,1,2].map(v=>[0,1,2,3].map(i=>goatSprite(i,v)))
 // Bijeli jarac Bjelan — gleaming snow-white lead billy goat with golden horns & brass Medenica bell!
 const bjelanSprites=[0,1,2,3].map(step=>sprite(46,40,()=>{

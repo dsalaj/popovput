@@ -616,6 +616,8 @@ function inventory(selected=null){
   const buffText=player.buffTurns>0?`<div class="recipe" style="color:#ffd987">Aktivno pojačanje (${player.buffTurns} pot.): +${player.buffAtk} napada${player.buffDef?` · +${player.buffDef} odbrane`:''}</div>`:''
   const charmText=player.shellCharm?'<div class="recipe" style="color:#9cf5ea">Didina školjka smiraja: +2 mudrosti i brži oporavak izdržljivosti</div>':''
   const zoraText=player.zoraCharm?'<div class="recipe" style="color:#a8ffbc">Zorina protivotrovna hamajlija: +15 zdravlja i otpornost na lužinu i usporavanje</div>':''
+  const travelText=player.travelCharm?'<div class="recipe" style="color:#ffd8a6">Ćamilova putnička hamajlija: +6 brzine i +8 zdravlja</div>':''
+  const dogText=player.hasDog?'<div class="recipe" style="color:#efe2bd">Šarplaninac Brundo: prati te na putu, laje na opasnost i kopa novčiće</div>':''
   const fishPerkText=player.camdzeBlessing?'<div class="recipe" style="color:#ffe28a">Čamdžina ribarska tajna: +1 mudrosti i lakše pecanje na svim obalama</div>':''
   dialog('NIVO '+player.level+' · '+player.xp+' / '+40*player.level+' ISKUSTVA','Oprema i torba',`
     <div class="pack">
@@ -623,7 +625,7 @@ function inventory(selected=null){
         <div id="wear"><canvas id="figure" width="58" height="62"></canvas></div>
         <div class="readout">Napad <b>${damage()}–${damage()+5}</b> Odbrana <b>${defense()}</b> Brzina <b>${Math.round(speed())}</b></div>
         <div class="readout attrs">${attrHtml}</div>
-        ${statBanner}${buffText}${charmText}${zoraText}${fishPerkText}
+        ${statBanner}${buffText}${charmText}${zoraText}${travelText}${dogText}${fishPerkText}
       </div>
       <div>
         <div class="points"><small>TORBA</small><span>Novčići: ${player.coins}</span></div>

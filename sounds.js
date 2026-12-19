@@ -197,6 +197,43 @@ function sfxGoatBleat(at){
   o.start(t);lfo.start(t);o.stop(t+.38);lfo.stop(t+.38)
 }
 
+function sfxSplash(at,heavy=false){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  const vol=(heavy?.095:.055)/(1+(distance(player,at)/260)**2)
+  if(vol<.005)return
+  noiseBurst(heavy?.26:.14,heavy?720:980,1.0,vol)
+  noiseBurst(heavy?.18:.09,1540,1.8,vol*.65,.04)
+}
+
+function sfxDogBark(at){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  const vol=.065/(1+(distance(player,at)/240)**2)
+  if(vol<.005)return
+  const t=audio.currentTime
+  for(const d of [0,.17]){
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='sawtooth';o.frequency.setValueAtTime(220+Math.random()*30,t+d)
+    o.frequency.exponentialRampToValueAtTime(115,t+d+.11)
+    const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=480;f.Q.value=1.8
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(vol,t+d+.015)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.12)
+    o.connect(f).connect(g).connect(audio.destination)
+    o.start(t+d);o.stop(t+d+.13)
+  }
+}
+
+let nextAmbientEnv=0
+function sfxAlpineBell(){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  noiseBurst(.55,340,.9,.016)
+  chime(587+Math.random()*90,.9,.028)
+}
+function sfxLakeWaves(){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  noiseBurst(.65,420,.7,.022)
+  noiseBurst(.45,760,1.1,.012,.22)
+}
+
 function sfxBirdFlush(at){
   if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   const vol=.055/(1+(distance(player,at)/220)**2)
@@ -259,6 +296,13 @@ function wildlife(){
   if(typeof inSwamp==='function'&&inSwamp(player.x,player.y)>.2&&now>=nextFrog){
     sfxFrog()
     nextFrog=now+4.5+Math.random()*6
+  }
+  if(now>=nextAmbientEnv){
+    if(typeof inDolozaj==='function'&&inDolozaj(player.x,player.y)>.25){
+      sfxAlpineBell();nextAmbientEnv=now+5.5+Math.random()*6
+    }else if(typeof modrac!=='undefined'&&typeof basin==='function'&&basin(player.x-modrac.x,player.y-modrac.y,modrac.rx,modrac.ry)<1.14){
+      sfxLakeWaves();nextAmbientEnv=now+4.5+Math.random()*5
+    }
   }
   if(player.farm<2&&now>=nextCrow&&distance(player,fieldPost)<260){
     const bird={x:fieldPost.x+Math.random()*180-90,y:fieldPost.y-22}

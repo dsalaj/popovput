@@ -13,7 +13,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   vlahQuest:0,goatsHerded:0,goatCheese:0,whiteBread:0,gospojaLastTurn:-99,
-  bijeloQuest:0,zoraCharm:false,bestiary:{},fishLog:{},stecciFound:[],
+  bijeloQuest:0,zoraCharm:false,hasDog:false,travelCharm:false,helpedTraveler:false,bestiary:{},fishLog:{},stecciFound:[],
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -230,11 +230,11 @@ function showPowerUnlockPopup(){
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const slotBonus=(prop,p=player)=>['helm','sword','armor','shield','boots'].reduce((s,sl)=>s+(equippedItem(sl,p)?.[prop]||0),0)
-const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)+(p.zoraCharm?15:0)
+const maxHP=(p=player)=>27+3*p.strength+(p.level-1)*6+slotBonus('hp',p)+(p.zoraCharm?15:0)+(p.travelCharm?8:0)
 const maxSP=(p=player)=>3+p.agility+(p.shellCharm?2:0)
 const healing=(p=player)=>6+3*(p.wisdom+(p.shellCharm?2:0)+(p.camdzeBlessing?1:0))
 const roadBonus=1.35
-const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)*((p.slowTurns||0)>0?.65:1)
+const speed=(p=player)=>(30+3*p.agility+slotBonus('spd',p)+(p.travelCharm?6:0))*(!activeDungeon&&onRoad(p.x,p.y)?roadBonus:1)*((p.slowTurns||0)>0?.65:1)
 const damage=(p=player)=>1+p.strength+p.level+slotBonus('atk',p)+((p.buffTurns||0)>0?(p.buffAtk||0):0)
 const defense=(p=player)=>Math.max(0,slotBonus('def',p)+((p.buffTurns||0)>0?(p.buffDef||0):0)-((p.corrodeTurns||0)>0?3:0))
 
@@ -680,6 +680,8 @@ function move(dt){
         else if(obj===vlahElder)talkVlah()
         else if(obj===sevapLady)talkSevapLady()
         else if(obj===bego)talkBego()
+        else if(obj===peddler)talkPeddler()
+        else if(obj===strandedNpc)talkStranded()
         else if(obj.type==='stecak')inspectStecak(obj)
         else if(obj.type==='strayGoat')penStrayGoat(obj,'uhvatio')
         else if(obj.type==='bjelan')rescueBjelan()
@@ -780,6 +782,8 @@ function populate(){
   resetMilka()
   resetDida()
   resetBego()
+  resetPeddler()
+  resetDog()
   initDolozajQuest()
   initForestBirds()
   for(const [key,q] of Object.entries(contracts)){
@@ -1349,6 +1353,7 @@ function paintMap(canvas,full){
   for(const site of availableSites())mark(site,full?5.5:3.2,site.mine?'#ff9847':'#84ddcb')
   if(dida)mark(dida,full?5:3,'#9cf5ea')
   if(bego)mark(bego,full?5:3,'#ffe27a')
+  if(peddler)mark(peddler,full?5:3,'#ff9ee0')
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
   for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
   if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
@@ -1640,6 +1645,40 @@ function render(dt=0){
   drawLukavac(visible)
   if(milka.scrap&&(!milka.wait||milka.wait>1.35)&&visible(milka.scrap.x,milka.scrap.y))drawScrap(milka.scrap.x,milka.scrap.y)
   box(camX,camY,w,h,'#08142422')
+  // Dynamic Day / Dusk / Night / Dawn atmospheric lighting cycle (4-min cycle)
+  const dayP=((now+18)/240)%1
+  if(dayP>=.44&&dayP<.58){
+    const a=Math.sin((dayP-.44)/.14*Math.PI)
+    box(camX,camY,w,h,`rgba(195,96,36,${(a*.22).toFixed(3)})`)
+  }else if(dayP>=.58&&dayP<.84){
+    const a=Math.min(1,(dayP-.58)/.07,(.84-dayP)/.07)
+    box(camX,camY,w,h,`rgba(6,18,46,${(a*.44).toFixed(3)})`)
+    glow(player.x,player.y-18,125,`rgba(255,190,96,${(a*.26).toFixed(3)})`)
+  }else if(dayP>=.84){
+    const a=Math.sin((dayP-.84)/.16*Math.PI)
+    box(camX,camY,w,h,`rgba(215,138,84,${(a*.16).toFixed(3)})`)
+  }
+  const timeTag=dayP<.44?'☀ Dan':dayP<.58?'🌇 Sumrak':dayP<.84?'🌙 Noć':'🌅 Zora'
+  const locSmall=$('location')?.querySelector('small')
+  if(locSmall)locSmall.textContent=`POPOV PUT · ${timeTag}`
+  // Regional Weather: gentle lake rain over Modračko jezero & alpine mist on Doložaj!
+  if(basin(player.x-modrac.x,player.y-modrac.y,modrac.rx,modrac.ry)<1.18){
+    for(let i=0;i<44;i++){
+      const rx=camX+((i*173-now*72)%w+w)%w
+      const ry=camY+((i*97+now*220)%h)
+      line(rx,ry,rx-4,ry+9,'#b8e4f555',1)
+    }
+  }
+  const dolMist=inDolozaj(player.x,player.y)
+  if(dolMist>.2){
+    c.save();c.globalAlpha=Math.min(.65,dolMist*.8)
+    for(let j=0;j<5;j++){
+      const mx=camX+((now*11+j*187)%(w+160))-80
+      const my=camY+((j*103+Math.sin(now*.6+j)*22)%h)
+      glow(mx,my,96,'#edf5f026')
+    }
+    c.restore()
+  }
   // Atmospheric darkness in Mrka šuma & Staro groblje
   const darkWood=Math.max(0,Math.min(1,(player.x-1750)/230,(2740-player.x)/220,(player.y-330)/130,(1130-player.y)/190))
   const darkGrave=Math.max(0,1-distance(player,graveyard)/340)*.75
@@ -1756,7 +1795,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,bego,vlahElder,sevapLady,...stecciList,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,bego,peddler,!player.helpedTraveler?strandedNpc:null,vlahElder,sevapLady,...stecciList,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
@@ -1787,7 +1826,7 @@ function frame(time){
     }
     move(dt)
     if(!panel.open&&!room){
-      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateBego(dt);updateDolozajQuest(dt);updateForestBirds()}
+      if(!activeDungeon){updateMilka(dt);updateDida(dt);updateBego(dt);updatePeddler(dt);updateDog(dt);updateDolozajQuest(dt);updateForestBirds()}
       pursue(dt)
       wildlife()
       remaining-=dt
@@ -1829,7 +1868,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',bego:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',stecak:'Pročitaj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',bego:'Razgovaraj',peddler:'Trguj',stranded:'Pomozi',vlah:'Razgovaraj',sevapLady:'Razgovaraj',stecak:'Pročitaj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'

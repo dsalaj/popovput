@@ -1048,13 +1048,14 @@ function talkVlah(){
       ['Zbogom',closePanel]
     ])
   }else if(stage===3){
-    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.ending}</p><small>NAGRADA · Čobanski štap · 3× Planinski kozji sir · ${q.coins} novčića · ${q.xp} iskustva</small><p></p>`,[
+    dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.ending}</p><small>NAGRADA · Čobanski štap · 3× Planinski kozji sir · Vjerni pas Šarplaninac „Brundo“ · ${q.coins} novčića · ${q.xp} iskustva</small><p></p>`,[
       ['Uzmi nagradu',()=>{
-        player.vlahQuest=4;player.story=null
+        player.vlahQuest=4;player.story=null;player.hasDog=true
         if(!player.owned.includes('shepherdStaff'))player.owned.push('shepherdStaff')
         player.coins+=q.coins;player.goatCheese=(player.goatCheese||0)+3
+        resetDog()
         gain(q.xp);sfxCoin();sfxQuestDone();dress();hud();save();closePanel()
-        message('Dobio si Čobanski štap, 3× Planinski kozji sir i otključao Vlahovu siranu!')
+        message('Dobio si Čobanski štap, 3× Kozji sir i vjernog Šarplaninca Brunda!')
       }]
     ])
   }else{
@@ -1063,6 +1064,11 @@ function talkVlah(){
         if(player.coins<6)return
         player.coins-=6;player.goatCheese=(player.goatCheese||0)+1
         sfxCoin();save();hud();talkVlah()
+      }],
+      [player.hasDog?'Ostavi Šarplaninca kod stada':'Povedi Šarplaninca Brunda sa sobom',()=>{
+        player.hasDog=!player.hasDog
+        if(player.hasDog){resetDog();sfxDogBark(player)}
+        save();hud();talkVlah()
       }],
       restBtn,
       ['Zbogom',closePanel]
@@ -1249,7 +1255,9 @@ function updateBego(dt){
       const f=Math.min(1,(cycle-1.4)/2.7)
       bego.x=shoreX+(lx-shoreX)*f
       bego.y=shoreY+(ly-shoreY)*f
+      const wasSwim=bego.swimming
       bego.swimming=f>.14
+      if(bego.swimming&&!wasSwim)sfxSplash(bego,true)
       bego.left=lx<shoreX
       if(f>=.92){
         bego.lastGrabThrow=throwIdx
@@ -1257,7 +1265,7 @@ function updateBego(dt){
         bego.sevapGrabsThisVisit++
         bego.sayText='„Uhvatih ga! Moj hljeb!“'
         bego.sayUntil=now+2.6
-        chime(587,.4,.05)
+        sfxSplash(bego,false);chime(587,.4,.05)
       }else if(f>.2&&f<.55){
         bego.sayText='„Eno hljeba! Plivam po njega!“'
         bego.sayUntil=now+1.8
@@ -1386,9 +1394,13 @@ function drawSevapLake(visible){
     const by=y-36+(ly-(y-36))*f-46*Math.sin(f*Math.PI)
     drawBreadLoaf(bx,by,1)
   }
-  // Splash + whole white loaf floating on Sevap jezero until Bego swims out & grabs it!
+  // Splash + whole loaf floating on Sevap jezero until Bego swims out & grabs it!
   if(floating){
     const age=cycle-1.25
+    if(age<.12&&sevapLady.lastSplashThrow!==throwIdx){
+      sevapLady.lastSplashThrow=throwIdx
+      sfxSplash({x:lx,y:ly},true)
+    }
     if(age<.65){
       const sp=age/.65
       ring(lx,ly,8+sp*28,'#e8fff8aa')
@@ -1427,11 +1439,141 @@ function talkSevapLady(){
   if(btn&&!ready)btn.disabled=true
 }
 
+// Loyal Šarplaninac companion dog ("Brundo"), Wandering Peddler Ćamil, & Stranded Traveler!
+let dog=null
+function resetDog(){
+  dog=player.hasDog?{x:player.x-28,y:player.y+12,left:false,moving:false,barkUntil:0,nextDig:now+28,lastBark:-10}:null
+}
+function updateDog(dt){
+  if(!player.hasDog||activeDungeon){return}
+  if(!dog)resetDog()
+  const gx=player.x-(face>=0?26:-26),gy=player.y+10
+  const d=Math.hypot(gx-dog.x,gy-dog.y)
+  if(d>240){dog.x=gx;dog.y=gy;dog.moving=false}
+  else if(d>14){
+    const spd=Math.max(46,speed()*.96)
+    const step=Math.min(d-10,spd*dt)
+    dog.x+=(gx-dog.x)*step/d;dog.y+=(gy-dog.y)*step/d
+    dog.left=(gx-dog.x)<0;dog.moving=true
+  }else dog.moving=false
+  // Bark warning when a nearby enemy aggros!
+  const threat=enemies.find(m=>m.angry&&distance(m,player)<260)
+  if(threat&&now-dog.lastBark>9){
+    dog.lastBark=now;dog.barkUntil=now+2.2;sfxDogBark(dog)
+  }
+  // Occasionally dig up 1–3 stray coins while exploring!
+  if(now>=dog.nextDig&&!enemies.some(m=>m.angry)&&route.length){
+    dog.nextDig=now+36+Math.random()*22
+    const found=1+Math.floor(Math.random()*3)
+    player.coins+=found;sfxDogBark(dog);sfxCoin()
+    dog.barkUntil=now+2.5;dog.say=`+${found} novč.!`
+    message(`Šarplaninac Brundo je iskopao ${found} novčića kraj staze!`)
+    hud();save()
+  }
+}
+function drawDog(visible){
+  if(!player.hasDog||!dog||!visible(dog.x,dog.y))return
+  oval(dog.x,dog.y,11,3.5,'#07070688')
+  const frame=dog.moving?Math.floor(now*8)%4:0
+  // Dog sprite faces left by default -> flip when moving right (!dog.left)
+  blit(dogSprites[frame],dog.x,dog.y,!dog.left)
+  if(now<dog.barkUntil){
+    label(dog.x,dog.y-28,dog.say||'Av-av!','#ffe79c',8)
+    if(now>dog.barkUntil-.1)dog.say=null
+  }
+}
+
+// Wandering Peddler Ćamil patrolling southern & central roads
+const peddlerRoute=[
+  [1750,5650],[2450,5350],[3420,4920],[4550,4780],[5850,4740],[7160,4760],[7580,4420],[7920,4130],
+  [7420,3640],[6650,3150],[5550,2820],[4600,2680]
+]
+let peddler=null
+function resetPeddler(){
+  peddler={x:5850,y:4740,name:'Putujući trgovac Ćamil',type:'peddler',idx:4,dir:1,left:false,sayUntil:0,nextSay:5}
+}
+function updatePeddler(dt){
+  if(!peddler||activeDungeon)return
+  const [tx,ty]=peddlerRoute[peddler.idx]
+  const d=Math.hypot(tx-peddler.x,ty-peddler.y),step=dt*34
+  if(d<=step){
+    peddler.x=tx;peddler.y=ty;peddler.idx+=peddler.dir
+    if(peddler.idx>=peddlerRoute.length){peddler.dir=-1;peddler.idx=peddlerRoute.length-2}
+    else if(peddler.idx<0){peddler.dir=1;peddler.idx=1}
+  }else{
+    peddler.x+=(tx-peddler.x)*step/d;peddler.y+=(ty-peddler.y)*step/d
+    peddler.left=tx<peddler.x
+  }
+  if(distance(player,peddler)<165&&now>=peddler.nextSay){
+    peddler.nextSay=now+8;peddler.sayUntil=now+3.2
+  }
+}
+function drawPeddler(visible){
+  if(!peddler||!visible(peddler.x,peddler.y))return
+  oval(peddler.x,peddler.y,14,4.5,'#07070699')
+  blit(peddlerWalk[Math.floor(now*5)%4],peddler.x,peddler.y,peddler.left)
+  label(peddler.x,peddler.y-50,'Trgovac Ćamil',hover===peddler?'#fff':'#ffd98a',8)
+  if(now<peddler.sayUntil)label(peddler.x,peddler.y-61,'„Povoljna roba na drumu! Priđi!“','#fff2b8',8)
+}
+function talkPeddler(){
+  const items=[
+    ['Napitak zdravlja · 3 novč.',3,()=>{player.potions++;message('Kupio si jeftin napitak od Ćamila!')}],
+    ['Ljuta šljivovica · 9 novč.',9,()=>{player.rakija=(player.rakija||0)+1;message('Kupio si šljivovicu po drumskoj cijeni!')}],
+    ['Pržena riba · 5 novč.',5,()=>{player.friedFish=(player.friedFish||0)+1;message('Kupio si prženu ribu od Ćamila!')}],
+    ['Planinski kozji sir · 5 novč.',5,()=>{player.goatCheese=(player.goatCheese||0)+1;message('Kupio si kozji sir od Ćamila!')}]
+  ]
+  const actions=items.map(([lbl,cost,fn])=>[lbl,()=>{
+    if(player.coins<cost)return
+    player.coins-=cost;fn();sfxCoin();save();hud();talkPeddler()
+  }])
+  if(!player.travelCharm){
+    actions.push(['Putnička hamajlija (+6 brzine · +8 zdravlja) · 28 novč.',()=>{
+      if(player.coins<28)return
+      player.coins-=28;player.travelCharm=true;player.hp=Math.min(maxHP(),player.hp+8)
+      sfxCoin();sfxMagic();save();hud();talkPeddler()
+      message('Kupio si Ćamilovu Putničku hamajliju (+6 brzine, +8 zdravlja)!')
+    }])
+  }
+  actions.push(['Zbogom, Ćamile',closePanel])
+  dialog('DRUMSKI TRGOVAC · ĆAMIL','Putujuća tezga',`<p>„Selam i dobro došao! Lutam od Deathvetka do Lukavca i nudim putnicima robu jeftinije nego u gradu!“</p><p>Novčići: <b>${player.coins}</b></p>`,actions)
+  const btns=article.querySelectorAll('button')
+  items.forEach(([,cost],i)=>{if(btns[i])btns[i].disabled=player.coins<cost})
+  if(!player.travelCharm&&btns[items.length])btns[items.length].disabled=player.coins<28
+}
+
+// Stranded roadside traveler random encounter on the Perunovi klanci highland road
+const strandedNpc={x:4580,y:790,name:'Zalutali putnik',type:'stranded'}
+function drawStranded(visible){
+  if(player.helpedTraveler||!visible(strandedNpc.x,strandedNpc.y))return
+  blit(strandedSprite,strandedNpc.x,strandedNpc.y)
+  label(strandedNpc.x,strandedNpc.y-36,'Zalutali putnik',hover===strandedNpc?'#fff':'#ffe2a6',8)
+  if(distance(player,strandedNpc)<150)label(strandedNpc.x,strandedNpc.y-47,'„Imaš li napitak, prijatelju?“','#fff4c4',8)
+}
+function talkStranded(){
+  if(player.helpedTraveler)return
+  dialog('PERUNOVI KLANCI · ZALUTALI PUTNIK','Uganuti zglob na drumu',
+    '<p>„Uh, hvala Bogu da je neko naišao! Medvjed me natjerao u trk pa sam izvrnuo nogu. Ako mi udijeliš jedan <b>Napitak zdravlja</b>, pošteno ću ti se odužiti!“</p>',[
+    ['Daj 1 Napitak zdravlja (+14 novč. · +25 iskustva)',()=>{
+      if(player.potions<1)return
+      player.potions--;player.helpedTraveler=true
+      player.coins+=14;gain(25)
+      sfxDrink();sfxCoin();sfxQuestDone();hud();save();closePanel()
+      message('Pomogao si zalutalom putniku! +14 novčića · +25 iskustva.')
+    }],
+    ['Nemam sad',closePanel]
+  ])
+  const b=article.querySelector('button')
+  if(b)b.disabled=player.potions<1
+}
+
 function drawLukavac(visible){
   drawBijeloMore(visible)
   drawStecci(visible)
   drawSevapLake(visible)
   drawBego(visible)
+  drawPeddler(visible)
+  drawStranded(visible)
+  drawDog(visible)
   drawDolozaj(visible)
   // Moored wooden fishing rowboats gently bobbing on Modračko jezero near Restoran Čamdže!
   for(const [bx,by,ph] of [[9160,5320,0],[9020,5470,2.1],[9360,5120,4.2]]){
