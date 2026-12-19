@@ -155,7 +155,7 @@ musicButton.onclick=()=>{
 const slotNames={helm:'Glava',sword:'Desna ruka',armor:'Tijelo',shield:'Lijeva ruka',boots:'Noge'}
 const gear={
   // Donji Lug (Kovač Husnija) — humble starter gear (only enough for Donji Lug & Wolf Alpha!)
-  helm:      {name:'Kožni šljem',slot:'helm',shop:'lug',cost:10,def:1,hp:0,atk:0,spd:0,bonus:'+1 odbrane'},
+  helm:      {name:'Kožna kapa',slot:'helm',shop:'lug',cost:10,def:1,hp:0,atk:0,spd:0,bonus:'+1 odbrane'},
   sword:     {name:'Drveni štap',slot:'sword',shop:null,cost:0,def:0,hp:0,atk:1,spd:0,bonus:'+1 napada · Običan drveni štap'},
   armor:     {name:'Kožni oklop',slot:'armor',shop:'lug',cost:15,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},
   shield:    {name:'Glogov štit',slot:'shield',shop:null,cost:0,def:2,hp:0,atk:0,spd:0,bonus:'+2 odbrane'},

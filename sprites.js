@@ -256,26 +256,32 @@ function traveller(gear,step,brace=0){
       box(-9,-44,19,2,gold);box(1,-53,3,13,'#d7dfe2')
       box(-8,-44,4,10,'#5d6870');poly('#a43528',-2,-52,4,-56,7,-51,1,-50)
     }else if(gear.helm){
-      oval(0,-45,8,6,'#44474a');oval(-2,-46,5,4,'#798184')
-      box(-8,-44,17,2,'#bfa477');box(2,-50,2,11,'#a29c8b')
-      box(-7,-44,3,9,'#565b59')
+      // Brown leather peasant cap (Kožna kapa)
+      oval(0,-46,8,5,'#3d2112');oval(-1,-46,7,4,'#7c4423')
+      oval(-2,-47,4,2,'#b36e3a');box(2,-50,2,5,'#4a2815')
+      box(-8,-44,17,3,'#4d2916');box(-7,-44,14,1,'#ba8048')
     }
     const shieldIcon=hasIronShield?icons.ironShield:icons.shield
     if(brace){
       const hand=12-5*brace,h=-15-10*brace
       for(const side of [-1,1]){
         const x=side*12
-        line(x,-16,hand,h,ink,6);line(x,-16,hand,h,gear.armor?wood:skin,4)
+        line(x,-16,hand,h,ink,6);line(x,-16,hand,h,hasPlate?'#5a646a':gear.armor?wood:skin,4)
       }
-      const isStick=wep==='sword'||wep===true
-      const tip=21-31*brace,top=-32-11*brace
-      line(hand,h,tip,top,ink,isStick?4:5)
-      line(hand+1,h,tip+1,top,isStick?'#7d532d':wep==='kroca'?'#d89a4a':'#b9cad2',isStick?2:3)
-      if(!isStick){
-        line(hand+2,h,tip+2,top,'#fff6dc')
-        line(hand-4,h-2,hand+6,h-6,gold,2)
+      if(wep){
+        const isStick=wep==='sword'||wep===true
+        const tip=21-31*brace,top=-32-11*brace
+        line(hand,h,tip,top,ink,isStick?4:5)
+        line(hand+1,h,tip+1,top,isStick?'#7d532d':wep==='kroca'?'#7c512c':'#b9cad2',isStick?2:3)
+        if(wep==='kroca'){
+          line(tip-7,top+3,tip+9,top+8,ink,5);line(tip-6,top+3,tip+8,top+8,'#aebbc2',3)
+          oval(tip+1,top+5,3,3,'#ff7722');glow(tip+1,top+5,8,'#ff772266')
+        }else if(!isStick){
+          line(hand+2,h,tip+2,top,'#fff6dc')
+          line(hand-4,h-2,hand+6,h-6,gold,2)
+        }
+        oval(hand,h+2,3,3,wood)
       }
-      oval(hand,h+2,3,3,wood)
       if(gear.shield)c.drawImage(shieldIcon,-26+23*brace,-34-8*brace,26+9*brace,28+8*brace)
     }else if(wep==='kroca'){
       // Legendary Korlačan KROCA (heavy coal-pickaxe halberd with glowing coal core)
@@ -567,11 +573,16 @@ function icon(name){
       line(3,-10,14,-13,'#e8f2f5',2);line(-2,-12,-10,-5,'#d7e3e8',2)
       oval(4,-6,4,4,'#ff661a');oval(4,-6,2,2,'#fff2a6');glow(4,-6,9,'#ff6e1e88')
     }else if(name==='shield'){
-      poly('#ac8350',-12,-10,0,-14,12,-10,10,4,0,14,-10,4)
-      poly('#47535b',-10,-9,0,-12,10,-9,8,3,0,11,-8,3)
-      poly('#293339',0,-12,10,-9,8,3,0,11)
-      line(-11,-10,0,-14,gold);line(-11,-9,-9,3,gold)
-      box(-1,-10,2,18,'#d4a450');box(-7,-4,14,2,'#d4a450');oval(0,-3,3,3,'#995623');oval(-1,-4,2,2,gold)
+      // Hawthorn wood shield (Glogov štit)
+      poly('#3b2213',-13,-10,0,-15,13,-10,11,4,0,15,-11,4)
+      poly('#a87a44',-12,-10,0,-14,12,-10,10,4,0,14,-10,4)
+      poly('#844e29',-10,-9,0,-12,10,-9,8,3,0,11,-8,3)
+      poly('#63381c',0,-12,10,-9,8,3,0,11)
+      // Vertical hawthorn wood plank grain
+      for(const px of [-6,-2,3,7])line(px,-9+Math.abs(px)*.25,px,8-Math.abs(px)*.65,'#472713',1)
+      line(-9,-8,-7,2,'#a46b3c',1);line(-11,-10,0,-14,'#d9ad68');line(-11,-9,-9,3,'#c89652')
+      box(-1,-10,2,18,'#b58646');box(-7,-4,14,2,'#b58646')
+      oval(0,-3,3,3,'#5c351a');oval(-1,-4,2,2,'#e3b568')
     }else if(name==='ironShield'){
       poly('#d6e0e4',-13,-11,0,-15,13,-11,11,5,0,15,-11,5)
       poly('#54636d',-11,-9,0,-13,11,-9,9,4,0,12,-9,4)
@@ -630,10 +641,18 @@ function icon(name){
       }
       line(4,-6,8,-2,'#892216',2);line(4,-2,8,-6,'#892216',2)
     }else if(name==='helm'){
-      oval(0,-1,12,12,'#454848');oval(-3,-3,8,9,'#858b85')
-      box(-11,0,22,13,'#292827');box(-9,1,18,5,ink)
-      box(-12,-2,24,3,'#c49b62');box(-1,-13,3,23,'#bfc2af')
-      for(const x of [-11,7])box(x,1,5,12,'#757973')
+      // Brown leather peasant cap (Kožna kapa)
+      oval(0,3,13,6,'#24130b')
+      oval(0,-2,12,10,'#3b2011');oval(0,-2,11,9,'#753f20')
+      oval(-3,-4,7,6,'#a35e31');oval(-4,-6,4,3,'#c6854d')
+      // Soft crown panel seam & peasant cap stitches
+      line(1,-11,2,2,'#4a2815',2)
+      for(const sy of [-8,-4,0])box(2,sy,2,1,'#cfa062')
+      // Rolled/folded brown leather brim cuff
+      oval(0,5,13,5,'#321b0e');oval(0,4,12,4,'#593018')
+      line(-10,2,10,2,'#9c5d32',2);line(-9,5,9,5,'#3d2111',2)
+      // Shadow inside cap opening
+      oval(0,8,9,3,'#1a0f09')
     }else if(name==='steelHelm'){
       oval(0,-1,13,12,'#5d6973');oval(-3,-3,9,9,'#b7c7d1')
       box(-12,0,24,13,'#353e45');box(-9,2,18,4,ink)
