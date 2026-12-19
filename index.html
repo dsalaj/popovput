@@ -85,12 +85,15 @@
     <span class="stats"><strong id="heroName"></strong>
       <span class="bar"><i id="health"></i><span id="hp"></span></span>
       <span class="bar"><i id="energy"></i><span id="sp"></span></span>
+      <span class="bar xp" title="Iskustvo do sljedećeg nivoa"><i id="xpFill"></i><span id="xpText"></span></span>
     </span>
   </button>
   <div id="location"><small>POPOV PUT</small><div id="village"></div><div class="ornament">◆</div></div>
   <button id="radar" title="Otvori kartu"><canvas id="mini" width="144" height="144"></canvas><b>S</b><span id="compass" hidden></span></button>
 </header>
 <button id="quest"><small>AKTIVNI ZADATAK</small><strong>Zvono u magli</strong><span id="goal"></span></button>
+<div id="targetBar" hidden></div>
+<div id="regionBanner" hidden></div>
 <div id="buffBadge" hidden></div>
 <div id="debuffBadge" hidden></div>
 <div id="zoomBar" title="Zumiranje kamere [- / +]">
@@ -125,6 +128,7 @@
   <button id="journal" title="Zadaci i događaji [J]" data-icon="book">Dnevnik</button>
   <button id="map" title="Karta svijeta [M]" data-icon="map">Karta</button>
 </nav>
+<div id="util"></div>
 <div id="tip"></div>
 <div id="tutorialOverlay" hidden>
   <div id="tutorialCard" role="dialog" aria-modal="true" aria-labelledby="tutTitle">

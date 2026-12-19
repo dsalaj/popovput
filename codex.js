@@ -1,7 +1,7 @@
 // Hronika Bosnaee: Bestiary, Fish Log (with cm/kg records), and Carved Medieval Bosnian Stećci!
 const bestiaryEntries=[
   {key:'wolf',name:'Šumski vuk',zone:'Vučji gaj · Mrka šuma',tip:'Brz u čoporu. Uči ritam odbrane prije dubljih šuma.',lore:'Gladni čopori s ruba Donjeg Luga koji prate miris logorske vatre.',img:()=>wolves[0][0]},
-  {key:'chief',name:'Sivi predvodnik',zone:'Mrka šuma',tip:'Kad spusti glavu (Skok!), obavezno uključi Odbranu!',lore:'Ogromni sivi vuk koji je odnio crkveno zvono sv. Ilije u tamu Mrke šume.',img:()=>wolves[1][0]},
+  {key:'chief',name:'Sivi predvodnik',zone:'Mrka šuma',tip:'Kad spusti glavu (Skok!), obavezno uključi Odbranu! Čuva ga vuk iz čopora — sredi prvo njega.',lore:'Ogromni sivi vuk koji je odnio crkveno zvono sv. Ilije u tamu Mrke šume.',img:()=>wolves[1][0]},
   {key:'boar',name:'Divlji vepar',zone:'Južna brda · Zagorska brda',tip:'Svaki drugi potez sprema Juriš — idealan za blok i protunapad.',lore:'Tvrdoglavi brdski vepar čije su kljove tražene za izradu Šumske sjekire.',img:()=>boars[0]},
   {key:'shade',name:'Utvara',zone:'Stare ruševine · Staro groblje',tip:'Hladni dodir zaobilazi oprezne — napadni snažno čim se ukaže.',lore:'Sjena putnika koji su skrenuli s Popovog Puta u noćnoj magli.',img:()=>shades[0]},
   {key:'drekavac',name:'Drekavac',zone:'Staro groblje · Perunovi klanci',tip:'Brani se kad udahne za Krik! Oklopljen je (tough 2).',lore:'Noćna avet čiji se krik čuje sve do lukavačke opštine — voli pečate i stare knjige.',img:()=>monsterTemplates.drekavac.images[0]},
@@ -92,6 +92,100 @@ function inspectStecak(s){
     ['Otvori Hroniku (Stećci)',()=>openCodex('stecci')],
     ['Zatvori',closePanel]
   ])
+}
+
+// Stećak havens — block-form (sanduk) stećci that act as sanctuaries: rest there, and wake at the nearest discovered one after defeat
+const havens=[
+  {id:'lug',x:640,y:705,place:'Donji Lug',keeper:'STARAC MILUTIN'},
+  {id:'sevap',x:3110,y:1090,place:'Sevap jezero',keeper:'GOSPOJA SA KORPOM HLJEBA',line:'Jesi živ, sinko? Izvukla sam te s obale i stavila ti hljeb pod glavu. Sevap je i putnika nahranit!'},
+  {id:'dolozaj',x:8780,y:600,place:'Doložaj',keeper:'VLAH RADE',line:'Pomaže Bog! Moji čobani su te snijeli s padine na ramenima. Popij malo surutke pa nazad u planinu.'},
+  {id:'lukavac',x:8285,y:3990,place:'Lukavac',keeper:'HRNJA IZ KAFANE „LOVAC“',line:'Hej, junačino! Donijeli su te pravo pred „Lovac“. Prva rakija je na kuću — ali sljedeći put ti plaćaš!'},
+  {id:'camdze',x:8890,y:5140,place:'Restoran Čamdže',keeper:'GAZDA ČAMDŽE',line:'Ribari su te izvukli iz trske ko najvećeg soma! Sjedi — pržena riba liječi i mrtve.'},
+  {id:'deathvetak',x:1460,y:5665,place:'Deathvetak',keeper:'STARJEŠINA BANAN',line:'Polu-majmuni su te donijeli na nosilima od lijana! U Deathvetku niko ne ostaje na putu.'}
+].map(h=>({...h,type:'haven',name:`Stećak utočište · ${h.place}`}))
+const knownHaven=h=>(player.havens||[]).includes(h.id)
+
+const havenSprite=sprite(56,48,()=>{
+  // Sanduk: block-form stećak — chest-shaped limestone block with carved rope border, spiral and sword relief
+  oval(2,0,24,6,'#090d0b88')
+  poly(ink,-20,-25,-14,-32,26,-32,20,-25)
+  poly('#bfc1b6',-18,-26,-13,-31,24,-31,19,-26)
+  poly(ink,20,-25,26,-32,26,-7,20,0)
+  poly('#73746b',21,-25,25,-30,25,-8,21,-2)
+  box(-20,-25,41,25,ink)
+  box(-19,-24,39,23,'#9d9e94')
+  box(-19,-24,39,2,'#cfd1c6')
+  for(let i=-17;i<18;i+=4){box(i,-21,2,1,'#62645c');box(i+2,-20,2,1,'#62645c');box(i,-5,2,1,'#62645c');box(i+2,-4,2,1,'#62645c')}
+  oval(-9,-12,4,4,'#62645c');oval(-9,-12,2,2,'#dadcd1');box(-9,-13,4,1,'#62645c')
+  box(6,-18,2,11,'#565850');box(2,-15,10,2,'#565850');box(6,-7,2,2,'#565850')
+  for(let i=-10;i<20;i+=6)box(i,-29,3,1,'#8d8f86')
+})
+
+function drawHavens(visible){
+  for(const h of havens){
+    if(!visible(h.x,h.y))continue
+    const lit=knownHaven(h)
+    if(lit){
+      glow(h.x,h.y-16,30+Math.sin(now*2.4)*3,'#c9a6ff40')
+      for(let i=0;i<4;i++){
+        const t=(now*.6+i*.25)%1
+        box(h.x-12+i*8+Math.sin(now*2+i)*3,h.y-14-t*34,2,2,`rgba(225,205,255,${(1-t).toFixed(2)})`)
+      }
+    }
+    blit(havenSprite,h.x,h.y)
+    if(hover===h||distance(player,h)<160)label(h.x,h.y-42,lit?h.name:'Stećak utočište · ?',lit?'#e4d2ff':'#cfc6b2',8)
+  }
+}
+
+function discoverHaven(h){
+  if(knownHaven(h))return
+  player.havens=[...(player.havens||[]),h.id]
+  gain(10);chime(392,1.2,.07);chime(587,1.4,.05)
+  message(`Otkriveno utočište: ${h.place}! Ako padneš u blizini, probudit ćeš se ovdje. (+10 iskustva)`)
+  hud();save()
+}
+
+function visitHaven(h){
+  discoverHaven(h)
+  dialog(`STEĆAK UTOČIŠTE · ${h.place.toUpperCase()}`,'Kameni sanduk predaka',`
+    <p style="font-style:italic;color:#e9dcff">„A se leže stari putnici. Ko ovdje počine, neka mu se snaga vrati.“</p>
+    <p class="recipe">Ako padneš u borbi, probudit ćeš se kod <b>najbližeg otkrivenog</b> stećka-utočišta. Otkriveno: ${(player.havens||[]).length}/${havens.length}</p>`,[
+    ['Odmori se uz stećak',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message(`Odmorio si se uz stećak · ${h.place}.`)}],
+    ['Zatvori',closePanel]
+  ])
+}
+
+function respawnAtHaven(){
+  if(activeDungeon)exitDungeon(false)
+  const known=havens.filter(knownHaven)
+  const h=(known.length?known:havens).reduce((a,b)=>distance(b,player)<distance(a,player)?b:a)
+  player.x=h.x;player.y=h.y+30
+  heal();player.sp=maxSP();route=[];target=null
+  hud();save()
+  const text=h.id==='lug'?speech('milutin-rescue'):`<p>„${h.line}“</p>`
+  dialog(`${h.place.toUpperCase()} · ${h.keeper}`,'Probudio si se kod stećka',`${text}<p>Predmeti i napredak su sačuvani.</p>`,[['Ustani',closePanel]])
+}
+
+// Region discovery: first visit to every named region pops a golden banner and +15 XP
+let regionBannerTimer=0
+function showRegionBanner(name){
+  const el=$('regionBanner')
+  el.innerHTML=`<small>NOVO PODRUČJE OTKRIVENO</small><strong>${name}</strong><span>+15 iskustva</span>`
+  el.hidden=false
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show')
+  clearTimeout(regionBannerTimer)
+  regionBannerTimer=setTimeout(()=>{el.hidden=true},3600)
+}
+function checkDiscovery(){
+  if(room||activeDungeon||wagonRide)return
+  for(const h of havens)if(!knownHaven(h)&&distance(player,h)<110)discoverHaven(h)
+  const r=region()
+  if((player.visitedRegions||[]).includes(r))return
+  player.visitedRegions=[...(player.visitedRegions||[]),r]
+  gain(15);chime(523,1.1,.07);chime(784,1.5,.05)
+  showRegionBanner(r)
+  log(`Novo područje otkriveno: ${r} · +15 iskustva`)
+  hud();save()
 }
 
 function openCodex(tab='bestiary'){

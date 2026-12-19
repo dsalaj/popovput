@@ -79,8 +79,10 @@ function sfxStep(kind='grass'){
   if(!audio||room||panel.open||document.hidden||now<nextStepSound)return
   nextStepSound=now+(kind==='road'?.26:kind==='water'?.34:.32)
   if(kind==='water'){
-    noiseBurst(.09,920+Math.random()*280,1.2,.048)
-    noiseBurst(.06,1650+Math.random()*220,2.1,.025,.03)
+    // Wading slosh: low body + bright droplets
+    noiseBurst(.16,380+Math.random()*120,1.1,.11)
+    noiseBurst(.1,1100+Math.random()*300,1.4,.07,.03)
+    noiseBurst(.05,2400+Math.random()*500,3,.04,.09)
     return
   }
   const freq=kind==='mine'?430:kind==='road'?620:260
@@ -235,7 +237,7 @@ function sfxDogBark(at){
   }
 }
 
-let nextAmbientEnv=0
+let nextAmbientEnv=0,nextBubble=0,nextTavern=0
 function sfxAlpineBell(){
   if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   noiseBurst(.55,340,.9,.016)
@@ -245,6 +247,89 @@ function sfxLakeWaves(){
   if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
   noiseBurst(.65,420,.7,.022)
   noiseBurst(.45,760,1.1,.012,.22)
+}
+
+// Synth greeting chimes for NPCs without recorded voices (keyed by building role/kind or NPC id)
+// notes: [freq, delay, duration, wave?]
+const greetVoices={
+  vlahHut:{type:'sine',vol:.075,vib:5,lp:900,notes:[[147,0,.45],[196,.18,.55],[165,.5,.5]]},
+  hall:{type:'square',vol:.03,lp:1800,notes:[[392,0,.09],[523,.1,.09],[440,.2,.08],[659,.3,.14],[587,.46,.12]]},
+  camdze:{type:'sine',vol:.05,breeze:520,notes:[[880,0,1.1],[2428,0,.5],[1320,.32,1],[3643,.32,.4]]},
+  forge:{type:'triangle',vol:.06,notes:[[2093,0,.16],[3150,0,.1],[4410,0,.07],[2093,.17,.14],[3150,.17,.09]]},
+  smith:{type:'triangle',vol:.055,notes:[[1568,0,.18],[2350,0,.1],[1568,.2,.16]]},
+  rest:{type:'sawtooth',vol:.028,lp:900,glide:.8,notes:[[196,0,.2],[247,.15,.2],[294,.3,.35]]},
+  inn:{type:'sawtooth',vol:.025,lp:800,glide:.85,notes:[[175,0,.22],[220,.2,.3]]},
+  herbs:{type:'sine',vol:.05,notes:[[784,0,.35],[988,.14,.35],[1175,.28,.5]]},
+  chapel:{type:'sine',vol:.06,vib:4,notes:[[262,0,.9],[392,0,.9],[330,.4,.8]]},
+  mill:{type:'triangle',vol:.05,glide:1.25,notes:[[330,0,.25],[294,.25,.25],[330,.5,.3]]},
+  archive:{type:'square',vol:.025,lp:1400,notes:[[523,0,.06],[523,.12,.06],[392,.26,.16]]},
+  market:{type:'triangle',vol:.05,notes:[[440,0,.12],[554,.12,.12],[659,.24,.12],[880,.36,.2]]},
+  fish:{type:'sine',vol:.05,glide:.7,notes:[[660,0,.3],[520,.22,.35]]},
+  deathvetak:{type:'square',vol:.028,lp:1500,glide:1.4,notes:[[330,0,.1],[392,.11,.1],[330,.22,.1],[494,.33,.18]]},
+  devRest:{type:'sine',vol:.05,vib:6,notes:[[523,0,.5],[659,.2,.6]]},
+  peddler:{type:'triangle',vol:.05,notes:[[587,0,.1],[698,.1,.1],[880,.2,.1],[698,.3,.1],[587,.4,.18]]},
+  sevapLady:{type:'sine',vol:.05,vib:5,notes:[[440,0,.4],[392,.3,.5]]},
+  bego:{type:'triangle',vol:.05,glide:1.3,notes:[[220,0,.14],[294,.16,.14],[247,.32,.22]]},
+  stranded:{type:'sine',vol:.045,glide:.75,notes:[[392,0,.45]]}
+}
+const lastGreet={}
+function sfxGreet(who){
+  const v=greetVoices[who]
+  if(!v||!audio||player.sfxMuted||document.hidden)return
+  const t=audio.currentTime
+  if(t-(lastGreet[who]??-9)<6)return
+  lastGreet[who]=t
+  for(const [f,d,dur,type=v.type] of v.notes){
+    const o=audio.createOscillator(),g=audio.createGain(),flt=audio.createBiquadFilter()
+    o.type=type;o.frequency.setValueAtTime(f,t+d)
+    if(v.glide)o.frequency.exponentialRampToValueAtTime(f*v.glide,t+d+dur)
+    if(v.vib){
+      const l=audio.createOscillator(),lg=audio.createGain()
+      l.frequency.value=v.vib;lg.gain.value=f*.015
+      l.connect(lg).connect(o.frequency);l.start(t+d);l.stop(t+d+dur+.02)
+    }
+    flt.type='lowpass';flt.frequency.value=v.lp||3200
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(v.vol,t+d+Math.min(.04,dur/3))
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+dur)
+    o.connect(flt).connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+dur+.02)
+  }
+  if(v.breeze)noiseBurst(.9,v.breeze,.5,.025)
+}
+
+// Bijelo More: caustic fizz and rising bubble blips
+function sfxCausticBubbles(){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  const t=audio.currentTime
+  noiseBurst(.5,3200,.6,.01)
+  for(let i=0;i<3+Math.floor(Math.random()*3);i++){
+    const d=Math.random()*.5,f=260+Math.random()*420
+    const o=audio.createOscillator(),g=audio.createGain()
+    o.type='sine';o.frequency.setValueAtTime(f,t+d);o.frequency.exponentialRampToValueAtTime(f*2.4,t+d+.07)
+    g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(.035,t+d+.01)
+    g.gain.exponentialRampToValueAtTime(.0001,t+d+.09)
+    o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.1)
+  }
+}
+// Distant tavern murmur + a few plucked lute notes (Kafana „Lovac“, Restoran Čamdže)
+function sfxTavernChatter(at){
+  if(!audio||player.sfxMuted||room||panel.open||document.hidden)return
+  const vol=.07/(1+(distance(player,at)/170)**2)
+  if(vol<.004)return
+  for(let i=0;i<5;i++)noiseBurst(.12+Math.random()*.12,320+Math.random()*620,5,vol*.9,Math.random()*1.3)
+  if(Math.random()<.6){
+    const t=audio.currentTime,scale=[294,330,349,392,440,494,523,587]
+    let k=Math.floor(Math.random()*4)
+    for(let n=0;n<3;n++){
+      const d=.1+n*.28,f=scale[k=Math.max(0,Math.min(7,k+Math.floor(Math.random()*3)-1))]
+      for(const [ratio,amp] of [[1,1],[2,.35]]){
+        const o=audio.createOscillator(),g=audio.createGain()
+        o.type='triangle';o.frequency.value=f*ratio
+        g.gain.setValueAtTime(.0001,t+d);g.gain.linearRampToValueAtTime(vol*1.4*amp,t+d+.006)
+        g.gain.exponentialRampToValueAtTime(.0001,t+d+.55)
+        o.connect(g).connect(audio.destination);o.start(t+d);o.stop(t+d+.56)
+      }
+    }
+  }
 }
 
 function sfxBirdFlush(at){
@@ -309,6 +394,13 @@ function wildlife(){
   if(typeof inSwamp==='function'&&inSwamp(player.x,player.y)>.2&&now>=nextFrog){
     sfxFrog()
     nextFrog=now+4.5+Math.random()*6
+  }
+  if(typeof inBijeloMore==='function'&&inBijeloMore(player.x,player.y)>.15&&now>=nextBubble){
+    sfxCausticBubbles();nextBubble=now+1.4+Math.random()*2.2
+  }
+  if(now>=nextTavern){
+    const spot=[homeOf('rest'),homeOf('camdze')].find(b=>distance(player,b)<320)
+    if(spot){sfxTavernChatter(spot);nextTavern=now+1.8+Math.random()*1.6}
   }
   if(now>=nextAmbientEnv){
     if(typeof inDolozaj==='function'&&inDolozaj(player.x,player.y)>.25){

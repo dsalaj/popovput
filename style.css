@@ -123,3 +123,63 @@ article canvas{width:100%;cursor:crosshair}
   dialog{padding:24px 18px}
 }
 @media(max-width:335px){nav{transform:translateX(-50%) scale(.49)}}
+
+/* XP bar under HP/SP */
+.bar.xp{height:9px;margin-top:4px;font:bold 8px/8px Georgia;border-color:#8d7440}
+.bar #xpFill{background:linear-gradient(#ffe7a0,#d9a53c 45%,#9b6a1c)}
+/* Target inspection bar */
+#targetBar{position:fixed;z-index:3;top:118px;left:50%;transform:translateX(-50%);width:min(330px,80vw);padding:7px 12px 8px;background:linear-gradient(135deg,#231a14f0,#0e100ef0);border:1px solid #b8473a;box-shadow:0 0 0 2px #0c0a08,0 4px 14px #000b;pointer-events:none;font:12.5px/1.35 Georgia}
+#targetBar[hidden],.inside #targetBar,.creating #targetBar{display:none}
+.tb-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tb-head strong{font-size:16px;color:#ffd9c2}
+.tb-hp{position:relative;height:13px;margin:4px 0;border:1px solid #76613e;background:#100f0e;text-align:center;font:bold 10px/12px Georgia}
+.tb-hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e86a4a,#9a2a1e)}
+.tb-hp span{position:relative;text-shadow:1px 1px 2px #000}
+.tb-stats{display:flex;flex-wrap:wrap;gap:4px 12px;color:#e6d6b0}
+.tb-intent{margin-top:4px;padding-top:4px;border-top:1px solid #6b553455;color:#cfc4a8}
+.tb-intent.warn{color:#ffcf4a;font-weight:bold;animation:intentPulse .6s ease-in-out infinite alternate}
+@keyframes intentPulse{to{color:#ff7a4a;text-shadow:0 0 8px #ff5a3699}}
+/* Region discovery banner */
+#regionBanner{position:fixed;z-index:4;top:30%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;padding:12px 46px 14px;background:radial-gradient(ellipse,#2a1f0ef2,#0d0b07d9 70%,transparent);text-shadow:0 2px 6px #000}
+#regionBanner[hidden]{display:none}
+#regionBanner small{display:block;letter-spacing:5px;color:#ffd77a}
+#regionBanner strong{display:block;font-size:34px;color:#fff0c4;margin:4px 0;text-shadow:0 0 18px #ffb43c99,0 2px 4px #000}
+#regionBanner span{font:bold 13px Georgia;color:#9dffb0}
+#regionBanner.show{animation:bannerIn 3.6s ease-out forwards}
+@keyframes bannerIn{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}18%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+/* New-item fanfare */
+#fanfare{position:fixed;z-index:30;left:50%;top:42%;display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;white-space:nowrap}
+#fanfare canvas{image-rendering:pixelated;filter:drop-shadow(0 0 10px #ffd86b) drop-shadow(0 4px 6px #000);position:relative;z-index:1}
+#fanfare:before{content:"";position:absolute;left:50%;top:40%;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffe9a0aa,#ffb43c33 45%,transparent 70%);animation:fanGlow 1.2s ease-in-out infinite alternate}
+#fanfare i{position:absolute;left:50%;top:40%;width:7px;height:7px;background:#fff6c8;box-shadow:0 0 8px 2px #ffd86b;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark 1.1s ease-out infinite}
+#fanfare b{font:bold 11px Georgia;letter-spacing:4px;color:#ffd77a;margin-top:6px;text-shadow:0 2px 4px #000}
+#fanfare strong{font-size:22px;color:#fff3cc;text-shadow:0 0 12px #ffb43c,0 2px 4px #000}
+@keyframes spark{0%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.2);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(-1*var(--d))) scale(1.2);opacity:0}}
+@keyframes fanGlow{to{transform:translate(-50%,-50%) scale(1.18)}}
+/* Prominent purse */
+.purse{display:flex;align-items:center;gap:9px;padding:8px 12px;margin-bottom:8px;border:1px solid #c99a4a;background:linear-gradient(135deg,#3b2c12,#15120b);box-shadow:inset 0 0 14px #000a,0 0 12px #ffc24a2e}
+.purse .coin{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5bf,#f2c443 40%,#a8741c 75%,#5c3a0c);border:2px solid #ffe08a;box-shadow:0 0 10px #ffcc4a99}
+.purse b{font-size:30px;line-height:1;color:#ffe08a;text-shadow:0 0 10px #ffb84a88,0 2px 3px #000}
+.purse span{font-size:14px;color:#e8d3a0}
+.purse small{margin-left:auto}
+.recipe.locked{opacity:.6;font-style:italic;margin:6px 0}
+/* World map legend */
+.map-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;font:12px Georgia;color:#d9ceb3}
+.map-legend span{display:flex;align-items:center;gap:5px}
+.map-legend i{width:10px;height:10px;border-radius:50%;border:1.5px solid #160f09}
+.map-legend b{font-size:14px;color:#efe6d2}
+/* Phones: utility buttons in a slim side strip, larger combat bar */
+#util{display:none}
+@media(max-width:600px){
+  nav{transform:translateX(-50%) scale(.74)}
+  #util{position:fixed;z-index:3;right:6px;bottom:96px;display:flex;flex-direction:column;gap:7px;padding:6px 4px;background:#0c0f0dd9;border:1px solid #7c6945;box-shadow:0 2px 10px #000a}
+  #util button{width:44px;font-size:10px;text-align:center}
+  #util canvas{width:36px;margin:0 auto 2px;background:radial-gradient(#493c28,#111511 75%);border:1px solid var(--edge);box-shadow:0 0 0 1px black}
+  .inside #util,.creating #util{display:none}
+  #zoomBar{right:6px;bottom:auto;top:250px}
+  #targetBar{top:100px}
+  #regionBanner strong{font-size:24px}
+}
+@media(max-width:475px){nav{transform:translateX(-50%) scale(.68)}}
+@media(max-width:400px){nav{transform:translateX(-50%) scale(.6)}}
+@media(max-width:335px){nav{transform:translateX(-50%) scale(.52)}}

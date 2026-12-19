@@ -89,7 +89,7 @@ function farmTalk(){
       ['Pomozi Mari',()=>{player.farm=1;player.story=null;player.trackFarm=true;closePanel();leaveRoom()}],['Kasnije',closePanel]])
   }else if(player.farm===2){
     dialog('MARINA KUĆA · MARA','Tišina nad poljem',`${speech('mara-reward')}<p>U torbi odaberi štap pa klikni na „Do mola“.</p>`,[
-      ['Uzmi nagradu',()=>{player.farm=3;player.trackFarm=false;player.coins+=8;gain(20);sfxQuestDone();closePanel();leaveRoom();message('Štap za pecanje je u torbi. +8 novčića · +20 iskustva')}]
+      ['Uzmi nagradu',()=>{player.farm=3;player.trackFarm=false;player.coins+=8;gain(20);sfxQuestDone();closePanel();leaveRoom();itemFanfare(icons.rod,'Štap za pecanje');message('Štap za pecanje je u torbi. +8 novčića · +20 iskustva')}]
     ])
   }else{
     const line=player.farm===3?'mara-done':player.timber&&player.straw?'mara-build':'mara-gather'
@@ -687,6 +687,7 @@ function drawRoom(dt){
 }
 function residentTalk(){
   const b=room
+  sfxGreet(b.role||b.kind)
   if(b.role)return lukavacTalk()
   if(b.kind==='farm'){farmTalk();return}
   if(b.kind==='smith'){shop();return}

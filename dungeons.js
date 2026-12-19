@@ -322,6 +322,7 @@ function claimKroca(){
     gain(contracts.krocaQuest.xp)
   }
   dress();sfxLevelUp();sfxCrit(true);hud();save()
+  itemFanfare(icons.kroca,'KROCA')
   dialog('PK LUKAVAČKA RIJEKA · HRAM JUTANOG BOGA','Osvojio si KROCU!',
     '<p>Iz žara ugljenog oltara podižeš legendarnu <b>KROCU</b> — univerzalni alat i oružje Korlačana!</p>'+
     '<p><i>„Ko nauči njome vladati, nikad neće osjetiti ni tuđu čakiju u trbuščini, a ni glad bogami!“</i></p>'+

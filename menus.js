@@ -576,6 +576,20 @@ function shop(bought=false){
     article.append(div)
   }
 }
+// Inventory recipes are learned through quests or levels, never all at once
+const recipes=[
+  {id:'amulet',btn:'Napravi hamajliju',name:'Vučja hamajlija',icon:'stone',text:()=>'1 vučji očnjak i 2 napitka → jednom te vraća u život',unlock:'Starac Milutin te uči kad mu vratiš crkveno zvono.'},
+  {id:'heartBrew',btn:'Skuhaj napitke (Srce šume)',name:'Napici iz Srca šume',icon:'woodHeart',text:()=>`1 Srce šume (${player.woodHeart||0}/1) → +2 napitka zdravlja`,unlock:'Travarsko znanje stiže na 5. nivou.'},
+  {id:'coalTonic',btn:'Žarni tonik (Ugljeno jezgro)',name:'Žarni tonik',icon:'coalCore',text:()=>`1 Ugljeno jezgro (${player.coalCore||0}/1) + 1 napitak → puno zdravlje i +4 napada / +2 odbrane (15 pot.)`,unlock:'Recept je u bilješkama korlačanskog ložača iz PK Šikulje.'}
+]
+const knowsRecipe=id=>(player.recipes||[]).includes(id)
+function learnRecipe(id){
+  if(knowsRecipe(id))return
+  player.recipes=[...(player.recipes||[]),id]
+  const r=recipes.find(r=>r.id===id)
+  log(`Novi recept: ${r.name} (otvori Torbu)!`)
+  itemFanfare(icons[r.icon],`Recept: ${r.name}`)
+}
 function inventory(selected=null){
   const items={}
   for(const [k,g] of Object.entries(gear))items[k]=[g.name,slotNames[g.slot],g.bonus]
@@ -628,15 +642,13 @@ function inventory(selected=null){
         ${statBanner}${buffText}${charmText}${zoraText}${travelText}${dogText}${fishPerkText}
       </div>
       <div>
-        <div class="points"><small>TORBA</small><span>Novčići: ${player.coins}</span></div>
+        <div class="purse" title="Novčići u kesi"><i class="coin"></i><b>${player.coins}</b><span>novčića</span><small>TORBA</small></div>
         <div id="slots"></div>
         <div id="detail"></div>
-        <button id="craft">Napravi hamajliju</button>
-        <div class="recipe">Vučja hamajlija · 1 vučji očnjak i 2 napitka</div>
-        <button id="brewHeart">Skuhaj napitke (Srce šume)</button>
-        <div class="recipe">1 Srce šume (${player.woodHeart||0}/1) → +2 napitka zdravlja</div>
-        <button id="brewCoal">Žarni tonik (Ugljeno jezgro)</button>
-        <div class="recipe">1 Ugljeno jezgro (${player.coalCore||0}/1) + 1 napitak → puno zdravlje i +4 napada / +2 odbrane (15 pot.)</div>
+        <small style="display:block;margin-top:12px">RECEPTI</small>
+        ${recipes.map(r=>knowsRecipe(r.id)
+          ?`<button id="recipe-${r.id}">${r.btn}</button><div class="recipe">${r.name} · ${r.text()}</div>`
+          :`<div class="recipe locked">🔒 ${r.name} — ${r.unlock}</div>`).join('')}
       </div>
     </div>`)
   panel.classList.add('inventory')
@@ -708,25 +720,26 @@ function inventory(selected=null){
   for(let i=0;i<totalSlots;i++)slot('slots',bag[i])
   const chosen=article.querySelector('.chosen')||firstChoice
   if(chosen)chosen.click()
-  $('craft').disabled=!!player.stone||!player.fang||player.potions<2
-  if(player.stone)$('craft').textContent='Nosiš hamajliju'
-  $('craft').onclick=()=>{
+  const craft=$('recipe-amulet'),brewHeart=$('recipe-heartBrew'),brewCoal=$('recipe-coalTonic')
+  if(craft){craft.disabled=!!player.stone||!player.fang||player.potions<2
+  if(player.stone)craft.textContent='Nosiš hamajliju'
+  craft.onclick=()=>{
     player.potions-=2;player.fang--;player.stone=true
     if(!player.potions&&consume==='potion')consume=null
     dress();save();inventory('stone')
-  }
-  $('brewHeart').disabled=!(player.woodHeart>0)
-  $('brewHeart').onclick=()=>{
+  }}
+  if(brewHeart){brewHeart.disabled=!(player.woodHeart>0)
+  brewHeart.onclick=()=>{
     player.woodHeart--;player.potions+=2
     sfxMagic();log('Skuhala su se 2 napitka zdravlja iz Srca šume!')
     save();hud();inventory('potion')
-  }
-  $('brewCoal').disabled=!(player.coalCore>0)||player.potions<1
-  $('brewCoal').onclick=()=>{
+  }}
+  if(brewCoal){brewCoal.disabled=!(player.coalCore>0)||player.potions<1
+  brewCoal.onclick=()=>{
     player.coalCore--;player.potions--
     if(!player.potions&&consume==='potion')consume=null
     heal();player.sp=maxSP();player.buffTurns=15;player.buffAtk=4;player.buffDef=2
     sfxMagic();sfxDrink();log('Popio si žarni tonik! Zdravlje obnovljeno, +4 napada i +2 odbrane (15 poteza).')
     save();hud();inventory()
-  }
+  }}
 }

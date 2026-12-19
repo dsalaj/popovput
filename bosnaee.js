@@ -100,16 +100,17 @@ function drawDida(){
 }
 
 // Animated wagon journeys between Donji Lug, Lukavac, and Deathvetak!
+// Waypoints follow road vertices from art.js `roads` so the wagon never cuts across lakes
 const wagonRoutes={
   'lug-lukavac':[
-    [700,650],[800,600],[1064,588],[1650,1100],[2260,1540],[2950,1920],
-    [3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
+    [700,650],[702,616],[800,600],[875,561],[1064,588],[1270,621],[1450,603],[1670,640],[1940,600],[1840,840],[1650,1100],
+    [1810,1500],[2260,1540],[2950,1920],[3750,2350],[4600,2680],[5550,2820],[6650,3150],[7420,3640],[7920,3950],[8110,3960]
   ],
   'lug-deathvetak':[
-    [700,650],[506,899],[400,1360],[360,2150],[1460,2750],[1520,3850],[1550,4850],[1645,5650]
+    [700,650],[702,616],[800,600],[699,746],[506,899],[214,934],[400,1360],[360,2150],[1460,2750],[1520,3850],[1550,4850],[1550,5650],[1645,5650]
   ],
   'lukavac-deathvetak':[
-    [8110,3960],[7920,4130],[7160,4760],[5850,4740],[4550,4780],[3420,4920],[2450,5350],[1750,5650],[1645,5650]
+    [8110,3960],[7920,3950],[7920,4130],[7580,4420],[7160,4760],[5850,4740],[4550,4780],[3420,4920],[2450,5350],[1750,5650],[1645,5650]
   ]
 }
 const wagonStops={
@@ -490,7 +491,7 @@ function talkDida(){
         player.shells=Math.max(0,(player.shells||0)-3)
         player.didaQuest=3;player.shellCharm=true;player.story=null
         player.coins+=q.coins;gain(q.xp);player.sp=maxSP()
-        closePanel();sfxQuestDone();message('Dida opet sluša svoje školjke! Dobio si Didinu školjku smiraja!')
+        closePanel();sfxQuestDone();itemFanfare(icons.shell,'Didina školjka smiraja');message('Dida opet sluša svoje školjke! Dobio si Didinu školjku smiraja!')
       }]
     ])
   }else{
@@ -501,7 +502,11 @@ function talkDida(){
 function contractTalk(key){
   const q=contracts[key],stage=player[key]||0,done=q.goals.length-1
   const reward=`${q.coins} novčića · ${q.xp} iskustva`
-  const text=stage===0?q.intro:stage===done-1?q.ending:q.goals[stage]
+  let text=stage===0?q.intro:stage===done-1?q.ending:q.goals[stage]
+  if(key==='seal'){
+    if(player.quest===4&&!player.metDzevad&&(player.krocaQuest||0)===0)text+='</p><p class="recipe">„I još nešto, putniče: nad Lukavcem se nadvila sjenka. Noću iz rudnika PK Šikulje sukne crni dim, a Korlačani silaze do krečana. Hrnja u kafani „Lovac“ zna o njima više od mene — idi do njega!“'
+    player.metDzevad=true;hud()
+  }
   const actions=[]
   if(!stage)actions.push(['Prihvati zadatak',()=>advanceContract(key,1)])
   else if(stage===done-1)actions.push(['Uzmi nagradu',()=>{
@@ -509,6 +514,7 @@ function contractTalk(key){
     if(key==='deathvetakQuest')player.rakija=(player.rakija||0)+1
     gain(q.xp)
     closePanel();leaveRoom();sfxCoin();sfxQuestDone()
+    if(key==='deathvetakQuest')itemFanfare(icons.rakija,'Deathvetačka rakija')
     message(key==='deathvetakQuest'?`${reward} · Kola za Deathvetak su sada otključana!`:reward)
   }])
   else if(stage<done)actions.push(['Prati zadatak',()=>{player.story=key;closePanel();leaveRoom()}])
@@ -614,6 +620,7 @@ function lukavacTalk(){
           player.camdzeQuest=3;player.camdzeBlessing=true;player.story=null
           player.coins+=q.coins;player.friedFish=(player.friedFish||0)+3
           gain(q.xp);sfxCoin();sfxQuestDone();hud();save()
+          itemFanfare(icons.friedFish,'3× Pržena riba');itemFanfare(icons.goldenCarp,'Čamdžina ribarska tajna')
           dialog('RESTORAN ČAMDŽE · GAZDA ČAMDŽE','Kralj Modračkog jezera!',`<p>${q.ending}</p><small>NAGRADA · +${q.coins} novčića · +${q.xp} iskustva · +3 Pržene ribe · Čamdžina ribarska tajna</small>`,[['Hvala, Čamdže!',closePanel]])
         }])
       }else{
@@ -655,6 +662,7 @@ function lukavacTalk(){
           player.coins+=q.coins;player.potions+=3
           player.hp=Math.min(maxHP(),player.hp+15)
           gain(q.xp);sfxCoin();sfxMagic();sfxQuestDone();hud();save()
+          itemFanfare(icons.potion,'3× Napitak zdravlja');itemFanfare(icons.stone,'Zorina protivotrovna hamajlija')
           dialog('BILJNA APOTEKA · TRAVARKA ZORA','Protivotrov gotov!',`<p>${q.ending}</p><small>NAGRADA · +${q.coins} novčića · +${q.xp} iskustva · +3 Napitka · Zorina protivotrovna hamajlija</small>`,[['Hvala, Zora!',closePanel]])
         }])
       }else{
@@ -1081,6 +1089,7 @@ function updateDolozajQuest(dt){
 }
 function talkVlah(){
   const q=contracts.vlahQuest,stage=player.vlahQuest||0
+  sfxGreet('vlahHut')
   const restBtn=['Odmori kraj vatre (besplatno)',()=>{heal();player.sp=maxSP();sfxMagic();closePanel();message('Odspavao si uz planinsku vatru na Doložaju.')}]
   if(stage===0){
     dialog('DOLOŽAJ · VLAH RADE',q.title,`<p>${q.intro}</p><small>JEDINSTVENA NAGRADA · Vjerni pas Šarplaninac „Brundo“ (prati te na putu, laje na opasnost i kopa novčiće)</small><p></p>`,[
@@ -1107,16 +1116,26 @@ function talkVlah(){
         player.vlahQuest=4;player.story=null;player.hasDog=true
         resetDog()
         sfxDogBark(player);sfxQuestDone();dress();hud();save();closePanel()
+        itemFanfare(dogSprites[0],'Šarplaninac Brundo')
         message('Vjerni Šarplaninac Brundo ti se pridružio na Popovom Putu!')
       }]
     ])
   }else{
-    dialog('DOLOŽAJ · VLAH RADE','Vlahova sirana',`<p>„Medenica zvoni, stado mirno pase! Hoćeš li svježeg planinskog kozjeg sira (+18 zdravlja i +2 izdržljivosti) za put?“</p><p>Novčići: ${player.coins} · Kozji sir u torbi: ${player.goatCheese||0}</p>`,[
+    const hasStaff=player.owned.includes('shepherdStaff')
+    const staffBtn=['Kupi Čobanski štap · 48 novčića',()=>{
+      if(player.coins<48||player.owned.includes('shepherdStaff'))return
+      player.coins-=48;player.owned.push('shepherdStaff');player.sword='shepherdStaff'
+      sfxCoin();sfxEquip('shepherdStaff');dress();save();hud()
+      itemFanfare(icons.shepherdStaff,'Čobanski štap')
+      closePanel();message('Čobanski štap je opremljen: +7 napada, +10 brzine i +1 izdržljivosti po potezu!')
+    }]
+    dialog('DOLOŽAJ · VLAH RADE','Vlahova sirana',`<p>„Medenica zvoni, stado mirno pase! Hoćeš li svježeg planinskog kozjeg sira (+18 zdravlja i +2 izdržljivosti) za put?“</p>${hasStaff?'':'<p class="recipe">„A vidim da ti valja i štap. Moj stari <b>Čobanski štap</b> od drijenka — lak u ruci, brz na nozi, a dah ti nikad ne fali (+7 napada · +1 odbrane · +10 brzine · +1 izdržljivosti po potezu).“</p>'}<p>Novčići: ${player.coins} · Kozji sir u torbi: ${player.goatCheese||0}</p>`,[
       ['Kupi planinski kozji sir · 6 novčića',()=>{
         if(player.coins<6)return
         player.coins-=6;player.goatCheese=(player.goatCheese||0)+1
         sfxCoin();save();hud();talkVlah()
       }],
+      ...(hasStaff?[]:[staffBtn]),
       [player.hasDog?'Ostavi Šarplaninca kod stada':'Povedi Šarplaninca Brunda sa sobom',()=>{
         player.hasDog=!player.hasDog
         if(player.hasDog){resetDog();sfxDogBark(player)}
@@ -1125,8 +1144,9 @@ function talkVlah(){
       restBtn,
       ['Zbogom',closePanel]
     ])
-    const b=article.querySelector('button')
-    if(b)b.disabled=player.coins<6
+    const btns=article.querySelectorAll('button')
+    if(btns[0])btns[0].disabled=player.coins<6
+    if(!hasStaff&&btns[1])btns[1].disabled=player.coins<48
   }
 }
 
@@ -1398,6 +1418,7 @@ function drawBego(visible){
   }
 }
 function talkBego(){
+  sfxGreet('bego')
   const hasBread=(player.whiteBread||0)>0
   const actions=[]
   if(hasBread){
@@ -1472,6 +1493,7 @@ function drawSevapLake(visible){
   }
 }
 function talkSevapLady(){
+  sfxGreet('sevapLady')
   const last=player.gospojaLastTurn??-99
   const wait=Math.max(0,5-(player.turn-last))
   const ready=wait===0
@@ -1569,6 +1591,7 @@ function drawPeddler(visible){
   if(now<peddler.sayUntil)label(peddler.x,peddler.y-61,'„Povoljna roba na drumu! Priđi!“','#fff2b8',8)
 }
 function talkPeddler(){
+  sfxGreet('peddler')
   const items=[
     ['Napitak zdravlja · 3 novč.',3,()=>{player.potions++;message('Kupio si jeftin napitak od Ćamila!')}],
     ['Ljuta šljivovica · 9 novč.',9,()=>{player.rakija=(player.rakija||0)+1;message('Kupio si šljivovicu po drumskoj cijeni!')}],
@@ -1604,6 +1627,7 @@ function drawStranded(visible){
 }
 function talkStranded(){
   if(player.helpedTraveler)return
+  sfxGreet('stranded')
   dialog('PERUNOVI KLANCI · ZALUTALI PUTNIK','Uganuti zglob na drumu',
     '<p>„Uh, hvala Bogu da je neko naišao! Medvjed me natjerao u trk pa sam izvrnuo nogu. Ako mi udijeliš jedan <b>Napitak zdravlja</b>, pošteno ću ti se odužiti!“</p>',[
     ['Daj 1 Napitak zdravlja (+14 novč. · +25 iskustva)',()=>{
