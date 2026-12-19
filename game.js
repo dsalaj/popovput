@@ -70,7 +70,7 @@ function save(){
 }
 
 const enemies=[],loot=[],effects=[],events=[]
-let route=[],target=null,hover=null,guard=false,powerStrike=false,consume=null,remaining=3,now=0,previous=0
+let route=[],target=null,hover=null,guard=false,powerStrike=false,consume=null,quickConsumable='rakija',remaining=3,now=0,previous=0
 let camX=0,camY=0,scale=2,toast=0,walk=0,face=1,lastHit=-1,lastPower=-1,shake=0
 const impactTime=.29
 let raisedAt=-1,blockedAt=-1
@@ -149,6 +149,24 @@ function hud(){
   }
   $('attack').classList.toggle('selected',target?.type==='enemy'&&!guard&&!powerStrike&&!consume)
   $('potion').classList.toggle('selected',consume==='potion')
+  const cb=$('consumable')
+  if(cb){
+    const rCnt=player.rakija||0,fCnt=player.fish||0
+    if(quickConsumable==='rakija'&&!rCnt&&fCnt)quickConsumable='fish'
+    else if(quickConsumable==='fish'&&!fCnt&&rCnt)quickConsumable='rakija'
+    const isFish=quickConsumable==='fish'
+    const cnt=isFish?fCnt:rCnt
+    $('consLabel').textContent=isFish?'Smuđ':'Rakija'
+    $('consCount').textContent=cnt
+    cb.classList.toggle('selected',isFish&&consume==='fish')
+    cb.title=isFish
+      ?`Smuđ [5] · +${fishHealing} zdravlja u sljedećem potezu · Desni klik / [R] za zamjenu`
+      :`Ljuta šljivovica [5] · +3 napada, +1 odbrane (12 poteza) · Desni klik / [R] za zamjenu`
+    const cv=cb.querySelector('canvas')
+    if(cv&&icons[quickConsumable]){
+      const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(icons[quickConsumable],0,0)
+    }
+  }
   const bb=$('buffBadge')
   if(bb){
     const active=(player.buffTurns||0)>0
@@ -326,7 +344,7 @@ function pause(){
         <button type="button" id="optVoice">Glasovi: ${player.voiceMuted?'Isključeni':'Uključeni'}</button>
       </div>
     </div>
-    <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>4/F</b> Snažan udar · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
+    <p class="recipe">Prečice: <b>1/A</b> Napad · <b>2/D/Space</b> Odbrana · <b>3/Q</b> Napitak · <b>4/F</b> Snažan udar · <b>5</b> Brzi predmet · <b>R</b> Zamijeni (Smuđ/Rakija) · <b>I/B</b> Torba · <b>J</b> Dnevnik · <b>M</b> Karta · <b>P/Esc</b> Pauza</p>`,btns)
   panel.dataset.mode='pause'
   $('optMusic').onclick=()=>{document.getElementById('music').click();pause()}
   $('optSfx').onclick=()=>{player.sfxMuted=!player.sfxMuted;if(player.sfxMuted)stopSounds();else sfxClick();save();pause()}
@@ -691,6 +709,22 @@ function drawFishing(){
   }
   if(reel)blit(icons.fish,bx,by+12)
   else{box(bx-2,by-5,4,5,'#e83e21');box(bx-2,by,4,3,'#fffad6')}
+}
+function useQuickConsumable(){
+  if(wagonRide)return
+  if(quickConsumable==='fish'){queue('fish');return}
+  if(!(player.rakija>0)){
+    if(player.fish>0){quickConsumable='fish';queue('fish');return}
+    message('Nemaš ljute šljivovice ni smuđa.');return
+  }
+  player.rakija--;player.buffTurns=12;player.buffAtk=3;player.buffDef=1
+  sfxDrink();message('Popio si ljutu šljivovicu! +3 napada, +1 odbrane (12 poteza).')
+  save();hud()
+}
+function cycleQuickConsumable(){
+  quickConsumable=quickConsumable==='rakija'?'fish':'rakija'
+  sfxClick();hud()
+  message('Brzi predmet: '+(quickConsumable==='fish'?'Smuđ':'Ljuta šljivovica'))
 }
 function queue(action){
   if(wagonRide)return
@@ -1398,7 +1432,8 @@ function start(){
   }
   updateActionIcons()
   for(const [id,fn] of Object.entries({map:openMap,radar:openMap,quest:journal,journal,bag:inventory,hero:inventory,clock:pause,
-    cast:fishAction,attack:()=>queue('attack'),power:()=>queue('power'),guard:()=>queue('guard'),potion:()=>queue('potion')}))$(id).onclick=()=>fn()
+    cast:fishAction,attack:()=>queue('attack'),power:()=>queue('power'),guard:()=>queue('guard'),potion:()=>queue('potion'),consumable:useQuickConsumable}))$(id).onclick=()=>fn()
+  $('consumable').oncontextmenu=e=>{e.preventDefault();cycleQuickConsumable()}
   world.onclick=e=>{if(room)roomClick(e);else if(!wagonRide)select(underMouse(e));$('tip').textContent=''}
   world.onmousemove=e=>{
     if(wagonRide){world.style.cursor='default';$('tip').textContent='';return}
@@ -1437,6 +1472,8 @@ function start(){
     else if(k==='2'||k==='d'||k===' '){e.preventDefault();queue('guard')}
     else if(k==='3'||k==='q'){e.preventDefault();queue('potion')}
     else if(k==='4'||k==='f'){e.preventDefault();queue('power')}
+    else if(k==='5'){e.preventDefault();useQuickConsumable()}
+    else if(k==='r'){e.preventDefault();cycleQuickConsumable()}
     else if(k==='i'||k==='b'){e.preventDefault();inventory()}
     else if(k==='j'){e.preventDefault();journal()}
     else if(k==='m'){e.preventDefault();openMap()}

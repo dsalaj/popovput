@@ -1,6 +1,6 @@
 # Ticket 07: Quick-Use Consumables (Smuđ & Ljuta šljivovica)
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Only `Napitak zdravlja` is accessible from the main HUD action bar. Eating `Smuđ` (`fish`) or drinking `Ljuta šljivovica` (`rakija`) requires opening the Bag mid-combat.

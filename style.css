@@ -10,10 +10,10 @@ canvas{display:block;image-rendering:pixelated}
 header{position:fixed;inset:22px 26px auto;display:flex;justify-content:space-between;pointer-events:none}
 header button{pointer-events:auto;flex-shrink:0}
 #hero{display:flex;height:92px;text-align:left;align-items:center;position:relative}
-#portrait,#radar,#level,#clock span,#count{border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 0 2px #16140e,0 0 0 3px #8d734b,0 4px 12px 5px #0009;background:#141714}
+#portrait,#radar,#level,#clock span,#count,#consCount{border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 0 2px #16140e,0 0 0 3px #8d734b,0 4px 12px 5px #0009;background:#141714}
 #portrait{width:86px;z-index:1;background:radial-gradient(#917349,#241d19)}
 #heroName{display:block;max-width:162px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#level,#count{position:absolute;z-index:2;left:30px;bottom:-8px;width:26px;line-height:24px;text-align:center;font-size:16px;border-width:1px}
+#level,#count,#consCount{position:absolute;z-index:2;left:30px;bottom:-8px;width:26px;line-height:24px;text-align:center;font-size:16px;border-width:1px}
 #statAlert{position:absolute;z-index:3;left:64px;top:0;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:linear-gradient(#c8792c,#7a3717);border:1px solid #ffe28c;color:#fff4c7;font:bold 12px/22px Georgia;text-align:center;box-shadow:0 0 10px #ffaa3b99}
 #statAlert[hidden]{display:none}
 .stats{margin-left:-25px;padding:6px 18px 10px 34px;background:linear-gradient(90deg,#121511fa,#141512dd);border:1px solid #987344;box-shadow:inset 0 0 0 3px #080907,0 4px 10px #0009;min-width:212px}
@@ -42,7 +42,7 @@ nav:after{left:auto;right:-6px}
 nav button{position:relative;font-size:14px;width:65px}
 nav canvas{width:55px;margin:0 auto 4px;background:radial-gradient(#493c28,#111511 75%);border:1px solid var(--edge);box-shadow:0 0 0 2px black,inset 0 0 0 2px #252319}
 nav button:hover canvas,nav .selected canvas{border-color:#ffe08a;box-shadow:0 0 10px #edab44aa,inset 0 0 14px #c68a3788}
-#count{left:auto;right:0;bottom:17px;width:19px;line-height:17px;font-size:13px;box-shadow:0 1px 3px black}
+#count,#consCount{left:auto;right:0;bottom:17px;width:19px;line-height:17px;font-size:13px;box-shadow:0 1px 3px black}
 #clock{width:90px;margin:0 10px;height:70px}
 #clock span{display:grid;place-items:center;position:absolute;top:-23px;width:90px;height:90px;background:conic-gradient(#efc677 var(--elapsed),#433827 0);border:3px solid #191914;box-shadow:0 0 0 1px var(--gold),0 0 0 4px #171610,0 0 0 5px #7d6035,0 2px 10px 5px #000}
 #seconds{border:1px solid #bd9455;border-radius:50%;width:74px;height:74px;background:radial-gradient(#323125,#0d100e 70%);font:36px/68px Georgia;color:#ffe1a4}
