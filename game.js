@@ -9,7 +9,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   bearPelt:0,woodHeart:0,baukHorn:0,wereFang:0,coalOre:0,coalCore:0,juteRelic:0,
   rakija:0,shells:0,shellCharm:false,fortuneUsed:false,
   buffTurns:0,buffAtk:0,buffDef:0,
-  name:'Vuk Radović',strength:3,agility:3,wisdom:3,
+  name:'Vuk Radović',strength:3,agility:3,wisdom:3,statPoints:0,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],fish:0,
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,mapVersion:2}
@@ -50,6 +50,10 @@ try{
     if((parsed.mapVersion||1)<2){
       if(player.x>3200||player.y>1800){player.x=lukavac.x;player.y=lukavac.y}
       player.mapVersion=2
+    }
+    if(parsed.statPoints===undefined){
+      const spent=Math.max(0,(player.strength+player.agility+player.wisdom)-9)
+      player.statPoints=Math.max(0,(player.level-1)-spent)
     }
     delete player.crystals
     delete player.hit
@@ -118,6 +122,12 @@ function hud(){
   $('potion').title=`Napitak zdravlja · +${healing()} zdravlja`
   $('village').textContent=region()
   $('level').textContent=player.level
+  const sa=$('statAlert')
+  if(sa){
+    const pts=player.statPoints||0
+    sa.hidden=!pts
+    if(pts){sa.textContent='+'+pts;sa.title=`Imaš ${pts} slobodan bod osobina — klikni za raspodjelu`}
+  }
   $('hp').textContent=`${player.hp} / ${maxHP()}`
   $('sp').textContent=`${player.sp} / ${maxSP()}`
   $('health').style.width=Math.min(100,100*player.hp/maxHP())+'%'
@@ -188,10 +198,10 @@ function talk(){
 function gain(amount){
   player.xp+=amount
   while(player.xp>=40*player.level){
-    player.xp-=40*player.level;player.level++;heal()
+    player.xp-=40*player.level;player.level++;player.statPoints=(player.statPoints||0)+1;heal()
     sfxLevelUp()
     effects.push({t:now,levelUp:true})
-    log('Novi nivo: '+player.level+' · Zdravlje je obnovljeno! Zvijeri na mapi postaju jače.')
+    log('Novi nivo: '+player.level+' · +1 bod osobine (otvori Torbu)! Zdravlje obnovljeno.')
   }
 }
 function objective(){

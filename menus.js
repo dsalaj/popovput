@@ -342,6 +342,9 @@ function inventory(selected=null){
   const owned=[...new Set([...player.owned,...(player.quest===4?['shield']:[])])]
   const equippedKeys=new Set(['helm','sword','armor','shield','boots'].map(s=>equippedKey(s)).filter(Boolean))
   const bag=owned.filter(k=>!equippedKeys.has(k)).concat(Object.keys(counts).filter(k=>counts[k]))
+  const statPts=player.statPoints||0
+  const attrHtml=attributes.map(([k,n,desc])=>`<span title="${desc}">${n} <b>${player[k]}</b>${statPts?` <button type="button" class="stat-up" data-stat="${k}" title="Povećaj: ${n} (${desc})">+</button>`:''}</span>`).join('')
+  const statBanner=statPts?`<div class="order" style="margin:8px 0 0;padding:7px 10px;font-size:13px"><small>SLOBODNI BODOVI OSOBINA: ${statPts}</small><br>Klikni <b>+</b> uz Snagu, Spretnost ili Mudrost.</div>`:''
   const buffText=player.buffTurns>0?`<div class="recipe" style="color:#ffd987">Aktivno pojačanje (${player.buffTurns} pot.): +${player.buffAtk} napada${player.buffDef?` · +${player.buffDef} odbrane`:''}</div>`:''
   const charmText=player.shellCharm?'<div class="recipe" style="color:#9cf5ea">Didina školjka smiraja: +2 mudrosti i brži oporavak izdržljivosti</div>':''
   dialog('NIVO '+player.level+' · '+player.xp+' / '+40*player.level+' ISKUSTVA','Oprema i torba',`
@@ -349,8 +352,8 @@ function inventory(selected=null){
       <div>
         <div id="wear"><canvas id="figure" width="58" height="62"></canvas></div>
         <div class="readout">Napad <b>${damage()}–${damage()+5}</b> Odbrana <b>${defense()}</b> Brzina <b>${Math.round(speed())}</b></div>
-        <div class="readout">${attributes.map(([k,n])=>`${n} <b>${player[k]}</b>`).join('')}</div>
-        ${buffText}${charmText}
+        <div class="readout attrs">${attrHtml}</div>
+        ${statBanner}${buffText}${charmText}
       </div>
       <div>
         <div class="points"><small>TORBA</small><span>Novčići: ${player.coins}</span></div>
@@ -362,6 +365,16 @@ function inventory(selected=null){
     </div>`)
   panel.classList.add('inventory')
   article.querySelector('h2').textContent=player.name
+  for(const btn of article.querySelectorAll('.stat-up')){
+    btn.onclick=()=>{
+      if(!(player.statPoints>0))return
+      const k=btn.dataset.stat
+      player[k]++;player.statPoints--
+      if(k==='strength')player.hp=Math.min(maxHP(),player.hp+3)
+      if(k==='agility')player.sp=Math.min(maxSP(),player.sp+1)
+      sfxClick();hud();save();inventory(selected)
+    }
+  }
   $('figure').getContext('2d').drawImage(heroes[0],0,0)
   let firstChoice=null
   function slot(parent,slotOrKey,equipped=false){

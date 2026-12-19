@@ -1,6 +1,6 @@
 # Ticket 05: Level-Up Attribute Points
 
-**Status:** Open
+**Status:** Done
 
 ## Problem
 - Leveling up (`gain()` in `game.js`) increases HP and damage automatically, but `Snaga`, `Spretnost`, and `Mudrost` remain frozen at their starting values for the entire game.

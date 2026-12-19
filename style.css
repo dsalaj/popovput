@@ -14,6 +14,8 @@ header button{pointer-events:auto;flex-shrink:0}
 #portrait{width:86px;z-index:1;background:radial-gradient(#917349,#241d19)}
 #heroName{display:block;max-width:162px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #level,#count{position:absolute;z-index:2;left:30px;bottom:-8px;width:26px;line-height:24px;text-align:center;font-size:16px;border-width:1px}
+#statAlert{position:absolute;z-index:3;left:64px;top:0;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:linear-gradient(#c8792c,#7a3717);border:1px solid #ffe28c;color:#fff4c7;font:bold 12px/22px Georgia;text-align:center;box-shadow:0 0 10px #ffaa3b99}
+#statAlert[hidden]{display:none}
 .stats{margin-left:-25px;padding:6px 18px 10px 34px;background:linear-gradient(90deg,#121511fa,#141512dd);border:1px solid #987344;box-shadow:inset 0 0 0 3px #080907,0 4px 10px #0009;min-width:212px}
 strong{font-weight:normal;font-size:20px;letter-spacing:.4px}
 .bar{display:block;position:relative;border:1px solid #76613e;background:#100f0e;margin-top:5px;height:15px;box-shadow:0 0 0 1px black;text-align:center;font:bold 12px/13px Georgia}
