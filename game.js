@@ -13,7 +13,7 @@ const initial={x:X,y:Y,hp:36,sp:6,level:1,xp:0,turn:1,quest:0,coins:3,potions:3,
   farm:0,timber:false,straw:false,trackFarm:false,cleared:[],clearedMines:[],fish:0,
   carp:0,pike:0,catfish:0,goldenCarp:0,friedFish:0,camdzeQuest:0,camdzeBlessing:false,
   vlahQuest:0,goatsHerded:0,goatCheese:0,whiteBread:0,gospojaLastTurn:-99,
-  bijeloQuest:0,zoraCharm:false,
+  bijeloQuest:0,zoraCharm:false,bestiary:{},fishLog:{},stecciFound:[],
   story:null,seal:0,water:0,dance:0,didaQuest:0,deathvetakQuest:0,krocaQuest:0,
   scale:0,claw:0,sfxMuted:false,tutorialSeen:false,powerUnlocked:false,mapVersion:2}
 const saveKey='popovput-v1',activeSlotKey='popovput-active-slot'
@@ -39,7 +39,7 @@ document.addEventListener('pointerdown',()=>{
   if(audio.state==='suspended')audio.resume()
 })
 function hydratePlayer(parsed){
-  const p={...initial,...parsed,look:{...defaultLook,...(parsed.look||{})}}
+  const p={...initial,...parsed,look:{...defaultLook,...(parsed.look||{})},bestiary:{...(parsed.bestiary||{})},fishLog:{...(parsed.fishLog||{})},stecciFound:[...(parsed.stecciFound||[])]}
   for(const s of ['helm','sword','armor','shield','boots']){
     if(p[s]===true)p[s]=s
   }
@@ -484,6 +484,7 @@ function journal(selectedId=null){
     ?`<div class="order">${orderText()}<div style="margin-top:8px"><button id="findTrader">Do trgovca</button></div></div>`
     :''
   dialog('DNEVNIK · Bosnaee','Otkriveni zadaci',`
+    <div style="margin-bottom:10px"><button type="button" id="openCodexBtn">📖 Hronika Bosnaee (Bestijarij · Ribe · Stećci) [C]</button></div>
     <p class="recipe" style="margin-top:0">Klikni na zadatak da ga odabereš i prikažeš opcije. Novi zadaci se upisuju kad razgovaraš s mještanima.</p>
     ${activeList.length?`<small>AKTIVNI ZADACI (${activeList.length})</small>${activeList.map(renderCard).join('')}`:'<p>Nema aktivnih zadataka. Razgovaraj s ljudima po selima!</p>'}
     ${doneList.length?`<small>ZAVRŠENI ZADACI (${doneList.length})</small>${doneList.map(renderCard).join('')}`:''}
@@ -514,6 +515,7 @@ function journal(selectedId=null){
     })
     addBtn('Otvori kartu',openMap)
   }
+  if($('openCodexBtn'))$('openCodexBtn').onclick=()=>{sfxClick();openCodex('bestiary')}
   if($('findTrader'))$('findTrader').onclick=visitTrader
   if($('leaveMineBtn'))$('leaveMineBtn').onclick=()=>{closePanel();exitDungeon()}
   if($('findCart'))$('findCart').onclick=()=>{closePanel();select(nearestCart)}
@@ -678,6 +680,7 @@ function move(dt){
         else if(obj===vlahElder)talkVlah()
         else if(obj===sevapLady)talkSevapLady()
         else if(obj===bego)talkBego()
+        else if(obj.type==='stecak')inspectStecak(obj)
         else if(obj.type==='strayGoat')penStrayGoat(obj,'uhvatio')
         else if(obj.type==='bjelan')rescueBjelan()
         else if(obj.type==='door')enterRoom(obj)
@@ -921,6 +924,7 @@ function fishAction(){
     return
   }
   const caught=rollLakeFish()
+  const sz=recordFishCatch(caught.key)
   cast.caught=now
   cast.catchKey=caught.key
   fishCooldownUntil=now+(player.camdzeBlessing?4:6.5)
@@ -929,12 +933,13 @@ function fishAction(){
   $('gauge').hidden=true
   $('cast').disabled=true
   $('cast').querySelector('span').textContent=caught.name+'!'
+  const sizeStr=`(${sz.cm} cm · ${sz.kg} kg${sz.isRecord?' · NOVI REKORD!':''})`
   if(player.camdzeQuest===1&&(player.pike||0)>=1&&(player.catfish||0)>=1&&(player.goldenCarp||0)>=1){
     player.camdzeQuest=2;player.story='camdzeQuest'
     sfxQuestDone()
-    message(`Ulovio si ${caught.name}! Imaš sve 3 vrste — vrati se u Restoran Čamdže!`)
+    message(`Ulovio si ${caught.name} ${sizeStr}! Imaš sve 3 vrste — vrati se u Restoran Čamdže!`)
   }else{
-    message(`Ulovio si ribu: ${caught.name}! U torbi: ${player[caught.key]}`)
+    message(`Ulovio si: ${caught.name} ${sizeStr}! U torbi: ${player[caught.key]}`)
   }
   save();hud()
 }
@@ -1065,6 +1070,9 @@ function handleEnemyDeath(foe){
   const idx=enemies.indexOf(foe)
   if(idx!==-1)enemies.splice(idx,1)
   if(target===foe){target=null;route=[]}
+  if(!player.bestiary)player.bestiary={}
+  const bKey=foe.kind==='scout'?'wolf':foe.kind
+  player.bestiary[bKey]=(player.bestiary[bKey]||0)+1
   loot.push(dropFor(foe))
   if(foe.scout&&!player.cleared.includes(foe.home.x))player.cleared=[...player.cleared,foe.home.x]
   if(foe.chief)player.quest=2
@@ -1344,6 +1352,7 @@ function paintMap(canvas,full){
   if(vlahElder)mark(vlahElder,full?5:3,'#f5e4aa')
   for(const g of strayGoats)if(!g.penned)mark(g,full?4.5:3,'#ffe78a')
   if(bjelanNpc&&!bjelanNpc.rescued)mark(bjelanNpc,full?5.5:3.5,'#ffffff')
+  for(const s of stecciList)if(!(player.stecciFound||[]).includes(s.id))mark(s,full?3.8:2.2,'#d4ccad')
   for(const item of loot)mark(item,3,'#bdf0e8')
   const obj=objective()
   if(obj)mark(obj,full?8.5:5,'#ffd250')
@@ -1747,7 +1756,7 @@ function underMouse(e){
   if(activeDungeon){
     return [...activeDungeon.actors,...loot,...enemies].find(o=>Math.abs(o.x-x)<30&&y<=o.y+12&&y>=o.y-74)||{x,y}
   }
-  return [elder,dida,bego,vlahElder,sevapLady,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
+  return [elder,dida,bego,vlahElder,sevapLady,...stecciList,...strayGoats.filter(g=>!g.penned),bjelanNpc&&!bjelanNpc.rescued?bjelanNpc:null,...loot,...enemies,...farmObjects(),...availableSites()].filter(Boolean)
     .find(o=>Math.abs(o.x-x)<(o.mine?42:28)&&y<=o.y+10&&y>=o.y-(o.mine?84:o.type==='site'?58:84))||
     buildings.find(b=>Math.abs(b.x-x)<49&&y<=b.y+5&&y>=b.y-82)||{x,y}
 }
@@ -1820,7 +1829,7 @@ function start(){
     if(room){world.style.cursor=roomPoint(e).talk?'pointer':'crosshair';return}
     const o=underMouse(e);hover=o.type?o:null
     world.style.cursor=hover?'pointer':'crosshair'
-    const verb={elder:'Razgovaraj',dida:'Razgovaraj',bego:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
+    const verb={elder:'Razgovaraj',dida:'Razgovaraj',bego:'Razgovaraj',vlah:'Razgovaraj',sevapLady:'Razgovaraj',stecak:'Pročitaj',strayGoat:'Uhvati',bjelan:'Spasi',loot:'Pokupi',enemy:'Napadni',door:'Uđi',site:'Priđi',field:'Napravi strašilo',timber:'Sakupi',straw:'Sakupi',dungeonExit:'Izađi',mineNpc:'Razgovaraj',mineObj:'Istraži',shrine:'Istraži'}
     const suffix=hover?.type==='enemy'?` (Nv.${hover.lv})`:''
     $('tip').textContent=hover?(verb[o.type]||'Priđi')+' · '+o.name+suffix:''
     $('tip').style.left=Math.min(innerWidth-255,e.clientX+16)+'px'
@@ -1845,6 +1854,7 @@ function start(){
       if((k==='i'||k==='b')&&panel.classList.contains('inventory')){e.preventDefault();closePanel();return}
       if(k==='m'&&panel.classList.contains('cartography')){e.preventDefault();closePanel();return}
       if(k==='j'&&panel.dataset.mode==='journal'){e.preventDefault();closePanel();return}
+      if(k==='c'&&panel.dataset.mode==='codex'){e.preventDefault();closePanel();return}
       if(k==='p'&&panel.dataset.mode==='pause'){e.preventDefault();closePanel();return}
       return
     }
@@ -1862,6 +1872,7 @@ function start(){
     else if(k==='r'){e.preventDefault();cycleQuickConsumable()}
     else if(k==='i'||k==='b'){e.preventDefault();inventory()}
     else if(k==='j'){e.preventDefault();journal()}
+    else if(k==='c'){e.preventDefault();openCodex('bestiary')}
     else if(k==='m'){e.preventDefault();openMap()}
     else if((k==='e'||k==='enter')&&canFish()){e.preventDefault();fishAction()}
   })

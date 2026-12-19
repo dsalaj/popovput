@@ -1429,6 +1429,7 @@ function talkSevapLady(){
 
 function drawLukavac(visible){
   drawBijeloMore(visible)
+  drawStecci(visible)
   drawSevapLake(visible)
   drawBego(visible)
   drawDolozaj(visible)
