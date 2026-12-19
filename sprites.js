@@ -384,15 +384,17 @@ function traveller(gear,step,brace=0){
     const hasPlate=gear.armor==='plateArmor'
     const hasBearArmor=gear.armor==='bearArmor'
     const hasMineBoots=gear.boots==='mineBoots'
+    const hasSpeedBoots=gear.boots==='sevenLeagueBoots'
     const hasIronShield=gear.shield==='ironShield'
     const wep=gear.sword
     for(const side of [-1,1]){
       const x=side*(5+brace*3),y=side*Math.sin(step*Math.PI/2)*2
       box(x-3,-17,7,16+y,ink);box(x-2,-16,5,10+y,hasPlate?'#5a646b':pc.base)
       box(x-2,-13,2,6+y,hasPlate?'#8c989f':pc.hi)
-      box(x-2,-6+y,5,6,hasMineBoots?'#3d4349':gear.boots?wood:shade)
-      box(x-2,-2+y,7,2,hasMineBoots?'#7c868e':gear.boots?'#422820':skin)
-      if(gear.boots){box(x-3,-9+y,7,3,hasMineBoots?'#646e77':'#8f522b');box(x-2,-8+y,3,1,gold)}
+      box(x-2,-6+y,5,6,hasSpeedBoots?'#9e6820':hasMineBoots?'#3d4349':gear.boots?wood:shade)
+      box(x-2,-2+y,7,2,hasSpeedBoots?'#ffd966':hasMineBoots?'#7c868e':gear.boots?'#422820':skin)
+      if(gear.boots){box(x-3,-9+y,7,3,hasSpeedBoots?'#e6b447':hasMineBoots?'#646e77':'#8f522b');box(x-2,-8+y,3,1,hasSpeedBoots?'#ffffff':gold)}
+      if(hasSpeedBoots)line(x-4,-8+y,x-7,-11+y,'#fff4c2',2)
     }
     c.translate(-2*brace,brace*4-(step%2?1:0))
     // Long hair flowing behind shoulders (hairStyle === 2)
@@ -1059,6 +1061,16 @@ function icon(name){
         box(x-4,y+5,12,5,'#20252a');box(x-4,y+10,13,2,gold)
         box(x-3,y-6,2,10,'#727e88');box(x,y,4,2,gold)
       }
+    }else if(name==='sevenLeagueBoots'){
+      // Winged golden seven-league speed boots (Čizme od sedam milja)
+      glow(0,0,14,'#ffd86655')
+      for(const i of [-1,1]){
+        const x=i*6-2,y=i*2
+        box(x-4,y-10,9,20,'#9e641c');box(x-5,y-12,11,4,'#ffd666')
+        box(x-4,y+5,12,5,'#5e3810');box(x-4,y+10,13,2,'#fff0a8')
+        box(x-3,y-6,2,10,'#e8ae42');box(x,y,4,2,'#fff6c2')
+        line(x-4,y-7,x-10,y-13,'#fff8d6',2);line(x-4,y-4,x-9,y-8,'#ffd966',2)
+      }
     }else if(name==='armor'){
       poly('#8c4a24',-14,-5,-9,-13,-4,-13,0,-8,5,-13,10,-13,14,-4,9,0,8,13,-8,13,-9,0)
       for(let i=-4;i<10;i+=4)box(-8,i,17,2,wood)
@@ -1188,6 +1200,6 @@ function icon(name){
 const icons=Object.fromEntries([
   'sword','steelSword','hunterAxe','shepherdStaff','kroca','shield','ironShield','bag','potion','rakija','goatCheese','map','book','bell',
   'pelt','silverPelt','bearPelt','tusk','brooch','fang','wereFang','woodHeart','baukHorn',
-  'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','stone','rod','fish','carp','pike','catfish','goldenCarp','friedFish','scale','claw',
+  'helm','hornHelm','steelHelm','armor','bearArmor','plateArmor','boots','mineBoots','sevenLeagueBoots','stone','rod','fish','carp','pike','catfish','goldenCarp','friedFish','scale','claw',
   'shell','coalOre','coalCore','banditLoot','krecnjakClaw','juteRelic','power'
 ].map(n=>[n,icon(n)]))

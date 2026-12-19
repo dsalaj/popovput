@@ -1818,3 +1818,11 @@ function start(){
 paintVista()
 landing(hasSave)
 start()
+if(location.search.includes('testsave=1')&&['127.0.0.1','localhost'].includes(location.hostname)){
+  fetch('test-save.json').then(r=>r.ok?r.text():Promise.reject()).then(text=>{
+    activeSlot=3
+    importSaveJson(text)
+    document.body.classList.remove('creating','in-creator')
+    resize();render()
+  }).catch(()=>{})
+}

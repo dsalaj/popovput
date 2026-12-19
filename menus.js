@@ -384,7 +384,8 @@ const gear={
   steelSword:{name:'Lukavačka sablja',slot:'sword',shop:'lukavac',cost:95,def:0,hp:0,atk:9,spd:0,bonus:'+9 napada · Pravi čelični mač!'},
   plateArmor:{name:'Kovani oklop',slot:'armor',shop:'lukavac',cost:115,def:7,hp:20,atk:0,spd:0,bonus:'+7 odbrane · +20 zdravlja'},
   // Legendary Korlačan universal weapon/tool from PK Lukavačka Rijeka
-  kroca:     {name:'KROCA',slot:'sword',shop:null,cost:0,def:3,hp:12,atk:14,spd:0,leech:4,bonus:'+14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu'}
+  kroca:     {name:'KROCA',slot:'sword',shop:null,cost:0,def:3,hp:12,atk:14,spd:0,leech:4,bonus:'+14 napada · +3 odbrane · +12 zdravlja · +4 zdravlja po udarcu'},
+  sevenLeagueBoots:{name:'Čizme od sedam milja',slot:'boots',shop:null,cost:0,def:8,hp:25,atk:0,spd:145,bonus:'+145 brzine · +8 odbrane · +25 zdravlja · Krilate čizme za munjevito putovanje'}
 }
 function equippedKey(slot,p=player){
   const v=p[slot]

@@ -129,7 +129,7 @@ function sfxMagic(){
 function sfxEquip(key){
   if(key==='steelSword'||key==='kroca'||key==='hunterAxe')uiSound('sword-draw',.44,key==='kroca'?.82:key==='hunterAxe'?.92:1)
   else if(key==='sword'||key==='shepherdStaff'){uiSound('wood-hit',.36,key==='shepherdStaff'?.95:1.1);if(key==='shepherdStaff')chime(660,.35,.05)}
-  else if(['plateArmor','steelHelm','hornHelm','ironShield','mineBoots'].includes(key))uiSound('equip-armor',.44)
+  else if(['plateArmor','steelHelm','hornHelm','ironShield','mineBoots','sevenLeagueBoots'].includes(key))uiSound('equip-armor',.44)
   else uiSound('equip-leather',.44)
 }
 
