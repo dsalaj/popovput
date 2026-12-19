@@ -1159,13 +1159,12 @@ function paintMap(canvas,full){
   if(full){
     g.textAlign='center';g.font='bold 18px Georgia';g.fillStyle='#fff3cc';g.shadowColor='#000';g.shadowBlur=4
     for(const [wx,wy,name] of [
-      [800,450,'Donji Lug'],[370,560,'Crno jezero'],[1420,280,'Gornje Polje'],
-      [1300,720,'Vučji gaj'],[2150,580,'Mrka šuma'],[3450,820,'Srebreno jezero'],
-      [4850,740,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],
+      [800,450,'Donji Lug'],[2150,580,'Mrka šuma'],[3380,960,'Srebreno jezero'],
+      [4920,680,'Perunovi klanci'],[6250,1040,'PK Šikulje'],[8150,1450,'Bistaračko jezero'],
       [9350,2520,'PK Lukavačka Rijeka'],[1060,2960,'Zlatna močvara'],[3750,2210,'Huskići'],
-      [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[8940,4520,'Macan Marija'],
-      [7160,4960,'Staro groblje'],[8080,5540,'Vilino kolo'],[1550,5400,'Deathvetak'],
-      [4950,5420,'Bijelo More'],[9015,5075,'Restoran Čamdže'],[9480,6080,'Modračko jezero']
+      [5900,3650,'Zagorsko jezero'],[8200,3660,'Lukavac'],[9100,4450,'Macan Marija'],
+      [7160,4960,'Staro groblje'],[8020,5560,'Vilino kolo'],[1550,5400,'Deathvetak'],
+      [4950,5420,'Bijelo More'],[9040,5100,'Restoran Čamdže'],[9480,6080,'Modračko jezero']
     ])g.fillText(name,wx*z,wy*z)
     g.shadowBlur=0
   }
